@@ -1,0 +1,46 @@
+using System.Text.Json.Serialization;
+using Api.Data;
+using Api.Features.Formats;
+using Api.Features.Players;
+using Api.Features.Training;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddNpgsqlDbContext<AppDbContext>("coachdb");
+builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+// Numbers stay numbers in the OpenAPI document, so the UI gets clean types.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+
+builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
+builder.Services.AddScoped<ITrainingRepository, TrainingRepository>();
+builder.Services.AddScoped<StartSession.Handler>();
+builder.Services.AddScoped<AnswerCard.Handler>();
+builder.Services.AddScoped<GetProgress.Handler>();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
+
+var api = app.MapGroup("/api");
+ListFormats.Map(api);
+GetPlayer.Map(api);
+SavePlayer.Map(api);
+StartSession.Map(api);
+AnswerCard.Map(api);
+GetProgress.Map(api);
+
+app.Run();
+
+public partial class Program;

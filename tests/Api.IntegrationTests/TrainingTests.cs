@@ -1,0 +1,60 @@
+using System.Net;
+using System.Net.Http.Json;
+using Api.Features.Players;
+using Api.Features.Training;
+using Xunit;
+
+namespace Api.IntegrationTests;
+
+public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
+{
+    private readonly HttpClient _client = api.CreateClient();
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task A_missed_card_comes_back_first_and_a_correct_one_earns_points()
+    {
+        var before = await GetProgressAsync();
+
+        var hit = await AnswerAsync("wound-4-4", "4+");
+        var miss = await AnswerAsync("wound-8-4", "6+");
+        var session = await _client.GetFromJsonAsync<List<StartSession.Question>>("/api/training/session?skill=wound&size=5", Ct);
+        var after = await GetProgressAsync();
+
+        Assert.True(hit.Correct);
+        Assert.Equal((false, "2+"), (miss.Correct, miss.Answer));
+        Assert.Equal("wound-8-4", session![0].Key);
+        Assert.Equal(5, session.Count);
+        Assert.True(after.ArmyPoints > before.ArmyPoints);
+        Assert.Equal(before.Xp + hit.XpEarned + miss.XpEarned, after.Xp);
+    }
+
+    [Fact]
+    public async Task An_unknown_card_is_not_found()
+    {
+        var response = await _client.PostAsJsonAsync("/api/training/answers", new AnswerCard.Request("nope", "4+"), Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Player_settings_are_saved_and_invalid_ones_rejected()
+    {
+        var saved = await _client.PutAsJsonAsync("/api/player", new SavePlayer.Request("Ana", "custodes", 15), Ct);
+        var rejected = await _client.PutAsJsonAsync("/api/player", new SavePlayer.Request("", "custodes", 15), Ct);
+        var player = await _client.GetFromJsonAsync<GetPlayer.Response>("/api/player", Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, saved.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        Assert.Equal(new GetPlayer.Response("Ana", "custodes", 15), player);
+    }
+
+    private async Task<AnswerCard.Response> AnswerAsync(string card, string choice)
+    {
+        var response = await _client.PostAsJsonAsync("/api/training/answers", new AnswerCard.Request(card, choice), Ct);
+        return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<AnswerCard.Response>(Ct))!;
+    }
+
+    private async Task<GetProgress.Response> GetProgressAsync() =>
+        (await _client.GetFromJsonAsync<GetProgress.Response>("/api/training/progress", Ct))!;
+}
