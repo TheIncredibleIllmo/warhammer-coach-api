@@ -21,6 +21,9 @@ public enum Picture
     /// <summary>One target in the open, one behind a ruin.</summary>
     Cover,
 
+    /// <summary>Two models that cannot see each other, because a ruin lies between them.</summary>
+    Sight,
+
     /// <summary>The distance of a charge and the two dice that must reach it.</summary>
     Charge,
 
