@@ -1,3 +1,4 @@
+using Api.Common;
 using Api.Features.Armies;
 
 namespace Api.Features.Lessons;
@@ -15,20 +16,26 @@ public sealed record Scene(Army Army, Random Random)
     public Unit Fighter => Best(melee: true, Army.Units.Where(u => u != Holder))?.Attacker ?? Army.Units.First(u => u != Holder);
 
     /// <summary>
-    /// The attack the player asked for, or an easy one to begin with. Null when a chosen name does not exist
-    /// or the weapon has no lesson yet.
+    /// The attack the player asked for, or an easy one to begin with. An error when a chosen name does not exist
+    /// or the weapon has no lesson yet. Both sides may be the same unit: two armies often bring the same one.
     /// </summary>
-    public Attack? Choose(bool melee, GetLesson.Request wanted)
+    public Result<Attack> Choose(bool melee, GetLesson.Request wanted)
     {
         var (unit, target) = (Army.Find(wanted.Unit), Army.Find(wanted.Target));
-        if ((unit is null && wanted.Unit is not null) || (target is null && wanted.Target is not null)) return null;
+        if ((unit is null && wanted.Unit is not null) || (target is null && wanted.Target is not null))
+        {
+            return Error.NotFound("unit", T("Your army has no such unit.", "Tu ejército no tiene esa unidad."));
+        }
 
         IEnumerable<Unit> candidates = unit is not null ? [unit] : !melee && Holder.Ready(melee).Any() ? [Holder] : Army.Units;
-        if (Best(melee, candidates) is not { } attack) return null;
+        if (Best(melee, candidates) is not { } attack) return NoWeapon;
 
         var weapon = wanted.Weapon is null ? attack.Weapon : attack.Attacker.Ready(melee).FirstOrDefault(w => w.Name == wanted.Weapon);
-        return weapon is null ? null : attack with { Weapon = weapon, Target = target ?? attack.Target };
+        return weapon is null ? NoWeapon : attack with { Weapon = weapon, Target = target ?? attack.Target };
     }
+
+    private static Error NoWeapon =>
+        Error.NotFound("weapon", T("This unit has no such weapon for this lesson.", "Esta unidad no tiene esa arma para esta lección."));
 
     private Attack? Best(bool melee, IEnumerable<Unit> units) =>
         units.SelectMany(u => u.Ready(melee).Select(w => new Attack(u, w, EasyTarget(u))))

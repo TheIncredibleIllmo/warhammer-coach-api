@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using Api.Common;
 using Api.Features.Lessons;
 using Api.Features.Players;
 using Api.Features.Training;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Api.IntegrationTests;
@@ -28,6 +31,65 @@ public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(5, session.Count);
         Assert.True(after.ArmyPoints > before.ArmyPoints);
         Assert.Equal(before.Xp + hit.XpEarned + miss.XpEarned, after.Xp);
+    }
+
+    [Theory]
+    [InlineData("en-US,en;q=0.9", "How a turn works", "This lesson does not exist.")]
+    [InlineData("es-419", "Cómo funciona un turno", "Esta lección no existe.")]
+    [InlineData("es-MX,es;q=0.9,en;q=0.5", "Cómo funciona un turno", "Esta lección no existe.")]
+    [InlineData("fr-FR", "How a turn works", "This lesson does not exist.")]
+    public async Task The_browser_picks_the_language(string accepts, string title, string missing)
+    {
+        async Task<HttpResponseMessage> Get(string path)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, path);
+            request.Headers.Add("Accept-Language", accepts);
+            return await _client.SendAsync(request, Ct);
+        }
+
+        var lesson = await (await Get("/api/lessons/turn")).Content.ReadFromJsonAsync<GetLesson.Response>(Ct);
+        var problem = await (await Get("/api/lessons/nope")).Content.ReadFromJsonAsync<ProblemDetails>(Ct);
+
+        Assert.Equal(title, lesson!.Title);
+        Assert.Equal((missing, 404, "lesson"), (problem!.Title, problem.Status, problem.Extensions["code"]?.ToString()));
+    }
+
+    [Fact]
+    public async Task A_card_answered_in_Spanish_counts_for_the_same_card()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/training/answers") { Content = JsonContent.Create(new AnswerCard.Request("turn-shock-half", "Sí")) };
+        request.Headers.Add("Accept-Language", "es-419");
+
+        var answer = await (await _client.SendAsync(request, Ct)).Content.ReadFromJsonAsync<AnswerCard.Response>(Ct);
+
+        Assert.True(answer!.Correct);
+    }
+
+    [Fact]
+    public async Task A_bad_request_names_the_field_in_problem_details()
+    {
+        var response = await _client.PutAsJsonAsync("/api/player", new SavePlayer.Request("", "custodes", 99), Ct);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(Ct);
+
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(["Callsign", "CardsPerSession"], problem!.Errors.Keys.Order());
+    }
+
+    [Fact]
+    public async Task A_change_that_ends_in_an_error_saves_nothing()
+    {
+        var before = await GetProgressAsync();
+        await using var scope = api.Services.CreateAsyncScope();
+        var training = scope.ServiceProvider.GetRequiredService<ITrainingRepository>();
+
+        var result = await training.ChangePlayerAsync<int>(player =>
+        {
+            player.Xp += 1000;
+            return Task.FromResult<Result<int>>(Error.NotFound("test", "Stop."));
+        }, Ct);
+
+        Assert.False(result.Get(out _, out _));
+        Assert.Equal(before.Xp, (await GetProgressAsync()).Xp);
     }
 
     [Fact]
@@ -109,8 +171,12 @@ public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(expected, (await _client.GetAsync(path, Ct)).StatusCode);
 
     [Fact]
-    public async Task An_unknown_lesson_cannot_be_finished() =>
+    public async Task Only_a_lesson_the_player_can_see_can_be_finished()
+    {
         Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync("/api/lessons/nope/finish", null, Ct)).StatusCode);
+        // The practice army has no notes, so it has no lesson about itself.
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync("/api/lessons/army/finish", null, Ct)).StatusCode);
+    }
 
     private async Task<AnswerCard.Response> AnswerAsync(string card, string choice)
     {

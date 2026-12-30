@@ -1,7 +1,11 @@
 namespace Api.Features.Lessons;
 
 /// <summary>One number to look at: whose it is, what it is called and what it means in plain words.</summary>
-public sealed record Look(string Of, string Label, string Value, string Means);
+public sealed record Look(string Of, string Label, string Value, string Means)
+{
+    /// <summary>It belongs to the other side.</summary>
+    public bool Enemy { get; init; }
+}
 
 /// <summary>One line of a small table. <paramref name="Applies"/> marks the line that counts right now.</summary>
 public sealed record Row(string When, string Result, bool Applies = false);
@@ -10,8 +14,9 @@ public sealed record Row(string When, string Result, bool Applies = false);
 public sealed record Ask(string Text, IReadOnlyList<string> Options, string Answer, string Why);
 
 /// <summary>Dice already rolled by the API. Shown when the player rolls.</summary>
+/// <param name="Yours">False when your opponent rolls.</param>
 /// <param name="Target">What each die needs, or the total when <paramref name="Together"/> is true.</param>
-public sealed record DiceRoll(string Who, IReadOnlyList<int> Dice, int Target, string Result)
+public sealed record DiceRoll(bool Yours, IReadOnlyList<int> Dice, int Target, string Result)
 {
     /// <summary>The dice are added up, as for a charge.</summary>
     public bool Together { get; init; }

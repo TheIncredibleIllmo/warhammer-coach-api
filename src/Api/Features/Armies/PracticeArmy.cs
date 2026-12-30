@@ -1,9 +1,11 @@
+using Api.Common;
+
 namespace Api.Features.Armies;
 
 /// <summary>Invented units for tests, demos and players without datasheets. None of them exists in the real game.</summary>
 public static class PracticeArmy
 {
-    public static readonly Army Army = new("Practice army", IsYours: false,
+    private static readonly PerLanguage<Army> Armies = new(() => new(T("Practice army", "Ejército de práctica"), IsYours: false,
     [
         new("Line Squad", 5, new(6, 4, 3, 2, 6, 2))
         {
@@ -26,7 +28,7 @@ public static class PracticeArmy
             [
                 new("Twin Cannon", 24, 8, 3, 6, 1, 1) { TwinLinked = true, SustainedHits = 1 },
                 new("Crushing Claw", 0, 5, 3, 12, 2, 3),
-                new("Fire Spout", 12, 0, 0, 5, 1, 1) { Torrent = true, Later = "Its number of attacks is rolled, which has no lesson yet." },
+                new("Fire Spout", 12, 0, 0, 5, 1, 1) { Torrent = true, Later = T("Its number of attacks is rolled, which has no lesson yet.", "Su número de ataques se tira con dados, y eso todavía no tiene lección.") },
             ],
             Keywords = ["VEHICLE", "WALKER", "SMOKE"],
         },
@@ -35,5 +37,7 @@ public static class PracticeArmy
             Weapons = [new("Side Arm", 12, 1, 2, 4, 1, 1), new("Long Sword", 0, 5, 2, 5, 2, 2)],
             Keywords = ["INFANTRY", "CHARACTER"],
         },
-    ]);
+    ]));
+
+    public static Army Army => Armies.Value;
 }

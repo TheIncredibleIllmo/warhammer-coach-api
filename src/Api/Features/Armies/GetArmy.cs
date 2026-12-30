@@ -1,3 +1,4 @@
+using Api.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Api.Features.Armies;
@@ -13,10 +14,10 @@ public static class GetArmy
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/army", Handle).WithName("getArmy").WithTags("Army");
 
-    private static Ok<Response> Handle(ArmyFolder folder)
+    private static Results<Ok<Response>, ProblemHttpResult> Handle(ArmyFolder folder)
     {
         var army = folder.Load();
-        return TypedResults.Ok(new Response(army.Name, army.IsYours, [.. army.Units.Select(Describe)]));
+        return Result.Ok(new Response(army.Name, army.IsYours, [.. army.Units.Select(Describe)])).ToHttp();
     }
 
     private static UnitChoice Describe(Unit unit) =>

@@ -77,12 +77,12 @@ public sealed class DeckTests
     }
 
     [Theory]
-    [InlineData("Normal move", null, 6)]
-    [InlineData("Advance", 4, 10)]
-    [InlineData("Fall back", null, 6)]
-    [InlineData("Remain stationary", null, 0)]
-    public void Only_an_advance_adds_a_die_to_the_move(string type, int? roll, int expected) =>
-        Assert.Equal(expected, MoveDeck.Reach(new MoveDeck.Order(6, type, roll)));
+    [InlineData(MoveDeck.Kind.Normal, null, 6)]
+    [InlineData(MoveDeck.Kind.Advance, 4, 10)]
+    [InlineData(MoveDeck.Kind.Fall, null, 6)]
+    [InlineData(MoveDeck.Kind.Remain, null, 0)]
+    public void Only_an_advance_adds_a_die_to_the_move(MoveDeck.Kind kind, int? roll, int expected) =>
+        Assert.Equal(expected, MoveDeck.Reach(new MoveDeck.Order(6, kind, roll)));
 
     [Theory]
     [InlineData(2, 9, true)]

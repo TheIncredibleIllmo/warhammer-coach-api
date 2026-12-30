@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Xunit;
 
 namespace Api.UnitTests;
@@ -21,6 +22,38 @@ public sealed class ArchitectureTests
 
         Assert.Empty(offenders);
     }
+
+    /// <summary>Expected problems are results. Only a missing or broken database may still throw, and EF does that itself.</summary>
+    [Fact]
+    public void Our_code_never_throws()
+    {
+        var api = Path.GetFullPath(Path.Combine(Here(), "../../../src/Api"));
+        var offenders = Directory.EnumerateFiles(api, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains("/obj/") && !f.Contains("/Migrations/"))
+            .Where(f => File.ReadLines(f).Any(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal) && (l.Contains("throw ") || l.Contains(".SingleAsync(") || l.Contains(".FirstAsync("))))
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void Every_endpoint_answers_through_a_result()
+    {
+        var handlers = typeof(Program).Assembly.GetTypes()
+            .Where(t => t.GetMethod("Map", Declared) is not null)
+            .Select(t => t.GetMethod("Handle", Declared)!)
+            .ToList();
+
+        Assert.True(handlers.Count > 10);
+        Assert.All(handlers, handler =>
+        {
+            var type = handler.ReturnType;
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>)) type = type.GetGenericArguments()[0];
+            Assert.Contains(typeof(ProblemHttpResult), type.GetGenericArguments());
+        });
+    }
+
+    private static string Here([CallerFilePath] string file = "") => file;
 
     private static bool IsHandWritten(Type type) =>
         type.Namespace?.StartsWith("Api", StringComparison.Ordinal) == true

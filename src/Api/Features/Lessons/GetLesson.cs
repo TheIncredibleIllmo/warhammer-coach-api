@@ -1,3 +1,4 @@
+using Api.Common;
 using Api.Features.Armies;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -22,18 +23,18 @@ public static class GetLesson
     }
 
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/lessons/{id}", Handle).WithName("getLesson").WithTags("Lessons");
+        app.MapGet("/lessons/{id}", Handle).ProducesProblem(404).WithName("getLesson").WithTags("Lessons");
 
-    private static Results<Ok<Response>, NotFound> Handle([AsParameters] Request request, ArmyFolder folder) =>
-        Build(request, new Scene(folder.Load(), Random.Shared)) is { } lesson ? TypedResults.Ok(lesson) : TypedResults.NotFound();
+    private static Results<Ok<Response>, ProblemHttpResult> Handle([AsParameters] Request request, ArmyFolder folder) =>
+        Build(request, new Scene(folder.Load(), Random.Shared)).ToHttp();
 
-    /// <summary>Returns null when the lesson, a unit or a usable weapon does not exist.</summary>
-    public static Response? Build(Request request, Scene scene)
+    /// <summary>An error when the lesson, a unit or a usable weapon does not exist.</summary>
+    public static Result<Response> Build(Request request, Scene scene)
     {
-        if (Lesson.For(scene.Army).FirstOrDefault(l => l.Id == request.Id) is not { } lesson) return null;
+        if (Lesson.For(scene.Army).FirstOrDefault(l => l.Id == request.Id) is not { } lesson) return Lesson.Missing;
         if (lesson.Melee is { } melee)
         {
-            if (scene.Choose(melee, request) is not { } attack) return null;
+            if (!scene.Choose(melee, request).Get(out var attack, out var error)) return error;
             scene = scene with { Attack = attack };
         }
 

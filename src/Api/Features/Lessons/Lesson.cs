@@ -1,3 +1,4 @@
+using Api.Common;
 using Api.Features.Armies;
 using Api.Features.Lessons.Content;
 
@@ -15,21 +16,25 @@ public sealed record Lesson(string Id, string Title, string Pitch, string? Drill
     public bool? Melee { get; init; }
 
     /// <summary>In the order a beginner should take them.</summary>
-    public static readonly IReadOnlyList<Lesson> All =
+    public static IReadOnlyList<Lesson> All => Lessons.Value;
+
+    private static readonly PerLanguage<IReadOnlyList<Lesson>> Lessons = new(() =>
     [
-        new("unit", "Meet your unit", "Read a datasheet, one number at a time.", null) { Steps = UnitLesson.Steps, Cast = s => [s.Holder] },
-        new("setup", "Before the battle", "Mission, table, and who puts down units first.", null) { Steps = SetupLesson.Steps },
-        new("turn", "How a turn works", "Five phases, always in the same order.", "turn") { Steps = TurnLesson.Steps },
-        new("command", "Command phase", "Collect your point and test your nerve.", "turn") { Steps = CommandLesson.Steps, Cast = s => [s.Holder] },
-        new("move", "Movement phase", "Where to go, how far, and what it costs.", "move") { Steps = MoveLesson.Steps, Cast = s => [s.Holder, s.Fighter] },
-        new("shoot", "Shooting phase", "One attack, one roll at a time.", "hit") { Steps = ShootLesson.Steps, Cast = Sides, Melee = false },
-        new("charge", "Charge phase", "Two dice, one distance. Is it worth it?", "charge") { Steps = ChargeLesson.Steps, Cast = s => [s.Fighter, s.Holder] },
-        new("fight", "Fight phase", "Step in, hit, get hit back, step on.", "fight") { Steps = FightLesson.Steps, Cast = Sides, Melee = true },
-        new("objective", "Objectives and points", "How matches are really won.", "control") { Steps = ObjectiveLesson.Steps, Cast = s => [s.Holder, s.Fighter] },
-        new("stratagems", "Your first stratagems", "Three tricks to start with, and when to use them.", "stratagem") { Steps = StratagemLesson.Steps },
-        new("army", "Your army", "What only your army can do.", null) { Steps = s => s.Army.Notes.Steps },
-        new("first-turn", "Your first turn", "A plan for every unit in your list.", "opening") { Steps = FirstTurnLesson.Steps },
-    ];
+        new("unit", T("Meet your unit", "Conoce a tu unidad"), T("Read a datasheet, one number at a time.", "Lee una hoja de datos, un número a la vez."), null) { Steps = UnitLesson.Steps, Cast = s => [s.Holder] },
+        new("setup", T("Before the battle", "Antes de la batalla"), T("Mission, table, and who puts down units first.", "Misión, mesa y quién coloca primero sus unidades."), null) { Steps = SetupLesson.Steps },
+        new("turn", T("How a turn works", "Cómo funciona un turno"), T("Five phases, always in the same order.", "Cinco fases, siempre en el mismo orden."), "turn") { Steps = TurnLesson.Steps },
+        new("command", T("Command phase", "Fase de Mando"), T("Collect your point and test your nerve.", "Recibe tu punto y pon a prueba los nervios."), "turn") { Steps = CommandLesson.Steps, Cast = s => [s.Holder] },
+        new("move", T("Movement phase", "Fase de Movimiento"), T("Where to go, how far, and what it costs.", "A dónde ir, cuánto mover y qué te cuesta."), "move") { Steps = MoveLesson.Steps, Cast = s => [s.Holder, s.Fighter] },
+        new("shoot", T("Shooting phase", "Fase de Disparo"), T("One attack, one roll at a time.", "Un ataque, una tirada a la vez."), "hit") { Steps = ShootLesson.Steps, Cast = Sides, Melee = false },
+        new("charge", T("Charge phase", "Fase de Carga"), T("Two dice, one distance. Is it worth it?", "Dos dados, una distancia. ¿Vale la pena?"), "charge") { Steps = ChargeLesson.Steps, Cast = s => [s.Fighter, s.Holder] },
+        new("fight", T("Fight phase", "Fase de Combate"), T("Step in, hit, get hit back, step on.", "Acércate, pega, recibe la respuesta y avanza."), "fight") { Steps = FightLesson.Steps, Cast = Sides, Melee = true },
+        new("objective", T("Objectives and points", "Objetivos y puntos"), T("How matches are really won.", "Cómo se ganan de verdad las partidas."), "control") { Steps = ObjectiveLesson.Steps, Cast = s => [s.Holder, s.Fighter] },
+        new("stratagems", T("Your first stratagems", "Tus primeras estratagemas"), T("Three tricks to start with, and when to use them.", "Tres trucos para empezar, y cuándo usarlos."), "stratagem") { Steps = StratagemLesson.Steps },
+        new("army", T("Your army", "Tu ejército"), T("What only your army can do.", "Lo que solo tu ejército puede hacer."), null) { Steps = s => s.Army.Notes.Steps },
+        new("first-turn", T("Your first turn", "Tu primer turno"), T("A plan for every unit in your list.", "Un plan para cada unidad de tu lista."), "opening") { Steps = FirstTurnLesson.Steps },
+    ]);
+
+    public static Error Missing => Error.NotFound("lesson", T("This lesson does not exist.", "Esta lección no existe."));
 
     /// <summary>The lesson about the player's own army only exists when there are notes about it.</summary>
     public static IEnumerable<Lesson> For(Army army) => All.Where(l => l.Id != "army" || army.Notes.Steps.Count > 0);

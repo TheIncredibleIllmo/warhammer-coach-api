@@ -23,13 +23,13 @@ public static class SaveDeck
     private static Card Build(SaveProfile profile)
     {
         var needed = Needed(profile);
-        List<Fact> facts = [new("Save", $"{profile.Save}+"), new("AP", profile.Ap == 0 ? "0" : $"-{profile.Ap}")];
-        if (profile.Invulnerable is { } invulnerable) facts.Add(new("Invulnerable", $"{invulnerable}+"));
+        List<Fact> facts = [new(Casting.Save, $"{profile.Save}+"), new(Casting.Ap, profile.Ap == 0 ? "0" : $"-{profile.Ap}")];
+        if (profile.Invulnerable is { } invulnerable) facts.Add(new(Casting.Ward, $"{invulnerable}+"));
 
         return new Card(
             $"save-{profile.Save}-{profile.Ap}-{profile.Invulnerable ?? 0}",
             "save",
-            "What do you need to save?",
+            T("What do you need to save?", "¿Qué necesitas para salvar?"),
             facts,
             Dice.SaveTargets, needed is null ? Dice.NoSave : $"{needed}+", Explain(profile), "05.04");
     }
@@ -38,11 +38,11 @@ public static class SaveDeck
     {
         var armour = profile.Save + profile.Ap;
         var worn = armour > 6
-            ? $"AP -{profile.Ap} pushes the {profile.Save}+ armour past 6, so it cannot help"
-            : $"Armour {profile.Save}+ against AP {(profile.Ap == 0 ? "0" : $"-{profile.Ap}")} needs {armour}+";
+            ? T($"AP -{profile.Ap} pushes the {profile.Save}+ armor past 6, so it cannot help", $"AP -{profile.Ap} lleva la armadura de {profile.Save}+ más allá de 6, así que no ayuda")
+            : T($"Armor {profile.Save}+ against AP {(profile.Ap == 0 ? "0" : $"-{profile.Ap}")} needs {armour}+", $"Armadura {profile.Save}+ contra AP {(profile.Ap == 0 ? "0" : $"-{profile.Ap}")} necesita {armour}+");
 
         return profile.Invulnerable is not { } invulnerable
             ? $"{worn}."
-            : $"{worn}. The invulnerable save ignores AP and stays {invulnerable}+. Use the better one.";
+            : T($"{worn}. The invulnerable save ignores AP and stays {invulnerable}+. Use the better one.", $"{worn}. La salvación invulnerable ignora el AP y se queda en {invulnerable}+. Usa la mejor de las dos.");
     }
 }

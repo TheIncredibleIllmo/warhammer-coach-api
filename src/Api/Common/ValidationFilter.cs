@@ -7,8 +7,10 @@ public sealed class ValidationFilter<T>(IValidator<T> validator) : IEndpointFilt
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var request = context.Arguments.OfType<T>().First();
-        var result = await validator.ValidateAsync(request, context.HttpContext.RequestAborted);
+        var checkedRequest = await validator.ValidateAsync(request, context.HttpContext.RequestAborted);
+        if (checkedRequest.IsValid) return await next(context);
 
-        return result.IsValid ? await next(context) : Results.ValidationProblem(result.ToDictionary());
+        var message = Language.T("Something in this request is not right.", "Hay algo incorrecto en esta solicitud.");
+        return new Error(ErrorKind.Invalid, "invalid", message) { Fields = checkedRequest.ToDictionary() }.ToProblem();
     }
 }

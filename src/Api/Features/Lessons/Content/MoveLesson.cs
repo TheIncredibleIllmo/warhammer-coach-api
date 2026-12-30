@@ -12,44 +12,44 @@ public static class MoveLesson
         var die = scene.Random.Next(1, 7);
         var reach = enemy.Stats.Move + ChargeDeck.Farthest;
 
-        yield return new("Choose how to move", "Each unit picks one kind of move. Going farther costs you something later in the turn.", "09.02")
+        yield return new(T("Choose how to move", "Elige cómo mover"), T("Each unit picks one kind of move. Going farther costs you something later in the turn.", "Cada unidad elige un tipo de movimiento. Ir más lejos te cuesta algo más tarde en el turno."), "09.02")
         {
             Table =
             [
-                new("Stay", "0\". Nothing lost"), new("Normal move", $"{move}\". Shoot and charge as usual"),
-                new("Advance", $"{move}\" plus one die. No charge, only Assault weapons shoot"), new("Fall back", $"{move}\", to leave combat. No shooting, no charge"),
+                new(T("Stay", "Quedarse"), T("0\". Nothing lost", "0\". No pierdes nada")), new(T("Normal move", "Movimiento normal"), T($"{move}\". Shoot and charge as usual", $"{move}\". Dispara y carga como siempre")),
+                new(T("Advance", "Avanzar"), T($"{move}\" plus one die. No charge, only Assault weapons shoot", $"{move}\" más un dado. Sin carga, solo disparan las armas Assault")), new(T("Fall back", "Retirarse"), T($"{move}\", to leave combat. No shooting, no charge", $"{move}\", para salir del combate. Sin disparos ni carga")),
             ],
-            Ask = new($"{unit.Name} should move, shoot and maybe charge. Which move?", ["Normal move", "Advance", "Fall back"], "Normal move", "Only a normal move keeps shooting and charging open."),
+            Ask = new(T($"{unit.Name} should move, shoot and maybe charge. Which move?", $"{unit.Name} debe mover, disparar y quizá cargar. ¿Qué movimiento?"), [T("Normal move", "Movimiento normal"), T("Advance", "Avanzar"), T("Fall back", "Retirarse")], T("Normal move", "Movimiento normal"), T("Only a normal move keeps shooting and charging open.", "Solo un movimiento normal deja abiertos el disparo y la carga.")),
         };
-        yield return new("Normal move", "Measure from the front of the base, move, and measure to the front of the base again. You may walk through your own models, but not through enemies.", "09.05")
+        yield return new(T("Normal move", "Movimiento normal"), T("Measure from the front of the base, move, and measure to the front of the base again. You may walk through your own models, but not through enemies.", "Mide desde el frente de la base, mueve, y mide otra vez hasta el frente de la base. Puedes pasar a través de tus propias miniaturas, pero no de las enemigas."), "09.05")
         {
-            Look = [new(unit.Name, "M", $"{move}\"", "for each model")],
-            Ask = new($"How far may each model of {unit.Name} go?", [.. Near(move, move + 6, move * 2, move - 2).Select(n => $"{n}\"")], $"{move}\"", $"M is {move}\". You may stop earlier."),
+            Look = [new(unit.Name, "M", $"{move}\"", T("for each model", "por cada miniatura"))],
+            Ask = new(T($"How far may each model of {unit.Name} go?", $"¿Cuánto puede mover cada miniatura de {unit.Name}?"), [.. Near(move, move + 6, move * 2, move - 2).Select(n => $"{n}\"")], $"{move}\"", T($"M is {move}\". You may stop earlier.", $"M es {move}\". Puedes detenerte antes.")),
         };
-        yield return new("Advance", "In a hurry? Roll one die and add it to the Move. You roll once for the whole unit.", "09.06")
+        yield return new(T("Advance", "Avanzar"), T("In a hurry? Roll one die and add it to the Move. You roll once for the whole unit.", "¿Tienes prisa? Tira un dado y súmalo al Movimiento. Tiras una vez por toda la unidad."), "09.06")
         {
-            Look = [new(unit.Name, "M", $"{move}\"", "the usual distance"), new("Your roll", "Die", $"{die}", "rolled just now")],
-            Ask = new("How far now?", [.. Near(move + die, move, move + die + 2, move * 2 + die).Select(n => $"{n}\"")], $"{move + die}\"", $"{move} + {die} = {move + die}\". The price: no charge this turn."),
-            Tip = "Advance in round one to reach an objective. Later, think twice.",
+            Look = [new(unit.Name, "M", $"{move}\"", T("the usual distance", "la distancia de siempre")), new(T("Your roll", "Tu tirada"), T("Die", "Dado"), $"{die}", T("rolled just now", "recién tirado"))],
+            Ask = new(T("How far now?", "¿Cuánto ahora?"), [.. Near(move + die, move, move + die + 2, move * 2 + die).Select(n => $"{n}\"")], $"{move + die}\"", T($"{move} + {die} = {move + die}\". The price: no charge this turn.", $"{move} + {die} = {move + die}\". El precio: sin carga en este turno.")),
+            Tip = T("Advance in round one to reach an objective. Later, think twice.", "Avanza en la ronda uno para llegar a un objetivo. Después, piénsalo dos veces."),
         };
-        yield return new("Do not get stuck", "Within 2\" of an enemy you are locked in combat. A normal move or an advance must end farther away than that.", "03.04")
+        yield return new(T("Do not get stuck", "No te quedes trabado"), T("Within 2\" of an enemy you are locked in combat. A normal move or an advance must end farther away than that.", "A 2\" o menos de un enemigo estás trabado en combate. Un movimiento normal o un avance debe terminar más lejos que eso."), "03.04")
         {
-            Ask = new("May a normal move end 1\" from an enemy?", YesNo, No, "That would be combat, and only a charge gets you there."),
+            Ask = new(T("May a normal move end 1\" from an enemy?", "¿Puede un movimiento normal terminar a 1\" de un enemigo?"), YesNo, No, T("That would be combat, and only a charge gets you there.", "Eso sería combate, y solo una carga te lleva ahí.")),
         };
-        yield return new("Stay together", "After every move, each model needs a mate within 2\", and the whole unit must fit within 9\".", "03.03")
+        yield return new(T("Stay together", "Manténganse juntas"), T("After every move, each model needs a mate within 2\", and the whole unit must fit within 9\".", "Después de cada movimiento, cada miniatura necesita una compañera a 2\" o menos, y toda la unidad debe caber dentro de 9\"."), "03.03")
         {
-            Ask = new("One model ends 3\" away from its nearest mate. Is that allowed?", YesNo, No, "Its nearest mate must be within 2\". Move it closer."),
-            Tip = "Put the models down in a loose clump. It is easy to check and quick to move.",
+            Ask = new(T("One model ends 3\" away from its nearest mate. Is that allowed?", "Una miniatura termina a 3\" de su compañera más cercana. ¿Está permitido?"), YesNo, No, T("Its nearest mate must be within 2\". Move it closer.", "Su compañera más cercana debe estar a 2\" o menos. Acércala.")),
+            Tip = T("Put the models down in a loose clump. It is easy to check and quick to move.", "Coloca las miniaturas en un grupo suelto. Es fácil de revisar y rápido de mover."),
         };
-        yield return new("Look at the danger", "Before you stop, ask what can reach you. An enemy can move and then charge up to 12\".", "11.02")
+        yield return new(T("Look at the danger", "Mira el peligro"), T("Before you stop, ask what can reach you. An enemy can move and then charge up to 12\".", "Antes de detenerte, pregunta qué puede alcanzarte. Un enemigo puede mover y después cargar hasta 12\"."), "11.02")
         {
-            Look = [new($"Enemy {enemy.Name}", "M", $"{enemy.Stats.Move}\"", "its move"), new("Any charge", "Up to", $"{ChargeDeck.Farthest}\"", "two sixes")],
-            Ask = new("How close is too close?", [.. Near(reach, enemy.Stats.Move, ChargeDeck.Farthest, reach + 6).Select(n => $"{n}\"")], $"{reach}\"", $"{enemy.Stats.Move} + {ChargeDeck.Farthest} = {reach}\". Beyond that, it cannot charge you next turn."),
+            Look = [new(enemy.Name, "M", $"{enemy.Stats.Move}\"", T("its move", "su movimiento")) { Enemy = true }, new(T("Any charge", "Cualquier carga"), T("Up to", "Hasta"), $"{ChargeDeck.Farthest}\"", T("two sixes", "dos seises"))],
+            Ask = new(T("How close is too close?", "¿Qué distancia es demasiado cerca?"), [.. Near(reach, enemy.Stats.Move, ChargeDeck.Farthest, reach + 6).Select(n => $"{n}\"")], $"{reach}\"", T($"{enemy.Stats.Move} + {ChargeDeck.Farthest} = {reach}\". Beyond that, it cannot charge you next turn.", $"{enemy.Stats.Move} + {ChargeDeck.Farthest} = {reach}\". Más allá de eso, no puede cargar contra ti el próximo turno.")),
         };
-        yield return new("End in cover", "Terrain is your best friend. Infantry inside a ruin is harder to hit. And if it has not shot this turn or the last, it is hidden: only enemies within 15\" can see it.", "13.09")
+        yield return new(T("End in cover", "Termina en cobertura"), T("Terrain is your best friend. Infantry inside a ruin is harder to hit. And if it has not shot this turn or the last, it is hidden: only enemies within 15\" can see it.", "El terreno es tu mejor amigo. Es más difícil impactar a la infantería dentro de una ruina. Y si no disparó en este turno ni en el anterior, está oculta: solo la ven los enemigos a 15\" o menos."), "13.09")
         {
-            Ask = new($"{unit.Name} waits in a ruin and has not shot this turn or the last. An enemy is 18\" away. Can it see them?", YesNo, No, "It is farther than 15\", so the unit is hidden. What cannot be seen cannot be shot."),
-            Tip = "If a unit has nothing good to do, hide it.",
+            Ask = new(T($"{unit.Name} waits in a ruin and has not shot this turn or the last. An enemy is 18\" away. Can it see them?", $"{unit.Name} espera en una ruina y no disparó en este turno ni en el anterior. Hay un enemigo a 18\". ¿Puede ver a la unidad?"), YesNo, No, T("It is farther than 15\", so the unit is hidden. What cannot be seen cannot be shot.", "Está a más de 15\", así que la unidad está oculta. A lo que no se ve no se le puede disparar.")),
+            Tip = T("If a unit has nothing good to do, hide it.", "Si una unidad no tiene nada bueno que hacer, escóndela."),
         };
     }
 }

@@ -43,10 +43,10 @@ public static partial class DatasheetReader
         var torrent = abilities.Contains("TORRENT");
         var skill = Digits().Match(Text("skill"));
 
-        string? later = unknown is not null ? $"It uses [{unknown}], which has no lesson yet."
-            : !int.TryParse(Text("a"), out _) ? "Its number of attacks is rolled, which has no lesson yet."
-            : !int.TryParse(Text("d"), out _) ? "Its damage is rolled, which has no lesson yet."
-            : !torrent && !skill.Success ? "Its skill could not be read. Check the datasheet file."
+        string? later = unknown is not null ? T($"It uses [{unknown}], which has no lesson yet.", $"Usa [{unknown}], que todavía no tiene lección.")
+            : !int.TryParse(Text("a"), out _) ? T("Its number of attacks is rolled, which has no lesson yet.", "Su número de ataques se tira con dados, y eso todavía no tiene lección.")
+            : !int.TryParse(Text("d"), out _) ? T("Its damage is rolled, which has no lesson yet.", "Su daño se tira con dados, y eso todavía no tiene lección.")
+            : !torrent && !skill.Success ? T("Its skill could not be read. Check the datasheet file.", "No se pudo leer su habilidad. Revisa el archivo de la hoja de datos.")
             : null;
 
         return new Weapon(

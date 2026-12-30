@@ -22,10 +22,10 @@ public static class StartSession
     {
         public Validator()
         {
-            RuleFor(r => r.Size).InclusiveBetween(5, 30);
+            RuleFor(r => r.Size).InclusiveBetween(5, 30).WithMessage(_ => T("Train 5 to 30 cards.", "Entrena de 5 a 30 cartas."));
             RuleFor(r => r.Skill)
                 .Must(id => id is null || Skill.All.Any(s => s.Id == id))
-                .WithMessage("Unknown skill.");
+                .WithMessage(_ => T("Unknown skill.", "Tema desconocido."));
         }
     }
 
@@ -36,9 +36,9 @@ public static class StartSession
             .WithName("startSession")
             .WithTags("Training");
 
-    private static async Task<Ok<IReadOnlyList<Question>>> Handle(
+    private static async Task<Results<Ok<IReadOnlyList<Question>>, ProblemHttpResult>> Handle(
         [AsParameters] Request request, Handler handler, CancellationToken ct) =>
-        TypedResults.Ok(await handler.HandleAsync(request, ct));
+        (await handler.HandleAsync(request, ct)).ToHttp();
 
     public sealed class Handler(ITrainingRepository training, ArmyFolder folder, TimeProvider clock)
     {
@@ -47,13 +47,13 @@ public static class StartSession
         /// <summary>
         /// Due cards first (most missed on top), then new ones in learning order, then whatever is due soonest.
         /// </summary>
-        public async Task<IReadOnlyList<Question>> HandleAsync(Request request, CancellationToken ct)
+        public async Task<Result<IReadOnlyList<Question>>> HandleAsync(Request request, CancellationToken ct)
         {
             var now = clock.GetUtcNow();
             var army = folder.Load();
             var memories = (await training.ListMemoriesAsync(ct)).ToDictionary(m => m.CardKey);
 
-            return CardLibrary.Cards.Values
+            return Result.Ok<IReadOnlyList<Question>>([.. CardLibrary.Cards.Values
                 .Where(c => request.Skill is null || c.Skill == request.Skill)
                 .Select(c => (Card: c, Memory: memories.GetValueOrDefault(c.Key), Shuffle: Random.Shared.Next()))
                 .OrderBy(x => x.Memory switch { null => 1, var m when m.DueAt <= now => 0, _ => 2 })
@@ -62,8 +62,7 @@ public static class StartSession
                 .ThenBy(x => x.Memory is null ? LearningOrder[x.Card.Skill] : 0)
                 .ThenBy(x => x.Shuffle)
                 .Take(request.Size)
-                .Select(x => Ask(x.Card, army))
-                .ToList();
+                .Select(x => Ask(x.Card, army))]);
         }
 
         private static Question Ask(Card card, Army army)

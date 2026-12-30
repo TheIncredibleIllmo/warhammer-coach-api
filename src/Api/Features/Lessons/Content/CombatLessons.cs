@@ -11,20 +11,20 @@ public static class ShootLesson
         var (unit, weapon, target) = attack;
         var distance = weapon.Range * 3 / 4;
 
-        yield return new("May this unit shoot?", "It depends on what the unit did in the Movement phase.", "10.02")
+        yield return new(T("May this unit shoot?", "¿Puede disparar esta unidad?"), T("It depends on what the unit did in the Movement phase.", "Depende de lo que hizo la unidad en la fase de Movimiento."), "10.02")
         {
             Table =
             [
-                new("Stayed, or made a normal move", "Yes", true), new("Advanced", "Only Assault weapons"),
-                new("Fell back", "No"), new("Is in combat", "Only Close-Quarters weapons, monsters and vehicles"),
+                new(T("Stayed, or made a normal move", "Se quedó, o hizo un movimiento normal"), T("Yes", "Sí"), true), new(T("Advanced", "Avanzó"), T("Only Assault weapons", "Solo armas Assault")),
+                new(T("Fell back", "Se retiró"), "No"), new(T("Is in combat", "Está en combate"), T("Only Close-Quarters weapons, monsters and vehicles", "Solo armas Close-Quarters, monstruos y vehículos")),
             ],
-            Ask = new($"{unit.Name} made a normal move and no enemy is near. May it shoot?", YesNo, Yes, "A normal move costs nothing. Each unit shoots once."),
+            Ask = new(T($"{unit.Name} made a normal move and no enemy is near. May it shoot?", $"{unit.Name} hizo un movimiento normal y no hay enemigos cerca. ¿Puede disparar?"), YesNo, Yes, T("A normal move costs nothing. Each unit shoots once.", "Un movimiento normal no cuesta nada. Cada unidad dispara una vez.")),
         };
-        yield return new("Is the target allowed?", "Three checks: you can see it, the weapon reaches it, and it is not locked in combat.", "04.02")
+        yield return new(T("Is the target allowed?", "¿Se puede elegir ese blanco?"), T("Three checks: you can see it, the weapon reaches it, and it is not locked in combat.", "Tres preguntas: lo ves, el arma lo alcanza y no está trabado en combate."), "04.02")
         {
-            Look = [new(weapon.Name, "Range", $"{weapon.Range}\"", "how far it reaches"), new(target.Name, "Distance", $"{distance}\"", "from your closest model")],
-            Ask = new($"You can see the enemy {target.Name}, and it is not in combat. May you shoot it?", YesNo, Yes, $"{distance}\" is within {weapon.Range}\", so all three checks are fine."),
-            Tip = "Measure before you choose. You may measure at any time. Monsters and vehicles are an exception: you may shoot them in combat, but it is harder to hit.",
+            Look = [new(weapon.Name, T("Range", "Alcance"), $"{weapon.Range}\"", T("how far it reaches", "hasta dónde llega")), new(target.Name, T("Distance", "Distancia"), $"{distance}\"", T("from your closest model", "desde tu miniatura más cercana"))],
+            Ask = new(T($"You can see the enemy {target.Name}, and it is not in combat. May you shoot it?", $"Ves a la unidad enemiga {target.Name}, y no está en combate. ¿Puedes dispararle?"), YesNo, Yes, T($"{distance}\" is within {weapon.Range}\", so all three checks are fine.", $"{distance}\" está dentro de {weapon.Range}\", así que las tres preguntas salen bien.")),
+            Tip = T("Measure before you choose. You may measure at any time. Monsters and vehicles are an exception: you may shoot them in combat, but it is harder to hit.", "Mide antes de elegir. Puedes medir en cualquier momento. Los monstruos y vehículos son una excepción: puedes dispararles en combate, pero es más difícil impactar."),
         };
         foreach (var step in AttackSteps.For(attack, scene.Random)) yield return step;
     }
@@ -39,38 +39,38 @@ public static class ChargeLesson
         var odds = ChargeDeck.Odds(distance);
         var dice = Throw(2, scene.Random);
 
-        yield return new("May this unit charge?", $"{unit.Name} wants to charge an enemy {target.Name}. Check three things first.", "11.02")
+        yield return new(T("May this unit charge?", "¿Puede cargar esta unidad?"), T($"{unit.Name} wants to charge an enemy {target.Name}. Check three things first.", $"{unit.Name} quiere cargar contra una unidad enemiga {target.Name}. Revisa antes tres cosas."), "11.02")
         {
-            Table = [new("An enemy is within 12\"", "Yes", true), new("It did not advance or fall back", "Yes", true), new("It is not in combat already", "Yes", true)],
-            Ask = new($"What if {unit.Name} had advanced this turn?", ["It may still charge", "It may not charge"], "It may not charge", "Advancing costs the charge. Plan this in your Movement phase."),
+            Table = [new(T("An enemy is within 12\"", "Hay un enemigo a 12\" o menos"), T("Yes", "Sí"), true), new(T("It did not advance or fall back", "No avanzó ni se retiró"), T("Yes", "Sí"), true), new(T("It is not in combat already", "No está ya en combate"), T("Yes", "Sí"), true)],
+            Ask = new(T($"What if {unit.Name} had advanced this turn?", $"¿Y si {unit.Name} hubiera avanzado en este turno?"), [T("It may still charge", "Todavía puede cargar"), T("It may not charge", "No puede cargar")], T("It may not charge", "No puede cargar"), T("Advancing costs the charge. Plan this in your Movement phase.", "Avanzar cuesta la carga. Planéalo en tu fase de Movimiento.")),
         };
-        yield return new("What must you roll?", "You roll two dice and add them up. The total must cover the whole distance to the target.", "11.04")
+        yield return new(T("What must you roll?", "¿Qué debes sacar?"), T("You roll two dice and add them up. The total must cover the whole distance to the target.", "Tiras dos dados y los sumas. El total debe cubrir toda la distancia hasta el blanco."), "11.04")
         {
-            Look = [new(target.Name, "Distance", $"{distance}\"", "between the closest bases")],
-            Ask = new("What must the two dice add up to?", [.. Near(distance, distance - 2, distance + 2).Select(n => $"{n} or more")], $"{distance} or more", $"{distance}\" away means {distance} or more."),
+            Look = [new(target.Name, T("Distance", "Distancia"), $"{distance}\"", T("between the closest bases", "entre las bases más cercanas"))],
+            Ask = new(T("What must the two dice add up to?", "¿Cuánto deben sumar los dos dados?"), [.. Near(distance, distance - 2, distance + 2).Select(n => T($"{n} or more", $"{n} o más"))], T($"{distance} or more", $"{distance} o más"), T($"{distance}\" away means {distance} or more.", $"A {distance}\" significa {distance} o más.")),
         };
-        yield return new("Is it worth the risk?", "Two dice make 7 most often. Below that you will usually get there. Above it you will usually fail.", "11.02")
+        yield return new(T("Is it worth the risk?", "¿Vale la pena el riesgo?"), T("Two dice make 7 most often. Below that you will usually get there. Above it you will usually fail.", "Con dos dados, lo más frecuente es el 7. Por debajo, normalmente llegas. Por encima, normalmente fallas."), "11.02")
         {
-            Table = [.. new[] { 5, 7, 9, 11 }.Append(distance).Distinct().Order().Select(n => new Row($"{n} or more", $"about {ChargeDeck.Odds(n)} of 100", n == distance))],
-            Ask = new("Will this charge usually work?", YesNo, odds > 50 ? Yes : No, $"It works about {odds} times out of 100."),
-            Tip = odds > 50 ? "Good odds. Think about what happens if it fails anyway." : "Shoot first, or move closer and charge next turn, unless failing costs you nothing.",
+            Table = [.. new[] { 5, 7, 9, 11 }.Append(distance).Distinct().Order().Select(n => new Row(T($"{n} or more", $"{n} o más"), T($"about {ChargeDeck.Odds(n)} of 100", $"unas {ChargeDeck.Odds(n)} de 100"), n == distance))],
+            Ask = new(T("Will this charge usually work?", "¿Funcionará normalmente esta carga?"), YesNo, odds > 50 ? Yes : No, T($"It works about {odds} times out of 100.", $"Funciona unas {odds} veces de 100.")),
+            Tip = odds > 50 ? T("Good odds. Think about what happens if it fails anyway.", "Buenas probabilidades. Piensa igual en qué pasa si falla.") : T("Shoot first, or move closer and charge next turn, unless failing costs you nothing.", "Dispara primero, o acércate y carga el próximo turno, a menos que fallar no te cueste nada."),
         };
 
         var made = dice.Sum() >= distance;
-        yield return new("Roll the charge", "Take both dice.", "11.02")
+        yield return new(T("Roll the charge", "Tira la carga"), T("Take both dice.", "Toma los dos dados."), "11.02")
         {
-            Look = [new("You need", "Total", $"{distance}+", "both dice together")],
-            Roll = new(You, dice, distance, made ? $"{dice.Sum()}! The charge works." : $"{dice.Sum()}. Too short this time.") { Together = true },
+            Look = [new(T("You need", "Necesitas"), "Total", $"{distance}+", T("both dice together", "los dos dados juntos"))],
+            Roll = new(true, dice, distance, made ? T($"{dice.Sum()}! The charge works.", $"¡{dice.Sum()}! La carga funciona.") : T($"{dice.Sum()}. Too short this time.", $"{dice.Sum()}. Esta vez no alcanza.")) { Together = true },
         };
         yield return made
-            ? new("You are in combat", "Every model moves closer, and into contact if it can. The unit must end within 2\" of its target, and not within 2\" of any other enemy.", "11.04")
+            ? new(T("You are in combat", "Estás en combate"), T("Every model moves closer, and into contact if it can. The unit must end within 2\" of its target, and not within 2\" of any other enemy.", "Cada miniatura se acerca, y toca al enemigo si puede. La unidad debe terminar a 2\" o menos de su blanco, y no a 2\" o menos de ningún otro enemigo."), "11.04")
             {
-                Ask = new($"What does {unit.Name} gain for charging?", ["It fights first", "More attacks", "Better armour"], "It fights first", "Until the end of the turn it fights before units that did not charge."),
+                Ask = new(T($"What does {unit.Name} gain for charging?", $"¿Qué gana {unit.Name} por cargar?"), [T("It fights first", "Combate primero"), T("More attacks", "Más ataques"), T("Better armor", "Mejor armadura")], T("It fights first", "Combate primero"), T("Until the end of the turn it fights before units that did not charge.", "Hasta el final del turno combate antes que las unidades que no cargaron.")),
             }
-            : new("The charge failed", $"{unit.Name} stays exactly where it is. Nothing is lost, but it may now stand in the open.", "11.02")
+            : new(T("The charge failed", "La carga falló"), T($"{unit.Name} stays exactly where it is. Nothing is lost, but it may now stand in the open.", $"{unit.Name} se queda exactamente donde está. No se pierde nada, pero quizá quedó al descubierto."), "11.02")
             {
-                Ask = new("Does the unit move part of the way?", YesNo, No, "A failed charge does not move at all."),
-                Tip = "The stratagem Command Re-roll lets you roll both dice again for 1 Command Point.",
+                Ask = new(T("Does the unit move part of the way?", "¿La unidad mueve una parte del camino?"), YesNo, No, T("A failed charge does not move at all.", "Una carga fallida no mueve nada.")),
+                Tip = T("The stratagem Command Re-roll lets you roll both dice again for 1 Command Point.", "La estratagema Command Re-roll te deja volver a tirar los dos dados por 1 Punto de Mando."),
             };
     }
 }
@@ -82,31 +82,31 @@ public static class FightLesson
         var attack = scene.Attack!;
         var (unit, weapon, target) = attack;
 
-        yield return new("Pile in", "The phase starts with a small step. First your units in combat, then theirs, may move up to 3\" closer. Models that already touch an enemy stay where they are.", "12.02")
+        yield return new(T("Pile in", "Acércate (Pile In)"), T("The phase starts with a small step. First your units in combat, then theirs, may move up to 3\" closer. Models that already touch an enemy stay where they are.", "La fase empieza con un paso pequeño. Primero tus unidades en combate, después las de tu rival, pueden acercarse hasta 3\". Las miniaturas que ya tocan a un enemigo se quedan donde están."), "12.02")
         {
-            Ask = new("Why would you pile in?", ["To bring more models into the fight", "To get away"], "To bring more models into the fight", "Only models within 2\" of the enemy can attack. Three inches often adds one or two."),
+            Ask = new(T("Why would you pile in?", "¿Para qué te acercas?"), [T("To bring more models into the fight", "Para que combatan más miniaturas"), T("To get away", "Para escapar")], T("To bring more models into the fight", "Para que combatan más miniaturas"), T("Only models within 2\" of the enemy can attack. Three inches often adds one or two.", "Solo pueden atacar las miniaturas a 2\" o menos del enemigo. Tres pulgadas suelen sumar una o dos.")),
         };
-        yield return new("Who fights first?", "Units that charged fight first. After that, you and your opponent take turns picking one unit each.", "12.04")
+        yield return new(T("Who fights first?", "¿Quién combate primero?"), T("Units that charged fight first. After that, you and your opponent take turns picking one unit each.", "Las unidades que cargaron combaten primero. Después, tú y tu rival se turnan para elegir una unidad cada uno."), "12.04")
         {
-            Ask = new($"{unit.Name} charged the enemy {target.Name}. Who fights first?", ["The unit that charged", "The unit that was charged"], "The unit that charged", "That is the reward for charging: you may remove models before they can hit back."),
+            Ask = new(T($"{unit.Name} charged the enemy {target.Name}. Who fights first?", $"{unit.Name} cargó contra la unidad enemiga {target.Name}. ¿Quién combate primero?"), [T("The unit that charged", "La unidad que cargó"), T("The unit that was charged", "La unidad que recibió la carga")], T("The unit that charged", "La unidad que cargó"), T("That is the reward for charging: you may remove models before they can hit back.", "Ese es el premio por cargar: puedes retirar miniaturas antes de que respondan.")),
         };
-        yield return new("Choose a weapon", $"Each model fights with one melee weapon. Here they use {weapon.Name}. The rest is the same as shooting: hit, wound, save, damage.", "04.01");
+        yield return new(T("Choose a weapon", "Elige un arma"), T($"Each model fights with one melee weapon. Here they use {weapon.Name}. The rest is the same as shooting: hit, wound, save, damage.", $"Cada miniatura combate con un arma cuerpo a cuerpo. Aquí usan {weapon.Name}. Lo demás es igual que al disparar: impactar, herir, salvar, daño."), "04.01");
         List<Step> steps = [.. AttackSteps.For(attack, scene.Random)];
         foreach (var step in steps) yield return step;
 
         yield return steps.Any(s => s.Fallen == target.Models)
-            ? new("Nobody hits back", $"Usually whoever is left in the enemy {target.Name} now fights you, with the same steps, even though it is your turn.", "12.04")
+            ? new(T("Nobody hits back", "Nadie responde"), T($"Usually whoever is left in the enemy {target.Name} now fights you, with the same steps, even though it is your turn.", $"Normalmente, lo que queda de la unidad enemiga {target.Name} combate ahora contra ti, con los mismos pasos, aunque sea tu turno."), "12.04")
             {
-                Ask = new($"Who is left in the enemy {target.Name} to hit back?", ["Nobody", "The whole squad"], "Nobody", "You removed every model before it could fight. That is why it pays to charge first."),
+                Ask = new(T($"Who is left in the enemy {target.Name} to hit back?", $"¿Quién queda en la unidad enemiga {target.Name} para responder?"), [T("Nobody", "Nadie"), T("The whole squad", "Toda la escuadra")], T("Nobody", "Nadie"), T("You removed every model before it could fight. That is why it pays to charge first.", "Retiraste todas las miniaturas antes de que pudieran combatir. Por eso conviene cargar primero.")),
             }
-            : new("They hit back", $"Whoever is left in the enemy {target.Name} now fights you, with the same steps. It does not matter that it is your turn.", "12.04")
+            : new(T("They hit back", "Te responden"), T($"Whoever is left in the enemy {target.Name} now fights you, with the same steps. It does not matter that it is your turn.", $"Lo que queda de la unidad enemiga {target.Name} combate ahora contra ti, con los mismos pasos. No importa que sea tu turno."), "12.04")
             {
-                Ask = new("May your opponent skip this fight?", YesNo, No, "Every unit that is in combat must fight once."),
+                Ask = new(T("May your opponent skip this fight?", "¿Puede tu rival saltarse este combate?"), YesNo, No, T("Every unit that is in combat must fight once.", "Toda unidad que está en combate debe combatir una vez.")),
             };
-        yield return new("Consolidate", "When everybody has fought, units may move up to 3\" again: towards an enemy that is close, or onto an objective when no enemy is within 3\".", "12.08")
+        yield return new(T("Consolidate", "Consolidar"), T("When everybody has fought, units may move up to 3\" again: toward an enemy that is close, or onto an objective when no enemy is within 3\".", "Cuando todos combatieron, las unidades pueden mover otra vez hasta 3\": hacia un enemigo cercano, o hasta un objetivo cuando no hay enemigos a 3\" o menos."), "12.08")
         {
-            Ask = new("The enemy is gone and an objective is 2\" away. What do you do?", ["Step onto it", "Stay"], "Step onto it", "Those free inches win objectives. Beginners often forget them."),
-            Tip = "Careful near fresh enemies. If you step into a unit that has not fought yet, it fights you now.",
+            Ask = new(T("The enemy is gone and an objective is 2\" away. What do you do?", "El enemigo ya no está y hay un objetivo a 2\". ¿Qué haces?"), [T("Step onto it", "Dar un paso hasta él"), T("Stay", "Quedarse")], T("Step onto it", "Dar un paso hasta él"), T("Those free inches win objectives. Beginners often forget them.", "Esas pulgadas gratis ganan objetivos. Los principiantes suelen olvidarlas.")),
+            Tip = T("Careful near fresh enemies. If you step into a unit that has not fought yet, it fights you now.", "Cuidado cerca de enemigos frescos. Si te acercas a una unidad que todavía no ha combatido, combate contra ti ahora."),
         };
     }
 }
