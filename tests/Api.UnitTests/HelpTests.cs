@@ -32,6 +32,7 @@ public sealed class HelpTests
 
     [Theory]
     [InlineData("setup", Picture.Deployment)]
+    [InlineData("move", Picture.Sight)]
     [InlineData("move", Picture.Coherency)]
     [InlineData("move", Picture.Engagement)]
     [InlineData("move", Picture.Cover)]
