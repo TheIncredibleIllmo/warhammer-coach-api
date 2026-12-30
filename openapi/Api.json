@@ -529,6 +529,105 @@
         }
       }
     },
+    "/api/army/list": {
+      "get": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "getArmyList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetArmyListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "saveArmyList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveArmyListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetArmyListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "forgetArmyList",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/army/plan": {
+      "get": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "getPlan",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlanResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rules/{section}": {
       "get": {
         "tags": [
@@ -748,6 +847,32 @@
           }
         }
       },
+      "Check": {
+        "required": [
+          "question",
+          "covered",
+          "answer",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "covered": {
+            "type": "boolean"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "Choice": {
         "required": [
           "melee",
@@ -890,6 +1015,52 @@
           }
         }
       },
+      "GetArmyListResponse": {
+        "required": [
+          "name",
+          "source",
+          "inUse",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ListSource"
+          },
+          "inUse": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "limit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detachments": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListUnit"
+            }
+          }
+        }
+      },
       "GetArmyResponse": {
         "required": [
           "name",
@@ -959,6 +1130,35 @@
           },
           "place": {
             "$ref": "#/components/schemas/Place"
+          }
+        }
+      },
+      "GetPlanResponse": {
+        "required": [
+          "name",
+          "isYours",
+          "jobs",
+          "checks"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isYours": {
+            "type": "boolean"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            }
           }
         }
       },
@@ -1146,6 +1346,33 @@
           }
         }
       },
+      "Job": {
+        "required": [
+          "id",
+          "name",
+          "role",
+          "why",
+          "do"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "why": {
+            "type": "string"
+          },
+          "do": {
+            "type": "string"
+          }
+        }
+      },
       "Keyword": {
         "required": [
           "name",
@@ -1208,6 +1435,39 @@
           }
         }
       },
+      "ListSource": {
+        "enum": [
+          "Practice",
+          "File",
+          "Saved"
+        ]
+      },
+      "ListUnit": {
+        "required": [
+          "name",
+          "points",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "Look": {
         "required": [
           "of",
@@ -1242,6 +1502,9 @@
           "Objective",
           "Cover",
           "Charge",
+          "Threat",
+          "Arrival",
+          "PileIn",
           null
         ]
       },
@@ -1411,6 +1674,16 @@
           }
         }
       },
+      "Role": {
+        "enum": [
+          "Lead",
+          "Carry",
+          "Hunt",
+          "Hold",
+          "Fight",
+          "Shoot"
+        ]
+      },
       "Row": {
         "required": [
           "when",
@@ -1449,6 +1722,17 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SaveArmyListRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
           }
         }
       },

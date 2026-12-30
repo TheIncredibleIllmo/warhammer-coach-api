@@ -14,9 +14,9 @@ public static class GetArmy
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/army", Handle).WithName("getArmy").WithTags("Army");
 
-    private static Results<Ok<Response>, ProblemHttpResult> Handle(ArmyFolder folder)
+    private static async Task<Results<Ok<Response>, ProblemHttpResult>> Handle(ArmySource source, CancellationToken ct)
     {
-        var army = folder.Load();
+        var army = await source.LoadAsync(ct);
         return Result.Ok(new Response(army.Name, army.IsYours, [.. army.Units.Select(Describe)])).ToHttp();
     }
 

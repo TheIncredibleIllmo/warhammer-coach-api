@@ -22,12 +22,12 @@ public static class ListLessons
     public sealed record Services(ITrainingRepository Training, ILessonRepository Lessons);
 
     private static async Task<Results<Ok<IReadOnlyList<LessonSummary>>, ProblemHttpResult>> Handle(
-        ArmyFolder folder, [AsParameters] Services services, CancellationToken ct)
+        ArmySource source, [AsParameters] Services services, CancellationToken ct)
     {
         if (!(await services.Training.GetPlayerAsync(ct)).Get(out var player, out var error)) return error.ToProblem();
         var places = (await services.Lessons.ListPlacesAsync(ct)).ToDictionary(p => p.LessonId);
 
-        var army = folder.Load();
+        var army = await source.LoadAsync(ct);
         return Result.Ok<IReadOnlyList<LessonSummary>>(
             [.. Lesson.For(army).Select(l => new LessonSummary(l.Id, l.Title, l.Pitch, l.Drill, player.LessonsDone.Contains(l.Id))
             {

@@ -41,3 +41,14 @@ public sealed class LessonPlaceConfiguration : IEntityTypeConfiguration<LessonPl
         builder.HasOne<Player>().WithMany().HasForeignKey(p => p.PlayerId);
     }
 }
+
+public sealed class SavedListConfiguration : IEntityTypeConfiguration<SavedList>
+{
+    public void Configure(EntityTypeBuilder<SavedList> builder)
+    {
+        builder.HasKey(l => l.PlayerId);
+        builder.Property(l => l.PlayerId).ValueGeneratedNever();
+        builder.Property(l => l.Text).HasMaxLength(Api.Features.Armies.SaveArmyList.Longest);
+        builder.HasOne<Player>().WithOne().HasForeignKey<SavedList>(l => l.PlayerId);
+    }
+}

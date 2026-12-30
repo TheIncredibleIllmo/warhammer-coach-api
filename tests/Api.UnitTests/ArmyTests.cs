@@ -154,6 +154,49 @@ public sealed class ArmyTests
         }
     }
 
+    [Fact]
+    public void A_pasted_list_uses_the_datasheets_of_every_faction_and_goes_before_the_file()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            void Write(string file, string text)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root.FullName, file))!);
+                File.WriteAllText(Path.Combine(root.FullName, file), text);
+            }
+
+            string Named(string name) => Sheet.Replace("TEST SQUAD IN HEAVY PLATE", name).Replace("D D3", "D 1").Replace("Test Fist", "Test Blade");
+            string Squad(string name) => $"{name} (50 Points)\n  • 1x Test Cannon\n  • 1x Test Blade\n";
+            Write("one/datasheets/a.txt", Named("FIRST SQUAD"));
+            Write("one/datasheets/b.txt", Named("SECOND SQUAD"));
+            Write("two/datasheets/c.txt", Named("THIRD SQUAD"));
+            Write("one/army-lists/list.txt", $"From the file (100 Points)\nForce One (2 Detachment Points)\n{Squad("First Squad")}{Squad("Second Squad")}");
+            Write("one/army-notes.json", """{ "steps": [ { "title": "Only for Force One", "text": "x", "rule": "01" } ], "abilities": { "Test Shield": "Plain." } }""");
+            var folder = Open(root.FullName);
+
+            Assert.Equal("From the file", folder.Load().Name);
+
+            var pasted = folder.Load($"Pasted (150 Points)\nForce Two (2 Detachment Points)\n{Squad("Third Squad")}{Squad("First Squad")}{Squad("Unknown Squad")}");
+            Assert.Equal(("Pasted", true), (pasted.Name, pasted.IsYours));
+            Assert.Equal(["Third Squad", "First Squad"], pasted.Units.Select(u => u.Name));
+
+            // What we wrote about abilities is true for every list. Steps and stratagems belong to the detachments of the file.
+            Assert.Equal("Plain.", pasted.Notes.Abilities["test shield"]);
+            Assert.Empty(pasted.Notes.Steps);
+            Assert.Single(folder.Load($"Pasted (100 Points)\nForce One (2 Detachment Points)\n{Squad("First Squad")}{Squad("Second Squad")}").Notes.Steps);
+
+            // Too little to teach with: one known unit.
+            var few = $"Pasted (50 Points)\n{Squad("First Squad")}";
+            Assert.False(folder.Load(few).IsYours);
+            Assert.Equal(["First Squad"], folder.LoadKnown(few).Units.Select(u => u.Name)); // its guide still opens
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
     private static ArmyFolder Open(string folder) =>
         new(new ConfigurationBuilder().AddInMemoryCollection([new("Army:Folder", folder)]).Build(), NullLogger<ArmyFolder>.Instance);
 

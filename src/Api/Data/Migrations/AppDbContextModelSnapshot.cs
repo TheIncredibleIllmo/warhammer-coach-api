@@ -144,6 +144,21 @@ namespace Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Api.Data.SavedList", b =>
+                {
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(20000)
+                        .HasColumnType("character varying(20000)");
+
+                    b.HasKey("PlayerId");
+
+                    b.ToTable("SavedLists");
+                });
+
             modelBuilder.Entity("Api.Data.CardRecord", b =>
                 {
                     b.HasOne("Api.Data.Player", null)
@@ -158,6 +173,15 @@ namespace Api.Data.Migrations
                     b.HasOne("Api.Data.Player", null)
                         .WithMany()
                         .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Data.SavedList", b =>
+                {
+                    b.HasOne("Api.Data.Player", null)
+                        .WithOne()
+                        .HasForeignKey("Api.Data.SavedList", "PlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

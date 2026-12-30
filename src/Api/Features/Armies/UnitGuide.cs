@@ -12,6 +12,13 @@ public static partial class UnitGuide
 
     private static readonly Stats Vehicle = new(0, 10, 3, 12, 0, 0);
 
+    /// <summary>A typical enemy unit to measure damage against.</summary>
+    public sealed record Target(string Name, int Models, Stats Stats);
+
+    public static Target LightInfantry => new(T("Light infantry: T3 SV5+ W1, 10 models", "Infantería ligera: T3 SV5+ W1, 10 miniaturas"), 10, new(0, 3, 5, 1, 0, 0));
+    public static Target ArmoredSquad => new(T("Armored squad: T4 SV3+ W2, 5 models", "Escuadra blindada: T4 SV3+ W2, 5 miniaturas"), 5, new(0, 4, 3, 2, 0, 0));
+    public static Target BigVehicle => new(T("Big vehicle: T10 SV3+ W12, 1 model", "Vehículo grande: T10 SV3+ W12, 1 miniatura"), 1, Vehicle);
+
     private static readonly string[] Omitted = ["ANTI", "DEVASTATING WOUNDS", "LETHAL HITS", "LANCE", "HEAVY", "CLEAVE", "RAPID FIRE", "MELTA"];
 
     public static Result<GetUnit.Response> For(Army army, string id)
@@ -19,7 +26,7 @@ public static partial class UnitGuide
         if (army.Find(id) is not { } unit) return Missing;
         var weapons = unit.Weapons.Concat(unit.Sheet.Weapons.Select(w => w with { Count = 0 }))
             .DistinctBy(w => (w.Name, w.Melee)).ToArray();
-        if (weapons.Any(w => !Readable(w.RolledAttacks) || !Readable(w.RolledDamage) || (!w.Torrent && (w.Skill < 2 || w.Skill > 6))))
+        if (weapons.Any(w => !Readable(w)))
             return new Error(ErrorKind.Unreadable, "weapon", T("A weapon's numbers could not be read. Check the datasheet.", "No se pudieron leer los números de un arma. Revisa la hoja de datos."));
 
         return new GetUnit.Response(unit.Id, unit.Name, unit.Kind)
@@ -87,30 +94,32 @@ public static partial class UnitGuide
 
     private static IReadOnlyList<GetUnit.Against> Against(Weapon weapon)
     {
-        var targets = new (string Name, int Models, Stats Stats)[]
+        var targets = new Target[]
         {
-            (T("Light infantry: T3 SV5+ W1, 10 models", "Infantería ligera: T3 SV5+ W1, 10 miniaturas"), 10, new(0, 3, 5, 1, 0, 0)),
-            (T("Armored squad: T4 SV3+ W2, 5 models", "Escuadra blindada: T4 SV3+ W2, 5 miniaturas"), 5, new(0, 4, 3, 2, 0, 0)),
-            (T("Heavy infantry: T5 SV2+ INV4+ W3, 5 models", "Infantería pesada: T5 SV2+ INV4+ W3, 5 miniaturas"), 5, new(0, 5, 2, 3, 0, 0, 4)),
-            (T("Big vehicle: T10 SV3+ W12, 1 model", "Vehículo grande: T10 SV3+ W12, 1 miniatura"), 1, Vehicle),
+            LightInfantry,
+            ArmoredSquad,
+            new(T("Heavy infantry: T5 SV2+ INV4+ W3, 5 models", "Infantería pesada: T5 SV2+ INV4+ W3, 5 miniaturas"), 5, new(0, 5, 2, 3, 0, 0, 4)),
+            BigVehicle,
         };
-        var attacks = Outcomes(weapon.RolledAttacks, weapon.Attacks).Sum(o => o.Key * o.Value);
-        var harm = Outcomes(weapon.RolledDamage, weapon.Damage);
-        var damage = targets.Select(t =>
-        {
-            if (weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, t.Stats)) return 0;
-
-            var dice = (attacks + weapon.Blast * (t.Models / 5)) * Math.Max(1, weapon.Count);
-            var hits = weapon.Torrent ? 1 : Chance(weapon.Skill) + (weapon.SustainedHits + ExtraHits(weapon, t.Stats)) / 6.0;
-            var wound = Chance(WoundDeck.Needed(weapon.Strength, t.Stats.Toughness));
-            if (weapon.TwinLinked) wound += (1 - wound) * wound;
-            var save = SaveDeck.Needed(new(t.Stats.Save, weapon.Ap, t.Stats.Invulnerable));
-            return Math.Round(dice * hits * wound * (save is { } needed ? 1 - Chance(needed) : 1)
-                * harm.Sum(o => Math.Min(o.Key, t.Stats.Wounds) * o.Value), 1); // what is left over when a model falls is lost
-        }).ToArray();
+        var damage = targets.Select(t => Math.Round(Damage(weapon, t), 1)).ToArray();
         var best = damage.Max();
         var bestIndex = best > 0 ? Array.IndexOf(damage, best) : -1;
         return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, damage[i], i == bestIndex))];
+    }
+
+    internal static double Damage(Weapon weapon, Target target)
+    {
+        if (!Readable(weapon)) return 0;
+        if (weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, target.Stats)) return 0;
+        var attacks = Outcomes(weapon.RolledAttacks, weapon.Attacks).Sum(o => o.Key * o.Value);
+        var harm = Outcomes(weapon.RolledDamage, weapon.Damage);
+        var dice = (attacks + weapon.Blast * (target.Models / 5)) * Math.Max(1, weapon.Count);
+        var hits = weapon.Torrent ? 1 : Chance(weapon.Skill) + (weapon.SustainedHits + ExtraHits(weapon, target.Stats)) / 6.0;
+        var wound = Chance(WoundDeck.Needed(weapon.Strength, target.Stats.Toughness));
+        if (weapon.TwinLinked) wound += (1 - wound) * wound;
+        var save = SaveDeck.Needed(new(target.Stats.Save, weapon.Ap, target.Stats.Invulnerable));
+        return dice * hits * wound * (save is { } needed ? 1 - Chance(needed) : 1)
+            * harm.Sum(o => Math.Min(o.Key, target.Stats.Wounds) * o.Value);
     }
 
     /// <summary>Sustained Hits that only work against some targets. The plain kind is already in the weapon.</summary>
@@ -131,6 +140,9 @@ public static partial class UnitGuide
     private static double Chance(int needed) => (7 - needed) / 6.0;
 
     private static bool Readable(string? rolled) => rolled is null || Roll().IsMatch(rolled);
+
+    private static bool Readable(Weapon weapon) =>
+        Readable(weapon.RolledAttacks) && Readable(weapon.RolledDamage) && (weapon.Torrent || weapon.Skill is >= 2 and <= 6);
 
     /// <summary>Every number a printed value can give, with its chance: "D3+3" is 4, 5 or 6. A plain number is only itself.</summary>
     private static Dictionary<int, double> Outcomes(string? rolled, int plain)

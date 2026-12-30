@@ -10,26 +10,67 @@ public static partial class ArmyListReader
 
     public static Army Read(string text, IReadOnlyList<Unit> sheets)
     {
-        var name = Heading().Match(text) is { Success: true } title ? title.Groups[1].Value : T("My army", "Mi ejército");
+        var name = ReadList(text)?.Name ?? T("My army", "Mi ejército");
         List<Unit> units = [];
         Unit? sheet = null;
         List<Item> items = [];
 
-        foreach (var line in text.Split('\n').Append("End (0 Points)"))
+        foreach (var line in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Append("End (0 Points)"))
         {
-            if (Heading().Match(line) is { Success: true } heading)
+            if (ParseHeading(line) is { } heading)
             {
                 if (sheet is not null) units.Add(Equip(sheet, items));
-                sheet = sheets.FirstOrDefault(s => s.Name.Equals(heading.Groups[1].Value, StringComparison.OrdinalIgnoreCase));
+                sheet = sheets.FirstOrDefault(s => s.Name.Equals(heading.Name, StringComparison.OrdinalIgnoreCase));
                 items = [];
             }
-            else if (Bullet().Match(line) is { Success: true } bullet)
+            else if (Bullet().Match(line) is { Success: true } bullet &&
+                int.TryParse(bullet.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var count))
             {
-                items.Add(new(bullet.Groups[1].Value == "◦", int.Parse(bullet.Groups[2].Value, CultureInfo.InvariantCulture), bullet.Groups[3].Value));
+                items.Add(new(bullet.Groups[1].Value == "◦", count, bullet.Groups[3].Value));
             }
         }
 
         return new Army(name, IsYours: true, units);
+    }
+
+    /// <summary>Everything the list names, with or without a datasheet. Null when it names no unit.</summary>
+    public static ArmyList? ReadList(string text)
+    {
+        ListedUnit? title = null;
+        int? limit = null;
+        string? detachments = null;
+        List<ListedUnit> units = [];
+        foreach (var line in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var detachment = Detachment().Match(line);
+            if (detachment.Success && int.TryParse(detachment.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+            {
+                detachments = detachment.Groups[1].Value.Trim();
+                continue;
+            }
+
+            if (ParseHeading(line) is not { } heading) continue;
+            if (title is null) title = heading;
+            else if (heading.Name.Equals("Combat Patrol", StringComparison.OrdinalIgnoreCase) ||
+                     heading.Name.Equals("Incursion", StringComparison.OrdinalIgnoreCase) ||
+                     heading.Name.Equals("Strike Force", StringComparison.OrdinalIgnoreCase)) limit = heading.Points;
+            else units.Add(heading);
+        }
+
+        return title is null || units.Count == 0 ? null : new ArmyList(title.Name, title.Points, limit)
+        {
+            Detachments = detachments,
+            Units = units,
+        };
+    }
+
+    private static ListedUnit? ParseHeading(string line)
+    {
+        var match = Heading().Match(line);
+        if (!match.Success || !int.TryParse(match.Groups[2].Value.Replace(",", ""), NumberStyles.None, CultureInfo.InvariantCulture, out var points))
+            return null;
+        var name = match.Groups[1].Value.Trim().Trim('+').Trim();
+        return name.Length == 0 ? null : new ListedUnit(name, points);
     }
 
     /// <summary>A bullet with nested bullets below it is a group of models. Everything else is a weapon.</summary>
@@ -51,8 +92,11 @@ public static partial class ArmyListReader
         int CountOf(Weapon weapon) => carried[weapon.Name].Concat(weapon.Name.Contains(" - ") ? carried[weapon.Name.Split(" - ")[0]] : []).Sum();
     }
 
-    [GeneratedRegex(@"^\s*(.+?) \([\d,]+ Points\)\s*$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^\s*(.+?)\s+\(([\d,]+)\s+Points\)\s*(?:\+{2,}\s*)?$", RegexOptions.IgnoreCase)]
     private static partial Regex Heading();
+
+    [GeneratedRegex(@"^\s*(.+?)\s+\((\d+)\s+Detachment Points\)\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex Detachment();
 
     [GeneratedRegex(@"^\s*([•◦])\s*(\d+)x\s+(.+?)\s*$")]
     private static partial Regex Bullet();

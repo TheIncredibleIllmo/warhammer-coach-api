@@ -13,21 +13,33 @@ public static partial class DatasheetReader
     /// <summary>Returns null when the numbers cannot be read: no guessing.</summary>
     public static Unit? Read(string text)
     {
-        var sections = text.Split("\n## ").ToDictionary(s => s.Split('\n')[0].Trim(), s => s, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> sections = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var section in text.Split("\n## "))
+            sections.TryAdd(section.Split('\n')[0].Trim(), section);
+
         var name = NameLine().Match(text);
         var stats = StatLine().Match(text);
         if (!name.Success || !stats.Success) return null;
 
-        int Stat(string key) => Number(stats.Groups[key].Value);
-        var invulnerable = Section("INVULNERABLE SAVE") is { Length: > 0 } save && Digits().Match(save) is { Success: true } found
-            ? Number(found.Value)
+        if (!TryNumber(stats.Groups["m"].Value, out var move)
+            || !TryNumber(stats.Groups["t"].Value, out var toughness)
+            || !TryNumber(stats.Groups["sv"].Value, out var save)
+            || !TryNumber(stats.Groups["w"].Value, out var wounds)
+            || !TryNumber(stats.Groups["ld"].Value, out var leadership)
+            || !TryNumber(stats.Groups["oc"].Value, out var control))
+            return null;
+
+        var invulnerable = Section("INVULNERABLE SAVE") is { Length: > 0 } invulnText
+            && Digits().Match(invulnText) is { Success: true } found
+            && TryNumber(found.Value, out var invuln)
+            ? invuln
             : (int?)null;
 
         var weapons = WeaponLine().Matches(text).Select(ReadWeapon).ToArray();
         return new Unit(
             CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.Groups[1].Value.Trim().ToLowerInvariant()).Replace(" In ", " in "),
             Models: 1,
-            new Stats(Stat("m"), Stat("t"), Stat("sv"), Stat("w"), Stat("ld"), Stat("oc"), invulnerable))
+            new Stats(move, toughness, save, wounds, leadership, control, invulnerable))
         {
             Weapons = weapons,
             Sheet = new Sheet(weapons)
@@ -56,9 +68,12 @@ public static partial class DatasheetReader
             : !torrent && !skill.Success ? T("Its skill could not be read. Check the datasheet file.", "No se pudo leer su habilidad. Revisa el archivo de la hoja de datos.")
             : null;
 
+        var rawAp = Number(Text("ap"));
+        var ap = rawAp == int.MinValue ? 0 : Math.Abs(rawAp);
+
         return new Weapon(
             Text("name").Trim(), Number(Text("range")), Number(Text("a")), skill.Success ? Number(skill.Value) : 0,
-            Number(Text("s")), Math.Abs(Number(Text("ap"))), Number(Text("d")))
+            Number(Text("s")), ap, Number(Text("d")))
         {
             Torrent = torrent,
             TwinLinked = abilities.Contains("TWIN-LINKED"),
@@ -119,8 +134,10 @@ public static partial class DatasheetReader
 
     private static string Base(string ability) => ability.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ' ');
 
+    private static bool TryNumber(string text, out int number) => int.TryParse(text, CultureInfo.InvariantCulture, out number);
+
     /// <summary>Zero for anything that is not a plain number, such as Melee or D6.</summary>
-    private static int Number(string text) => int.TryParse(text, CultureInfo.InvariantCulture, out var number) ? number : 0;
+    private static int Number(string text) => TryNumber(text, out var number) ? number : 0;
 
     [GeneratedRegex(@"^DATASHEET: (.+)$", RegexOptions.Multiline)]
     private static partial Regex NameLine();

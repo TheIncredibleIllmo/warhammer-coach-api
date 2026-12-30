@@ -92,6 +92,7 @@ public static class FightLesson
 
         yield return new(T("Pile in", "Acércate (Pile In)"), T("The phase starts with a small step. First your units in combat, then theirs, may move up to 3\" closer. Models that already touch an enemy stay where they are.", "La fase empieza con un paso pequeño. Primero tus unidades en combate, después las de tu rival, pueden acercarse hasta 3\". Las miniaturas que ya tocan a un enemigo se quedan donde están."), "12.02")
         {
+            Picture = Picture.PileIn,
             Ask = new(T("Why would you pile in?", "¿Para qué te acercas?"), [T("To bring more models into the fight", "Para que combatan más miniaturas"), T("To get away", "Para escapar")], T("To bring more models into the fight", "Para que combatan más miniaturas"), T("Only models within 2\" of the enemy can attack. Three inches often adds one or two.", "Solo pueden atacar las miniaturas a 2\" o menos del enemigo. Tres pulgadas suelen sumar una o dos."))
             { Help = T("A unit only moves closer with this step, never away. Think about which models are not yet close enough to swing.", "En este paso la unidad solo se acerca, nunca se aleja. Piensa en las miniaturas que todavía no están lo bastante cerca para pegar.") },
         };

@@ -45,6 +45,7 @@ public static class MoveLesson
         };
         yield return new(T("Look at the danger", "Mira el peligro"), T("Before you stop, ask what can reach you. An enemy can move and then charge up to 12\".", "Antes de detenerte, pregunta qué puede alcanzarte. Un enemigo puede mover y después cargar hasta 12\"."), "11.02")
         {
+            Picture = Picture.Threat,
             Look = [new(enemy.Name, "M", $"{enemy.Stats.Move}\"", T("its move", "su movimiento")) { Enemy = true }, new(T("Any charge", "Cualquier carga"), T("Up to", "Hasta"), $"{ChargeDeck.Farthest}\"", T("two sixes", "dos seises"))],
             Ask = new(T("How close is too close?", "¿Qué distancia es demasiado cerca?"), [.. Near(reach, enemy.Stats.Move, ChargeDeck.Farthest, reach + 6).Select(n => $"{n}\"")], $"{reach}\"", T($"{enemy.Stats.Move} + {ChargeDeck.Farthest} = {reach}\". Beyond that, it cannot charge you next turn.", $"{enemy.Stats.Move} + {ChargeDeck.Farthest} = {reach}\". Más allá de eso, no puede cargar contra ti el próximo turno.")) { Help = T($"Add {enemy.Name}'s M of {enemy.Stats.Move}\" to the maximum charge shown.", $"Suma la M de {enemy.Stats.Move}\" de {enemy.Name} a la carga máxima indicada.") },
         };
