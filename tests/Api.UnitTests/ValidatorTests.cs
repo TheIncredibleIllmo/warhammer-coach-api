@@ -8,6 +8,7 @@ public sealed class ValidatorTests
 {
     [Theory]
     [InlineData("", "custodes", 10)]
+    [InlineData("   ", "custodes", 10)]
     [InlineData("Ana", "unknown", 10)]
     [InlineData("Ana", "custodes", 4)]
     [InlineData("Ana", "custodes", 31)]
@@ -18,7 +19,9 @@ public sealed class ValidatorTests
     [InlineData(null, 10, true)]
     [InlineData("wound", 30, true)]
     [InlineData("cooking", 10, false)]
-    [InlineData("wound", 0, false)]
+    [InlineData("wound", 5, true)]
+    [InlineData("wound", 4, false)]
+    [InlineData("wound", 31, false)]
     public void Session_needs_a_known_skill_and_a_sane_size(string? skill, int size, bool valid) =>
         Assert.Equal(valid, new StartSession.Validator().Validate(new StartSession.Request(skill, size)).IsValid);
 

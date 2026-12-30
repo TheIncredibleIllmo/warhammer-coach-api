@@ -16,7 +16,7 @@ public static class StartSession
     {
         public Validator()
         {
-            RuleFor(r => r.Size).InclusiveBetween(1, 30);
+            RuleFor(r => r.Size).InclusiveBetween(5, 30);
             RuleFor(r => r.Skill)
                 .Must(id => id is null || Skill.All.Any(s => s.Id == id))
                 .WithMessage("Unknown skill.");
