@@ -10,7 +10,7 @@ public static partial class ArmyListReader
 
     public static Army Read(string text, IReadOnlyList<Unit> sheets)
     {
-        var name = Heading().Match(text) is { Success: true } title ? title.Groups[1].Value : "My army";
+        var name = Heading().Match(text) is { Success: true } title ? title.Groups[1].Value : T("My army", "Mi ejército");
         List<Unit> units = [];
         Unit? sheet = null;
         List<Item> items = [];

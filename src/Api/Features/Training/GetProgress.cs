@@ -1,3 +1,4 @@
+using Api.Common;
 using Api.Features.Formats;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -18,16 +19,17 @@ public static class GetProgress
         int ArmyPoints, int GoalPoints, int Xp, int Streak, int BestStreak, IReadOnlyList<SkillProgress> Skills);
 
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/training/progress", Handle).WithName("getProgress").WithTags("Training");
+        app.MapGet("/training/progress", Handle).ProducesProblem(404).WithName("getProgress").WithTags("Training");
 
-    private static async Task<Ok<Response>> Handle(Handler handler, CancellationToken ct) =>
-        TypedResults.Ok(await handler.HandleAsync(ct));
+    private static async Task<Results<Ok<Response>, ProblemHttpResult>> Handle(Handler handler, CancellationToken ct) =>
+        (await handler.HandleAsync(ct)).ToHttp();
 
     public sealed class Handler(ITrainingRepository training, TimeProvider clock)
     {
-        public async Task<Response> HandleAsync(CancellationToken ct)
+        public async Task<Result<Response>> HandleAsync(CancellationToken ct)
         {
-            var player = await training.GetPlayerAsync(ct);
+            if (!(await training.GetPlayerAsync(ct)).Get(out var player, out var error)) return error;
+
             var memories = await training.ListMemoriesAsync(ct);
             var goal = GameFormat.Incursion.Points;
             var skills = Skill.All.Select(s => Summarise(s, memories)).ToList();

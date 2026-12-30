@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Api.Common;
 using Api.Features.Lessons;
 using Api.Features.Stratagems;
 
@@ -12,11 +13,24 @@ public sealed record ArmyNotes(IReadOnlyList<Step> Steps, IReadOnlyList<Stratage
 {
     public static readonly ArmyNotes None = new([], []);
 
+    /// <summary>A step without a title, or a title that is null, is an error and not an empty title.</summary>
+    private static readonly JsonSerializerOptions Strict =
+        new(JsonSerializerDefaults.Web) { RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true };
+
+    private sealed record Content(IReadOnlyList<Step?>? Steps = null, IReadOnlyList<Stratagem?>? Stratagems = null);
+
     /// <summary>Leaves out questions that nobody could answer, because the right answer is not among the options.</summary>
-    public static ArmyNotes Read(string json)
+    public static Result<ArmyNotes> Read(string json)
     {
-        var notes = JsonSerializer.Deserialize<ArmyNotes>(json, JsonSerializerOptions.Web) ?? None;
-        return new([.. (notes.Steps ?? []).Select(WithoutBrokenAsk)], notes.Stratagems ?? []);
+        try
+        {
+            var notes = JsonSerializer.Deserialize<Content>(json, Strict) ?? new();
+            return new ArmyNotes([.. (notes.Steps ?? []).OfType<Step>().Select(WithoutBrokenAsk)], [.. (notes.Stratagems ?? []).OfType<Stratagem>()]);
+        }
+        catch (JsonException e)
+        {
+            return new Error(ErrorKind.Unreadable, $"army-notes, line {e.LineNumber + 1}", e.Message);
+        }
     }
 
     private static Step WithoutBrokenAsk(Step step) =>

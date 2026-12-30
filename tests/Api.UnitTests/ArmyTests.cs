@@ -1,7 +1,9 @@
+using Api.Common;
 using Api.Features.Armies;
 using Api.Features.Stratagems;
 using Api.Features.Training;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Api.UnitTests;
@@ -91,9 +93,7 @@ public sealed class ArmyTests
     [Fact]
     public void Without_files_the_practice_army_steps_in()
     {
-        var folder = new ArmyFolder(new ConfigurationBuilder().AddInMemoryCollection([new("Army:Folder", "no-folder")]).Build());
-
-        Assert.False(folder.Load().IsYours);
+        Assert.False(Open("no-folder").Load().IsYours);
     }
 
     [Fact]
@@ -103,11 +103,59 @@ public sealed class ArmyTests
             { "steps": [
                 { "title": "Good", "text": "x", "rule": "01", "ask": { "text": "?", "options": ["A", "B"], "answer": "A", "why": "x" } },
                 { "title": "Broken", "text": "x", "rule": "01", "ask": { "text": "?", "options": ["A", "B"], "answer": "C", "why": "x" } } ] }
-            """);
+            """).Must();
 
         Assert.Equal([true, false], notes.Steps.Select(s => s.Ask is not null));
         Assert.Empty(notes.Stratagems);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{ not json")]
+    [InlineData("""{ "steps": "text" }""")]
+    [InlineData("""{ "steps": [ { "title": "No text and no rule" } ] }""")]
+    [InlineData("""{ "steps": [ { "title": null, "text": "x", "rule": "01" } ] }""")]
+    [InlineData("""{ "steps": [ { "title": "x", "text": "x", "rule": "01", "ask": { "text": "?", "options": null, "answer": "A", "why": "x" } } ] }""")]
+    public void Notes_that_make_no_sense_are_an_error_and_not_an_exception(string json) =>
+        Assert.Equal(ErrorKind.Unreadable, ArmyNotes.Read(json).MustFail().Kind);
+
+    [Fact]
+    public void Notes_follow_the_language_and_a_broken_file_is_skipped()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var faction = root.CreateSubdirectory("test");
+            void Write(string file, string text) => File.WriteAllText(Path.Combine(faction.FullName, file), text);
+            string Note(string title) => $$"""{ "steps": [ { "title": "{{title}}", "text": "x", "rule": "01" } ] }""";
+            string Title(string language) => Helpers.In(language, () => Open(root.FullName).Load().Notes.Steps.Select(s => s.Title).SingleOrDefault() ?? "none");
+            faction.CreateSubdirectory("army-lists");
+            faction.CreateSubdirectory("datasheets");
+            Write("army-lists/list.txt", $"{List}\n\nSecond Squad (1 Points)\n  • 1x Test Cannon\n  • 1x Test Blade\n");
+            Write("datasheets/a.txt", Sheet);
+            Write("datasheets/b.txt", Sheet.Replace("TEST SQUAD IN HEAVY PLATE", "SECOND SQUAD").Replace("D D3", "D 1").Replace("Test Fist", "Test Blade"));
+
+            Write("army-notes.json", Note("English"));
+            Assert.Equal(("English", "English"), (Title(Language.English), Title(Language.Spanish)));
+
+            Write("army-notes.es.json", Note("Español"));
+            Assert.Equal(("English", "Español"), (Title(Language.English), Title(Language.Spanish)));
+
+            Write("army-notes.es.json", "{ broken");
+            Assert.Equal("English", Title(Language.Spanish));
+
+            Write("army-notes.json", "{ broken");
+            Assert.Equal("none", Title(Language.English));
+            Assert.True(Open(root.FullName).Load().IsYours);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    private static ArmyFolder Open(string folder) =>
+        new(new ConfigurationBuilder().AddInMemoryCollection([new("Army:Folder", folder)]).Build(), NullLogger<ArmyFolder>.Instance);
 
     [Fact]
     public void A_stratagem_names_the_units_that_can_use_it()

@@ -3,15 +3,19 @@ namespace Api.Features.Lessons;
 /// <summary>Small helpers for plain sentences and answer options.</summary>
 public static class Say
 {
-    public const string Yes = "Yes";
-    public const string No = "No";
-    public const string You = "You";
-    public const string Opponent = "Your opponent";
+    public static string Yes => T("Yes", "Sí");
+    public static string No => "No";
+    public static string You => T("You", "Tú");
+    public static string Opponent => T("Your opponent", "Tu rival");
+    public static string Nobody => T("Nobody", "Nadie");
 
-    public static readonly IReadOnlyList<string> YesNo = [Yes, No];
+    public static IReadOnlyList<string> YesNo => [Yes, No];
 
-    /// <summary>"1 hit", "3 hits".</summary>
-    public static string Count(int number, string thing) => $"{number} {thing}{(number == 1 || thing.EndsWith('s') ? "" : "s")}";
+    /// <summary>"1 hit", "3 hits". In Spanish every word changes: "3 heridas mortales".</summary>
+    public static string Count(int number, string thing) =>
+        number == 1 ? $"1 {thing}"
+        : IsSpanish ? $"{number} {string.Join(' ', thing.Split(' ').Select(word => word + ("aeiou".Contains(word[^1]) ? "s" : "es")))}"
+        : $"{number} {thing}s";
 
     /// <summary>The answer among believable neighbours, in order.</summary>
     public static IReadOnlyList<string> Near(int answer, params int[] others) =>

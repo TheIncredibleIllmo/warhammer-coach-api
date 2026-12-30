@@ -14,14 +14,14 @@ public static class HitDeck
     {
         var needed = Needed(skill, cover);
         var why = cover
-            ? $"Cover makes Ballistic Skill one worse, so {skill}+ becomes {needed}+."
-            : $"Nothing changes the shot, so you need the Ballistic Skill itself: {needed}+.";
+            ? T($"Cover makes Ballistic Skill one worse, so {skill}+ becomes {needed}+.", $"La cobertura empeora en uno la Habilidad de Proyectiles, así que {skill}+ pasa a {needed}+.")
+            : T($"Nothing changes the shot, so you need the Ballistic Skill itself: {needed}+.", $"Nada cambia el disparo, así que necesitas la Habilidad de Proyectiles tal cual: {needed}+.");
 
         return new Card(
             $"hit-{skill}-{(cover ? "cover" : "open")}",
             "hit",
-            "What do you need to hit?",
-            [new("Ballistic Skill", $"{skill}+"), new("Target", cover ? "In cover" : "In the open")],
+            T("What do you need to hit?", "¿Qué necesitas para impactar?"),
+            [new(Casting.Skill, $"{skill}+"), new(T("Target", "Blanco"), cover ? T("In cover", "En cobertura") : T("In the open", "Al descubierto"))],
             Dice.Targets, $"{needed}+", why, cover ? "13.08" : "05.01");
     }
 }

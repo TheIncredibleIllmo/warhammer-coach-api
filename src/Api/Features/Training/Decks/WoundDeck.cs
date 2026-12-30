@@ -23,18 +23,18 @@ public static class WoundDeck
         var needed = Needed(strength, toughness);
         var comparison = needed switch
         {
-            2 => "is at least double",
-            3 => "beats",
-            4 => "matches",
-            5 => "is lower than",
-            _ => "is half or less of",
+            2 => T("is at least double", "es al menos el doble de"),
+            3 => T("beats", "supera a"),
+            4 => T("matches", "iguala a"),
+            5 => T("is lower than", "es menor que"),
+            _ => T("is half or less of", "es la mitad o menos de"),
         };
 
         return new Card(
             $"wound-{strength}-{toughness}",
             "wound",
-            "What do you need to wound?",
-            [new("Strength", $"{strength}"), new("Toughness", $"{toughness}")],
-            Dice.Targets, $"{needed}+", $"Strength {strength} {comparison} Toughness {toughness}, so you need {needed}+.", "05.02");
+            T("What do you need to wound?", "¿Qué necesitas para herir?"),
+            [new(Casting.Strength, $"{strength}"), new(Casting.Toughness, $"{toughness}")],
+            Dice.Targets, $"{needed}+", T($"Strength {strength} {comparison} Toughness {toughness}, so you need {needed}+.", $"Fuerza {strength} {comparison} Resistencia {toughness}, así que necesitas {needed}+."), "05.02");
     }
 }

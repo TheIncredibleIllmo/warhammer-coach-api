@@ -6,45 +6,45 @@ namespace Api.Features.Lessons.Content;
 /// <summary>What happens before the first turn. From the mission deck, not from the rulebook.</summary>
 public static class SetupLesson
 {
-    private const string Source = "Mission deck";
+    private static string Source => T("Mission deck", "Mazo de misiones");
 
     public static IEnumerable<Step> Steps(Scene scene)
     {
         var size = GameFormat.Incursion;
         var half = size.Points / 2;
 
-        yield return new("What you play for", $"The player with the most Victory Points (VP) wins after {size.Rounds} rounds. Points come from missions. Removing models only pays when your mission says so.", Source)
+        yield return new(T("What you play for", "Por qué juegas"), T($"The player with the most Victory Points (VP) wins after {size.Rounds} rounds. Points come from missions. Removing models only pays when your mission says so.", $"Gana el jugador con más Puntos de Victoria (VP) después de {size.Rounds} rondas. Los puntos vienen de las misiones. Retirar miniaturas solo paga cuando tu misión lo dice."), Source)
         {
-            Table = [new("Main mission", "up to 45"), new("Secondary missions", "up to 45"), new("Painted army", "10")],
-            Ask = new("You removed more models, your opponent has more VP. Who wins?", [You, Opponent], Opponent, "Only the points count. That is why this app talks so much about objectives."),
-            Tip = "In your first matches, leave out the secondary missions. The deck itself suggests this for new players.",
+            Table = [new(T("Main mission", "Misión principal"), T("up to 45", "hasta 45")), new(T("Secondary missions", "Misiones secundarias"), T("up to 45", "hasta 45")), new(T("Painted army", "Ejército pintado"), "10")],
+            Ask = new(T("You removed more models, your opponent has more VP. Who wins?", "Tú retiraste más miniaturas, tu rival tiene más VP. ¿Quién gana?"), [You, Opponent], Opponent, T("Only the points count. That is why this app talks so much about objectives.", "Solo cuentan los puntos. Por eso esta app habla tanto de los objetivos.")),
+            Tip = T("In your first matches, leave out the secondary missions. The deck itself suggests this for new players.", "En tus primeras partidas, deja fuera las misiones secundarias. El propio mazo lo sugiere para jugadores nuevos."),
         };
-        yield return new("Find your mission", "Both players show a Force Disposition card. It says what kind of battle your army wants. On your own card, look for the symbol of your opponent: that is your main mission.", Source)
+        yield return new(T("Find your mission", "Encuentra tu misión"), T("Both players show a Force Disposition card. It says what kind of battle your army wants. On your own card, look for the symbol of your opponent: that is your main mission.", "Los dos jugadores muestran una carta Force Disposition. Dice qué tipo de batalla quiere tu ejército. En tu propia carta, busca el símbolo de tu rival: esa es tu misión principal."), Source)
         {
-            Ask = new("Do both players always have the same main mission?", YesNo, No, "Each reads their own card. You only share a mission when both cards are the same."),
+            Ask = new(T("Do both players always have the same main mission?", "¿Tienen siempre los dos jugadores la misma misión principal?"), YesNo, No, T("Each reads their own card. You only share a mission when both cards are the same.", "Cada uno lee su propia carta. Solo comparten misión cuando las dos cartas son iguales.")),
         };
-        yield return new("Set up the table", "Draw a Deployment card. It shows where the objectives lie and where each army may start. Every objective lies on a piece of terrain.", Source)
+        yield return new(T("Set up the table", "Prepara la mesa"), T("Draw a Deployment card. It shows where the objectives lie and where each army may start. Every objective lies on a piece of terrain.", "Roba una carta Deployment. Muestra dónde están los objetivos y dónde puede empezar cada ejército. Cada objetivo está en un elemento de terreno."), Source)
         {
-            Look = [new("Your table", "Size", "44\" × 60\"", "about a dining table")],
-            Tip = "Use a ready-made layout from the official app. It saves half an hour and it is fair.",
+            Look = [new(T("Your table", "Tu mesa"), T("Size", "Tamaño"), "44\" × 60\"", T("about a dining table", "más o menos una mesa de comedor"))],
+            Tip = T("Use a ready-made layout from the official app. It saves half an hour and it is fair.", "Usa una disposición ya hecha de la app oficial. Ahorra media hora y es justa."),
         };
-        yield return new("Attacker and defender", "Both players roll a die. The winner decides who is the attacker and who is the defender. This does not decide who takes the first turn.", Source)
+        yield return new(T("Attacker and defender", "Atacante y defensor"), T("Both players roll a die. The winner decides who is the attacker and who is the defender. This does not decide who takes the first turn.", "Los dos jugadores tiran un dado. El ganador decide quién es el atacante y quién el defensor. Esto no decide quién juega el primer turno."), Source)
         {
-            Ask = new("You are the attacker. Do you take the first turn?", ["Always", "We do not know yet"], "We do not know yet", "The first turn is another roll, after both armies are on the table."),
+            Ask = new(T("You are the attacker. Do you take the first turn?", "Eres el atacante. ¿Juegas el primer turno?"), [T("Always", "Siempre"), T("We do not know yet", "Todavía no lo sabemos")], T("We do not know yet", "Todavía no lo sabemos"), T("The first turn is another roll, after both armies are on the table.", "El primer turno es otra tirada, cuando los dos ejércitos ya están en la mesa.")),
         };
-        yield return new("Who waits?", "Now you write down in secret which units start inside a transport, and which wait in reserve. Reserves arrive later, from round two.", "20.01")
+        yield return new(T("Who waits?", "¿Quién espera?"), T("Now you write down in secret which units start inside a transport, and which wait in reserve. Reserves arrive later, from round two.", "Ahora escribe en secreto qué unidades empiezan dentro de un transporte y cuáles esperan en reserva. Las reservas llegan después, desde la ronda dos."), "20.01")
         {
-            Look = [new("Your army", "Limit", $"{size.Points}", "points in this match")],
-            Ask = new("Reserves may cost half of the limit at most. How many points is that?", Near(half, half / 2, size.Points), $"{half}", $"Half of {size.Points} is {half}. A unit that has not arrived by the end of round three is lost."),
+            Look = [new(T("Your army", "Tu ejército"), T("Limit", "Límite"), $"{size.Points}", T("points in this match", "puntos en esta partida"))],
+            Ask = new(T("Reserves may cost half of the limit at most. How many points is that?", "Las reservas pueden costar como máximo la mitad del límite. ¿Cuántos puntos son?"), Near(half, half / 2, size.Points), $"{half}", T($"Half of {size.Points} is {half}. A unit that has not arrived by the end of round three is lost.", $"La mitad de {size.Points} es {half}. Una unidad que no llegó al final de la ronda tres se pierde.")),
         };
-        yield return new("Put down your units", "Take turns and place one unit at a time inside your own zone. The defender starts.", Source)
+        yield return new(T("Put down your units", "Coloca tus unidades"), T("Take turns and place one unit at a time inside your own zone. The defender starts.", "Por turnos, coloquen una unidad a la vez dentro de su propia zona. Empieza el defensor."), Source)
         {
-            Ask = new("What does the coach put down first?", ["Units whose place is clear", "The best unit"], "Units whose place is clear", "Your opponent reacts to what they see. Keep them guessing about your best unit."),
-            Tip = "Place your squads behind or inside terrain. You do not know yet who shoots first.",
+            Ask = new(T("What does the coach put down first?", "¿Qué coloca primero el entrenador?"), [T("Units whose place is clear", "Unidades cuyo lugar está claro"), T("The best unit", "La mejor unidad")], T("Units whose place is clear", "Unidades cuyo lugar está claro"), T("Your opponent reacts to what they see. Keep them guessing about your best unit.", "Tu rival reacciona a lo que ve. Que siga adivinando dónde irá tu mejor unidad.")),
+            Tip = T("Place your squads behind or inside terrain. You do not know yet who shoots first.", "Coloca tus escuadras detrás o dentro del terreno. Todavía no sabes quién dispara primero."),
         };
-        yield return new("Who starts?", "Both players roll a die, and the winner takes the first turn. That player goes first in every round.", Source)
+        yield return new(T("Who starts?", "¿Quién empieza?"), T("Both players roll a die, and the winner takes the first turn. That player goes first in every round.", "Los dos jugadores tiran un dado, y el ganador juega el primer turno. Ese jugador va primero en cada ronda."), Source)
         {
-            Ask = new("Your army is on the table. What should you be ready for?", ["To shoot first", "To be shot at first", "Both"], "Both", "It is an even roll, so hide what must not die, and still have a plan for going first."),
+            Ask = new(T("Your army is on the table. What should you be ready for?", "Tu ejército está en la mesa. ¿Para qué debes estar listo?"), [T("To shoot first", "Para disparar primero"), T("To be shot at first", "Para que te disparen primero"), T("Both", "Las dos")], T("Both", "Las dos"), T("It is an even roll, so hide what must not die, and still have a plan for going first.", "Es una tirada pareja, así que esconde lo que no debe morir, y ten también un plan por si vas primero.")),
         };
     }
 }

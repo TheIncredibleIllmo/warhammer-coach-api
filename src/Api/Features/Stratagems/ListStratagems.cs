@@ -1,3 +1,4 @@
+using Api.Common;
 using Api.Features.Armies;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -11,10 +12,10 @@ public static class ListStratagems
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/stratagems", Handle).WithName("listStratagems").WithTags("Stratagems");
 
-    private static Ok<IReadOnlyList<StratagemAdvice>> Handle(ArmyFolder folder)
+    private static Results<Ok<IReadOnlyList<StratagemAdvice>>, ProblemHttpResult> Handle(ArmyFolder folder)
     {
         var army = folder.Load();
-        return TypedResults.Ok<IReadOnlyList<StratagemAdvice>>([.. Stratagem.All.Concat(army.Notes.Stratagems).Select(s => Advise(s, army))]);
+        return Result.Ok<IReadOnlyList<StratagemAdvice>>([.. Stratagem.All.Concat(army.Notes.Stratagems).Select(s => Advise(s, army))]).ToHttp();
     }
 
     public static StratagemAdvice Advise(Stratagem stratagem, Army army)

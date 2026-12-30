@@ -13,7 +13,11 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddNpgsqlDbContext<AppDbContext>("coachdb");
-builder.Services.AddOpenApi(o => o.CreateSchemaReferenceId = SchemaNames.For);
+builder.Services.AddOpenApi(o =>
+{
+    o.CreateSchemaReferenceId = SchemaNames.For;
+    o.AddSchemaTransformer(Schemas.Complete);
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
@@ -26,10 +30,12 @@ builder.Services.AddScoped<ITrainingRepository, TrainingRepository>();
 builder.Services.AddScoped<StartSession.Handler>();
 builder.Services.AddScoped<AnswerCard.Handler>();
 builder.Services.AddScoped<GetProgress.Handler>();
+builder.Services.AddScoped<FinishLesson.Handler>();
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(); // only for what nobody expects: see Result
+app.UseLanguages();
 
 if (app.Environment.IsDevelopment())
 {

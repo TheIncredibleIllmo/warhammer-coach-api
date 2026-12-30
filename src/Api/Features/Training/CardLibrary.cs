@@ -1,3 +1,4 @@
+using Api.Common;
 using System.Collections.Frozen;
 using Api.Features.Training.Decks;
 
@@ -5,7 +6,10 @@ namespace Api.Features.Training;
 
 public static class CardLibrary
 {
-    public static readonly FrozenDictionary<string, Card> Cards =
+    /// <summary>The same keys and the same right answers in every language, or progress would get lost.</summary>
+    public static FrozenDictionary<string, Card> Cards => Decks.Value;
+
+    private static readonly PerLanguage<FrozenDictionary<string, Card>> Decks = new(() =>
         TurnDeck.Cards()
             .Concat(MoveDeck.Cards())
             .Concat(HitDeck.Cards())
@@ -16,5 +20,5 @@ public static class CardLibrary
             .Concat(ControlDeck.Cards())
             .Concat(StratagemDeck.Cards())
             .Concat(OpeningDeck.Cards())
-            .ToFrozenDictionary(c => c.Key);
+            .ToFrozenDictionary(c => c.Key));
 }

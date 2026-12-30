@@ -12,25 +12,34 @@ public static class MoveDeck
 
     private static readonly Order[] Orders =
     [
-        new(6, "Normal move", null), new(6, "Advance", 4), new(5, "Advance", 1), new(12, "Advance", 6),
-        new(5, "Fall back", null), new(6, "Remain stationary", null),
+        new(6, Kind.Normal, null), new(6, Kind.Advance, 4), new(5, Kind.Advance, 1), new(12, Kind.Advance, 6),
+        new(5, Kind.Fall, null), new(6, Kind.Remain, null),
     ];
 
     private static readonly Spacing[] Spacings = [new(2, 8), new(3, 6), new(1, 10), new(2, 9)];
 
     private static readonly double[] Gaps = [1, 2, 2.5];
 
-    private static readonly Call[] Calls =
+    private static Call[] Calls =>
     [
-        new("through-friends", "One of your own squads stands in the way", "Can your unit move through it?", YesNo, Yes, "Friendly models never block you. Enemy models do.", "03.01"),
-        new("wall-infantry", "A tall ruin wall is in front of your infantry", "Can it walk through the wall?", YesNo, Yes, "Infantry may pass straight through dense terrain such as ruins.", "13.06"),
-        new("wall-vehicle", "A 5\" high ruin wall is in front of your tank", "Can it drive through the wall?", YesNo, No, "Big models only drive through parts up to 2\" high. Here it must climb over, which costs distance, or go around.", "13.06"),
-        new("normal-engaged", "An enemy is locked in combat with your unit", "Can your unit make a normal move?", YesNo, No, "Engaged units can stay or fall back. A normal move starts free of the enemy.", "09.05"),
-        new("fallback-shocked", "Your unit is battle-shocked and locked in combat. It falls back", "What must you roll first?", ["One die for each model", "Two dice for the unit", "Nothing"], "One die for each model", "A shaken unit flees in panic. Each die that shows 1 or 2 hurts it. Calm units leave without a roll.", "09.07"),
-        new("measure", "You are not sure an enemy is in range", "May you measure before you decide?", YesNo, Yes, "You can measure any distance at any time. Do it before every move.", "01.04"),
+        new("through-friends", T("One of your own squads stands in the way", "Una de tus propias escuadras estorba el paso"), T("Can your unit move through it?", "¿Puede tu unidad pasar a través de ella?"), YesNo, Yes, T("Friendly models never block you. Enemy models do.", "Las miniaturas amigas nunca te bloquean. Las enemigas sí."), "03.01"),
+        new("wall-infantry", T("A tall ruin wall is in front of your infantry", "Hay un muro alto en ruinas frente a tu infantería"), T("Can it walk through the wall?", "¿Puede atravesar el muro caminando?"), YesNo, Yes, T("Infantry may pass straight through dense terrain such as ruins.", "La infantería puede pasar a través de terreno denso, como las ruinas."), "13.06"),
+        new("wall-vehicle", T("A 5\" high ruin wall is in front of your tank", "Hay un muro en ruinas de 5\" de alto frente a tu tanque"), T("Can it drive through the wall?", "¿Puede atravesar el muro?"), YesNo, No, T("Big models only drive through parts up to 2\" high. Here it must climb over, which costs distance, or go around.", "Las miniaturas grandes solo atraviesan partes de hasta 2\" de alto. Aquí debe trepar, lo que cuesta distancia, o rodearlo."), "13.06"),
+        new("normal-engaged", T("An enemy is locked in combat with your unit", "Un enemigo está trabado en combate con tu unidad"), T("Can your unit make a normal move?", "¿Puede tu unidad hacer un movimiento normal?"), YesNo, No, T("Engaged units can stay or fall back. A normal move starts free of the enemy.", "Las unidades trabadas pueden quedarse o retirarse. Un movimiento normal empieza libre del enemigo."), "09.05"),
+        new("fallback-shocked", T("Your unit is battle-shocked and locked in combat. It falls back", "Tu unidad está acobardada y trabada en combate. Se retira"), T("What must you roll first?", "¿Qué debes tirar primero?"), [T("One die for each model", "Un dado por cada miniatura"), T("Two dice for the unit", "Dos dados por la unidad"), T("Nothing", "Nada")], T("One die for each model", "Un dado por cada miniatura"), T("A shaken unit flees in panic. Each die that shows 1 or 2 hurts it. Calm units leave without a roll.", "Una unidad asustada huye en pánico. Cada dado que saque 1 o 2 la hiere. Las unidades tranquilas se van sin tirar."), "09.07"),
+        new("measure", T("You are not sure an enemy is in range", "No sabes si un enemigo está al alcance"), T("May you measure before you decide?", "¿Puedes medir antes de decidir?"), YesNo, Yes, T("You can measure any distance at any time. Do it before every move.", "Puedes medir cualquier distancia en cualquier momento. Hazlo antes de cada movimiento."), "01.04"),
     ];
 
-    public sealed record Order(int Move, string Type, int? Roll);
+    /// <summary>The names are part of the card keys, so they never change.</summary>
+    public enum Kind
+    {
+        Normal,
+        Advance,
+        Fall,
+        Remain,
+    }
+
+    public sealed record Order(int Move, Kind Kind, int? Roll);
 
     public sealed record Spacing(double Nearest, double Farthest);
 
@@ -41,7 +50,7 @@ public static class MoveDeck
             .Concat(Calls.Select(c => c.ToCard("move")));
 
     /// <summary>The farthest each model may travel, in inches.</summary>
-    public static int Reach(Order order) => order.Type == "Remain stationary" ? 0 : order.Move + (order.Roll ?? 0);
+    public static int Reach(Order order) => order.Kind == Kind.Remain ? 0 : order.Move + (order.Roll ?? 0);
 
     /// <summary>Every model needs a mate close by, and nobody may be too far from anyone else.</summary>
     public static bool InCoherency(Spacing spacing) =>
@@ -51,32 +60,39 @@ public static class MoveDeck
 
     private static Card BuildOrder(Order order)
     {
-        List<Fact> facts = [new("Move", $"{order.Move}\""), new("You chose", order.Type)];
-        if (order.Roll is { } roll) facts.Add(new("Advance roll", $"{roll}"));
-
-        var (why, rule) = order.Type switch
+        var name = order.Kind switch
         {
-            "Advance" => ($"Advancing adds the roll: {order.Move} + {order.Roll}. The price is your charge this turn.", "09.06"),
-            "Fall back" => ("Falling back uses your normal Move. The price is shooting and charging this turn.", "09.07"),
-            "Normal move" => ("A normal move is exactly the Move on the datasheet.", "09.05"),
-            _ => ("Standing still means no model moves at all.", "09.04"),
+            Kind.Advance => T("Advance", "Avanzar"),
+            Kind.Fall => T("Fall back", "Retirarse"),
+            Kind.Normal => T("Normal move", "Movimiento normal"),
+            _ => T("Remain stationary", "Quedarse quieta"),
+        };
+        List<Fact> facts = [new(T("Move", "Movimiento"), $"{order.Move}\""), new(T("You chose", "Elegiste"), name)];
+        if (order.Roll is { } roll) facts.Add(new(T("Advance roll", "Tirada de avance"), $"{roll}"));
+
+        var (why, rule) = order.Kind switch
+        {
+            Kind.Advance => (T($"Advancing adds the roll: {order.Move} + {order.Roll}. The price is your charge this turn.", $"Avanzar suma la tirada: {order.Move} + {order.Roll}. El precio es tu carga de este turno."), "09.06"),
+            Kind.Fall => (T("Falling back uses your normal Move. The price is shooting and charging this turn.", "Retirarse usa tu Movimiento normal. El precio es disparar y cargar en este turno."), "09.07"),
+            Kind.Normal => (T("A normal move is exactly the Move on the datasheet.", "Un movimiento normal es exactamente el Movimiento de la hoja de datos."), "09.05"),
+            _ => (T("Standing still means no model moves at all.", "Quedarse quieta significa que no se mueve ninguna miniatura."), "09.04"),
         };
         int[] distances = [0, order.Move, order.Move + (order.Roll ?? 3), order.Move * 2];
 
         return new Card(
-            $"move-{order.Type.Split(' ')[0].ToLowerInvariant()}-{order.Move}-{order.Roll ?? 0}", "move",
-            "How far can each model go?", facts, [.. distances.Distinct().Select(d => $"{d}\"")], $"{Reach(order)}\"", why, rule);
+            $"move-{order.Kind.ToString().ToLowerInvariant()}-{order.Move}-{order.Roll ?? 0}", "move",
+            T("How far can each model go?", "¿Cuánto puede mover cada miniatura?"), facts, [.. distances.Distinct().Select(d => $"{d}\"")], $"{Reach(order)}\"", why, rule);
     }
 
     private static Card BuildSpacing(Spacing spacing) =>
-        new($"move-coherency-{spacing.Nearest}-{spacing.Farthest}", "move", "Is the unit close enough together?",
-            [new("Nearest mate", $"{spacing.Nearest}\""), new("Farthest mate", $"{spacing.Farthest}\"")],
+        new($"move-coherency-{spacing.Nearest}-{spacing.Farthest}", "move", T("Is the unit close enough together?", "¿Está la unidad lo bastante junta?"),
+            [new(T("Nearest mate", "Compañera más cercana"), $"{spacing.Nearest}\""), new(T("Farthest mate", "Compañera más lejana"), $"{spacing.Farthest}\"")],
             YesNo, InCoherency(spacing) ? Yes : No,
-            "Each model needs a mate within 2\", and all of them must fit within 9\" of each other.", "03.03");
+            T("Each model needs a mate within 2\", and all of them must fit within 9\" of each other.", "Cada miniatura necesita una compañera a 2\" o menos, y todas deben caber dentro de 9\" entre sí."), "03.03");
 
     private static Card BuildGap(double gap) =>
         new($"move-engaged-{gap.ToString(System.Globalization.CultureInfo.InvariantCulture).Replace('.', '_')}", "move",
-            "Are the two units locked in combat?",
-            [new("Gap to the enemy", string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{gap}\""))],
-            YesNo, Engaged(gap) ? Yes : No, "Units are engaged at 2\" or less. A normal move must end farther away than that.", "03.04");
+            T("Are the two units locked in combat?", "¿Están las dos unidades trabadas en combate?"),
+            [new(T("Gap to the enemy", "Distancia al enemigo"), string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{gap}\""))],
+            YesNo, Engaged(gap) ? Yes : No, T("Units are engaged at 2\" or less. A normal move must end farther away than that.", "Las unidades están trabadas a 2\" o menos. Un movimiento normal debe terminar más lejos que eso."), "03.04");
 }

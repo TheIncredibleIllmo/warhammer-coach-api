@@ -1,3 +1,4 @@
+using Api.Common;
 using Api.Features.Armies;
 using Api.Features.Lessons;
 using Xunit;
@@ -6,6 +7,28 @@ namespace Api.UnitTests;
 
 public sealed class LessonTests
 {
+    /// <summary>The app lights a number on the card of the side it belongs to.</summary>
+    [Fact]
+    public void Numbers_of_the_other_side_are_marked()
+    {
+        var checkedLooks = 0;
+        foreach (var lesson in Lesson.For(PracticeArmy.Army))
+        {
+            for (var seed = 0; seed < 50; seed++)
+            {
+                var built = GetLesson.Build(new(lesson.Id, null, null, null), new Scene(PracticeArmy.Army, new Random(seed))).Must();
+                if (built.Cast is not [var yours, var theirs] || yours.Name == theirs.Name) continue;
+                foreach (var look in built.Steps.SelectMany(s => s.Look).Where(l => l.Of == yours.Name || l.Of == theirs.Name))
+                {
+                    Assert.True(look.Enemy == (look.Of == theirs.Name), $"{lesson.Id}: {look}");
+                    checkedLooks++;
+                }
+            }
+        }
+
+        Assert.True(checkedLooks > 100);
+    }
+
     private static readonly Army Army = PracticeArmy.Army;
     private static readonly Unit Line = Army.Find("line-squad")!;
     private static readonly Unit Shield = Army.Find("shield-squad")!;
@@ -19,7 +42,7 @@ public sealed class LessonTests
         // Many seeds, because the dice decide which steps appear.
         for (var seed = 0; seed < 200; seed++)
         {
-            var lesson = GetLesson.Build(new(id, null, null, null), new Scene(Army, new Random(seed)))!;
+            var lesson = GetLesson.Build(new(id, null, null, null), new Scene(Army, new Random(seed))).Must();
 
             Assert.InRange(lesson.Steps.Count, 3, 14);
             Assert.All(lesson.Steps, step =>
@@ -39,7 +62,7 @@ public sealed class LessonTests
         HashSet<bool> seen = [];
         for (var seed = 0; seed < 200; seed++)
         {
-            var lesson = GetLesson.Build(new("fight", null, null, null), new Scene(Army, new Random(seed)))!;
+            var lesson = GetLesson.Build(new("fight", null, null, null), new Scene(Army, new Random(seed))).Must();
             var models = lesson.Cast[1].Models;
             var damage = lesson.Steps.Single(s => s.Title == "Take off the damage");
             var wiped = damage.Fallen == models;
@@ -58,8 +81,8 @@ public sealed class LessonTests
     {
         var notes = new ArmyNotes([new Step("Yours", "Only you have this.", "Codex")], []);
 
-        Assert.Null(GetLesson.Build(new("army", null, null, null), new Scene(Army, new Random(1))));
-        Assert.Single(GetLesson.Build(new("army", null, null, null), new Scene(Army with { Notes = notes }, new Random(1)))!.Steps);
+        Assert.Equal("lesson", GetLesson.Build(new("army", null, null, null), new Scene(Army, new Random(1))).MustFail().Code);
+        Assert.Single(GetLesson.Build(new("army", null, null, null), new Scene(Army with { Notes = notes }, new Random(1))).Must().Steps);
     }
 
     [Theory]
@@ -75,8 +98,8 @@ public sealed class LessonTests
     {
         var lesson = GetLesson.Build(new(id, unit, weapon, target), new Scene(Army, new Random(1)));
 
-        Assert.Equal(found, lesson is not null);
-        if (found) Assert.Equal((unit, weapon, target), (lesson!.Choice!.Unit, lesson.Choice.Weapon, lesson.Choice.Target));
+        if (!found) Assert.Equal(ErrorKind.NotFound, lesson.MustFail().Kind);
+        else Assert.Equal(new GetLesson.Choice(id == "fight", unit!, weapon!, target!), lesson.Must().Choice);
     }
 
     [Fact]

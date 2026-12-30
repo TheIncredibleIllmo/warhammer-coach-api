@@ -1,9 +1,13 @@
+using Api.Common;
+
 namespace Api.Data;
 
 public sealed class Player
 {
     /// <summary>The single local player. Real accounts arrive with auth in phase 2.</summary>
     public const int LocalId = 1;
+
+    public static Error Missing => Error.NotFound("player", T("There is no player yet.", "Todavía no hay un jugador."));
 
     public int Id { get; set; }
     public required string Callsign { get; set; }

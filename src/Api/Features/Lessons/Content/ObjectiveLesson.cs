@@ -7,48 +7,48 @@ public static class ObjectiveLesson
     public static IEnumerable<Step> Steps(Scene scene)
     {
         var (yours, theirs) = (scene.Holder, scene.Fighter);
-        var winner = yours.Control.CompareTo(theirs.Control) switch { > 0 => You, < 0 => Opponent, _ => "Nobody" };
+        var winner = yours.Control.CompareTo(theirs.Control) switch { > 0 => You, < 0 => Opponent, _ => Nobody };
 
-        yield return new("What is an objective?", "A piece of terrain that your mission marks as important, such as a ruin. A model holds it by standing inside that terrain. Most missions give points for this, so it is how you win.", "14.01")
+        yield return new(T("What is an objective?", "¿Qué es un objetivo?"), T("A piece of terrain that your mission marks as important, such as a ruin. A model holds it by standing inside that terrain. Most missions give points for this, so it is how you win.", "Un elemento de terreno que tu misión marca como importante, como una ruina. Una miniatura lo mantiene si está dentro de ese terreno. La mayoría de las misiones dan puntos por esto, así que así se gana."), "14.01")
         {
-            Ask = new("What wins most matches?", ["Holding objectives", "Removing the most models"], "Holding objectives", "Removing models helps, because the dead hold nothing. But the ground gives the points."),
+            Ask = new(T("What wins most matches?", "¿Qué gana la mayoría de las partidas?"), [T("Holding objectives", "Mantener objetivos"), T("Removing the most models", "Retirar más miniaturas")], T("Holding objectives", "Mantener objetivos"), T("Removing models helps, because the dead hold nothing. But the ground gives the points.", "Retirar miniaturas ayuda, porque los muertos no mantienen nada. Pero el terreno da los puntos.")),
         };
-        yield return new("Count your side", "Add up the Objective Control (OC) of every model that is inside.", "14.02")
+        yield return new(T("Count your side", "Cuenta tu bando"), T("Add up the Objective Control (OC) of every model that is inside.", "Suma el Control de Objetivos (OC) de cada miniatura que está dentro."), "14.02")
         {
-            Look = [new(yours.Name, "Models inside", $"{yours.Models}", "all of them"), new(yours.Name, "OC", $"{yours.Stats.Control}", "for each model")],
-            Ask = new("What is your total?", Near(yours.Control, yours.Models, yours.Control + 3, yours.Stats.Control), $"{yours.Control}", $"{yours.Models} × {yours.Stats.Control} = {yours.Control}."),
+            Look = [new(yours.Name, T("Models inside", "Miniaturas dentro"), $"{yours.Models}", T("all of them", "todas")), new(yours.Name, "OC", $"{yours.Stats.Control}", T("for each model", "por cada miniatura"))],
+            Ask = new(T("What is your total?", "¿Cuál es tu total?"), Near(yours.Control, yours.Models, yours.Control + 3, yours.Stats.Control), $"{yours.Control}", $"{yours.Models} × {yours.Stats.Control} = {yours.Control}."),
         };
-        yield return new("Compare", $"An enemy {theirs.Name} stands there as well. The side with the higher total controls the objective.", "14.02")
+        yield return new(T("Compare", "Compara"), T($"An enemy {theirs.Name} stands there as well. The side with the higher total controls the objective.", $"También hay ahí una unidad enemiga {theirs.Name}. El bando con el total más alto controla el objetivo."), "14.02")
         {
             Look =
             [
-                new("You", yours.Name, $"{yours.Control}", "your total"),
-                new("Enemy", theirs.Name, $"{theirs.Control}", $"{theirs.Models} × OC {theirs.Stats.Control}"),
+                new(yours.Name, "Total", $"{yours.Control}", T("your total", "tu total")),
+                new(theirs.Name, "Total", $"{theirs.Control}", $"{theirs.Models} × OC {theirs.Stats.Control}") { Enemy = true },
             ],
-            Ask = new("Who controls it?", [You, Opponent, "Nobody"], winner, $"{yours.Control} against {theirs.Control}. {(winner == "Nobody" ? "A tie belongs to nobody." : "The higher total wins, no matter how strong the units are.")}"),
+            Ask = new(T("Who controls it?", "¿Quién lo controla?"), [You, Opponent, Nobody], winner, T($"{yours.Control} against {theirs.Control}. {(winner == Nobody ? "A tie belongs to nobody." : "The higher total wins, no matter how strong the units are.")}", $"{yours.Control} contra {theirs.Control}. {(winner == Nobody ? "Un empate no es de nadie." : "Gana el total más alto, sin importar qué tan fuertes sean las unidades.")}")),
         };
-        yield return new("A tie", "If both totals are the same, nobody controls it.", "14.02")
+        yield return new(T("A tie", "Un empate"), T("If both totals are the same, nobody controls it.", "Si los dos totales son iguales, no lo controla nadie."), "14.02")
         {
-            Ask = new("You have 5 and they have 5. You bring one more model with OC 1. Who controls it?", [You, Opponent, "Nobody"], You, "6 against 5. One model can decide it."),
+            Ask = new(T("You have 5 and they have 5. You bring one more model with OC 1. Who controls it?", "Tú tienes 5 y tu rival tiene 5. Traes una miniatura más con OC 1. ¿Quién lo controla?"), [You, Opponent, Nobody], You, T("6 against 5. One model can decide it.", "6 contra 5. Una sola miniatura puede decidirlo.")),
         };
-        yield return new("Shaken units count for nothing", "A battle-shocked unit has no Objective Control until it recovers.", "01.07")
+        yield return new(T("Shaken units count for nothing", "Las unidades acobardadas no cuentan"), T("A battle-shocked unit has no Objective Control until it recovers.", "Una unidad acobardada no tiene Control de Objetivos hasta que se recupera."), "01.07")
         {
-            Look = [new(yours.Name, "OC", "0", "while it is battle-shocked"), new($"Enemy {theirs.Name}", "Total", $"{theirs.Control}", "still counts")],
-            Ask = new("Your unit is battle-shocked. Who controls the objective now?", [You, Opponent, "Nobody"], Opponent, $"0 against {theirs.Control}."),
-            Tip = "Keep a second unit close to an important objective.",
+            Look = [new(yours.Name, "OC", "0", T("while it is battle-shocked", "mientras está acobardada")), new(theirs.Name, "Total", $"{theirs.Control}", T("still counts", "sigue contando")) { Enemy = true }],
+            Ask = new(T("Your unit is battle-shocked. Who controls the objective now?", "Tu unidad está acobardada. ¿Quién controla ahora el objetivo?"), [You, Opponent, Nobody], Opponent, T($"0 against {theirs.Control}.", $"0 contra {theirs.Control}.")),
+            Tip = T("Keep a second unit close to an important objective.", "Ten una segunda unidad cerca de un objetivo importante."),
         };
-        yield return new("When do you check?", "At the end of every phase and every turn. So the owner can change in the middle of a turn.", "14.02")
+        yield return new(T("When do you check?", "¿Cuándo se revisa?"), T("At the end of every phase and every turn. So the owner can change in the middle of a turn.", "Al final de cada fase y de cada turno. Así que el dueño puede cambiar a mitad de un turno."), "14.02")
         {
-            Ask = new("You win an objective in the Fight phase. Does it count for this turn?", YesNo, Yes, "You check at the end of the Fight phase, and again at the end of the turn."),
+            Ask = new(T("You win an objective in the Fight phase. Does it count for this turn?", "Ganas un objetivo en la fase de Combate. ¿Cuenta para este turno?"), YesNo, Yes, T("You check at the end of the Fight phase, and again at the end of the turn.", "Se revisa al final de la fase de Combate, y otra vez al final del turno.")),
         };
-        yield return new("When do points come?", "Your mission card says it. Most main missions pay at the end of YOUR Command phase, from round two. That is one full enemy turn after you took the objective.", "Mission deck")
+        yield return new(T("When do points come?", "¿Cuándo llegan los puntos?"), T("Your mission card says it. Most main missions pay at the end of YOUR Command phase, from round two. That is one full enemy turn after you took the objective.", "Lo dice tu carta de misión. La mayoría de las misiones principales pagan al final de TU fase de Mando, desde la ronda dos. Es un turno enemigo completo después de que tomaste el objetivo."), T("Mission deck", "Mazo de misiones"))
         {
             Table =
             [
-                new("Your turn", "Take the objective"), new("Their turn", "Survive on it", true), new("Your next Command phase", "Collect the points"),
+                new(T("Your turn", "Tu turno"), T("Take the objective", "Toma el objetivo")), new(T("Their turn", "El turno de tu rival"), T("Survive on it", "Sobrevive ahí"), true), new(T("Your next Command phase", "Tu próxima fase de Mando"), T("Collect the points", "Recibe los puntos")),
             ],
-            Ask = new("What matters most after you take an objective?", ["Still standing there next turn", "Running to the next one"], "Still standing there next turn", "Points come later, so what you leave there must survive their turn."),
-            Tip = "Put a tough or hidden unit on it, with a second one close by.",
+            Ask = new(T("What matters most after you take an objective?", "¿Qué es lo más importante después de tomar un objetivo?"), [T("Still standing there next turn", "Seguir ahí el próximo turno"), T("Running to the next one", "Correr al siguiente")], T("Still standing there next turn", "Seguir ahí el próximo turno"), T("Points come later, so what you leave there must survive their turn.", "Los puntos llegan después, así que lo que dejes ahí debe sobrevivir el turno de tu rival.")),
+            Tip = T("Put a tough or hidden unit on it, with a second one close by.", "Pon ahí una unidad dura u oculta, con una segunda cerca."),
         };
     }
 }

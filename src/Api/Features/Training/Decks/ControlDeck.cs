@@ -2,9 +2,9 @@ namespace Api.Features.Training.Decks;
 
 public static class ControlDeck
 {
-    private const string You = "You";
-    private const string Opponent = "Opponent";
-    private const string Nobody = "Nobody";
+    private static string You => T("You", "Tú");
+    private static string Opponent => T("Opponent", "El rival");
+    private static string Nobody => T("Nobody", "Nadie");
 
     private static readonly Standoff[] Standoffs =
     [
@@ -33,23 +33,23 @@ public static class ControlDeck
     private static Card Build(Standoff standoff)
     {
         var (yours, theirs) = standoff;
-        var shock = yours.Shocked || theirs.Shocked ? "A battle-shocked unit counts for nothing. " : "";
-        var tie = yours.Level == theirs.Level ? " A tie leaves it uncontrolled, unless someone had secured it." : "";
+        var shock = yours.Shocked || theirs.Shocked ? T("A battle-shocked unit counts for nothing. ", "Una unidad acobardada no cuenta nada. ") : "";
+        var tie = yours.Level == theirs.Level ? T(" A tie leaves it uncontrolled, unless someone had secured it.", " Con un empate no lo controla nadie, a menos que alguien lo haya asegurado antes.") : "";
 
         return new Card(
             $"control-{Code(yours)}-{Code(theirs)}",
             "control",
-            "Who controls the objective?",
-            [new("Your unit", Describe(yours)), new("Enemy unit", Describe(theirs))],
+            T("Who controls the objective?", "¿Quién controla el objetivo?"),
+            [new(T("Your unit", "Tu unidad"), Describe(yours)), new(T("Enemy unit", "Unidad enemiga"), Describe(theirs))],
             [You, Opponent, Nobody], Winner(standoff),
-            $"{shock}Add up Objective Control: you have {yours.Level}, they have {theirs.Level}.{tie}", "14.02");
+            T($"{shock}Add up Objective Control: you have {yours.Level}, they have {theirs.Level}.{tie}", $"{shock}Suma el Control de Objetivos: tú tienes {yours.Level}, tu rival tiene {theirs.Level}.{tie}"), "14.02");
     }
 
     private static string Code(Force force) => $"{force.Models}x{force.Control}{(force.Shocked ? "s" : "")}";
 
     private static string Describe(Force force)
     {
-        var models = force.Models == 1 ? "1 model" : $"{force.Models} models";
-        return $"{models}, OC {force.Control}{(force.Shocked ? ", battle-shocked" : "")}";
+        var models = force.Models == 1 ? T("1 model", "1 miniatura") : T($"{force.Models} models", $"{force.Models} miniaturas");
+        return T($"{models}, OC {force.Control}{(force.Shocked ? ", battle-shocked" : "")}", $"{models}, OC {force.Control}{(force.Shocked ? ", acobardada" : "")}");
     }
 }

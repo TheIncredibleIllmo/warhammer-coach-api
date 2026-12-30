@@ -4,11 +4,11 @@ namespace Api.Features.Training.Decks;
 public sealed record Call(
     string Id, string Situation, string Question, IReadOnlyList<string> Options, string Answer, string Why, string Rule)
 {
-    public const string Yes = "Yes";
-    public const string No = "No";
+    public static string Yes => T("Yes", "Sí");
+    public static string No => "No";
 
-    public static readonly IReadOnlyList<string> YesNo = [Yes, No];
+    public static IReadOnlyList<string> YesNo => [Yes, No];
 
     public Card ToCard(string skill) =>
-        new($"{skill}-{Id}", skill, Question, [new("Situation", Situation)], Options, Answer, Why, Rule);
+        new($"{skill}-{Id}", skill, Question, [new(T("Situation", "Situación"), Situation)], Options, Answer, Why, Rule);
 }

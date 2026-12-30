@@ -1,8 +1,11 @@
+using Api.Common;
+
 namespace Api.Features.Stratagems;
 
 /// <summary>
 /// The stratagems every army has, in our own words. <paramref name="Level"/> is the coach's advice on when to
-/// learn it: 1 first, 3 last. <paramref name="Needs"/> lists keywords of which the unit must have one.
+/// learn it: 1 first, 3 last. Turn, phase and source are English keys in every language: players read
+/// <see cref="When"/>. The name stays as it is printed on the English cards.
 /// </summary>
 public sealed record Stratagem(string Id, string Name, int Cost, string Turn, string Phase, int Level, string Rule)
 {
@@ -10,6 +13,24 @@ public sealed record Stratagem(string Id, string Name, int Cost, string Turn, st
     public const string TheirTurn = "Opponent's turn";
     public const string EitherTurn = "Either turn";
     public const string Core = "Core";
+    public const string AnyPhase = "Any";
+
+    public string TurnName => Turn switch
+    {
+        YourTurn => T("Your turn", "Tu turno"),
+        TheirTurn => T("Opponent's turn", "Turno del rival"),
+        _ => T("Either turn", "Cualquier turno"),
+    };
+
+    /// <summary>"Your turn, Shooting phase". A phase may also be two: "Shooting or Fight".</summary>
+    public string When
+    {
+        get
+        {
+            var phase = string.Join(T(" or ", " o "), Phase.Split(" or ").Select(Phases.Name));
+            return $"{TurnName}, {(Phase == AnyPhase ? T("any phase", "cualquier fase") : T($"{phase} phase", $"fase de {phase}"))}";
+        }
+    }
 
     public required string Does { get; init; }
 
@@ -18,76 +39,79 @@ public sealed record Stratagem(string Id, string Name, int Cost, string Turn, st
 
     public required string Tip { get; init; }
 
+    /// <summary>Keywords of which the unit must have one.</summary>
     public IReadOnlyList<string> Needs { get; init; } = [];
 
     /// <summary>Where it comes from: every army has the core ones, the others belong to one detachment.</summary>
     public string Source { get; init; } = Core;
 
-    public static readonly IReadOnlyList<Stratagem> All =
+    private static readonly PerLanguage<IReadOnlyList<Stratagem>> Lists = new(() =>
     [
-        new("command-reroll", "Command Re-roll", 1, EitherTurn, "Any", 1, "15.02")
+        new("command-reroll", "Command Re-roll", 1, EitherTurn, AnyPhase, 1, "15.02")
         {
-            Does = "Roll one die again. For a charge, both dice.",
-            Moment = "Your best unit rolls too low for its charge",
-            Tip = "The most useful one. Save it for a roll that really matters: a charge, or a save on your best unit.",
+            Does = T("Roll one die again. For a charge, both dice.", "Vuelve a tirar un dado. En una carga, los dos dados."),
+            Moment = T("Your best unit rolls too low for its charge", "Tu mejor unidad saca muy poco en su carga"),
+            Tip = T("The most useful one. Save it for a roll that really matters: a charge, or a save on your best unit.", "La más útil. Guárdala para una tirada que de verdad importe: una carga, o una salvación de tu mejor unidad."),
         },
         new("explosives", "Explosives", 1, YourTurn, "Shooting", 1, "15.05")
         {
-            Does = "Six dice at an enemy you see within 8\". Each 4 or more is a wound that no armour can stop.",
-            Moment = "It is your Shooting phase and tough armour stands 7\" from your squad",
-            Tip = "About three wounds for one point. Great against tough units. Your squad must not have advanced, and neither side may be in combat.",
+            Does = T("Six dice at an enemy you see within 8\". Each 4 or more is a wound that no armor can stop.", "Seis dados contra un enemigo que veas a 8\" o menos. Cada 4 o más es una herida que ninguna armadura detiene."),
+            Moment = T("It is your Shooting phase and tough armor stands 7\" from your squad", "Es tu fase de Disparo y hay una armadura dura a 7\" de tu escuadra"),
+            Tip = T("About three wounds for one point. Great against tough units. Your squad must not have advanced, and neither side may be in combat.", "Unas tres heridas por un punto. Excelente contra unidades duras. Tu escuadra no debe haber avanzado, y ninguno de los dos bandos puede estar en combate."),
             Needs = ["EXPLOSIVES", "GRENADES"],
         },
         new("insane-bravery", "Insane Bravery", 1, YourTurn, "Command", 1, "15.04")
         {
-            Does = "One unit passes its battle-shock roll without rolling.",
-            Moment = "The unit on your main objective must take a battle-shock roll",
-            Tip = "Only once per battle, and before you roll. It cannot help a unit that is already battle-shocked.",
+            Does = T("One unit passes its battle-shock roll without rolling.", "Una unidad supera su tirada de acobardamiento sin tirar."),
+            Moment = T("The unit on your main objective must take a battle-shock roll", "La unidad que está en tu objetivo principal debe hacer una tirada de acobardamiento"),
+            Tip = T("Only once per battle, and before you roll. It cannot help a unit that is already battle-shocked.", "Solo una vez por batalla, y antes de tirar. No ayuda a una unidad que ya está acobardada."),
         },
         new("smokescreen", "Smokescreen", 1, TheirTurn, "Shooting", 2, "15.10")
         {
-            Does = "A unit with smoke, and units it hides, are harder to hit for the whole phase.",
-            Moment = "Your opponent starts the Shooting phase and your tank stands in the open",
-            Tip = "Use it at the start of their Shooting phase, before they pick a target.",
+            Does = T("A unit with smoke, and units it hides, are harder to hit for the whole phase.", "Es más difícil impactar a una unidad con humo, y a las que quedan ocultas detrás, durante toda la fase."),
+            Moment = T("Your opponent starts the Shooting phase and your tank stands in the open", "Tu rival empieza su fase de Disparo y tu tanque está al descubierto"),
+            Tip = T("Use it at the start of their Shooting phase, before they pick a target.", "Úsala al inicio de su fase de Disparo, antes de que elija un blanco."),
             Needs = ["SMOKE"],
         },
         new("fire-overwatch", "Fire Overwatch", 1, TheirTurn, "Movement", 2, "15.08")
         {
-            Does = "One of your units shoots at an enemy within 24\", but only a 6 hits.",
-            Moment = "Your opponent has finished moving and a weak unit stands close to your guns",
-            Tip = "Best with many dice. The rules are not clear about flamers here, so agree with your opponent first.",
+            Does = T("One of your units shoots at an enemy within 24\", but only a 6 hits.", "Una de tus unidades dispara a un enemigo a 24\" o menos, pero solo impacta con 6."),
+            Moment = T("Your opponent has finished moving and a weak unit stands close to your guns", "Tu rival terminó de mover y una unidad débil quedó cerca de tus armas"),
+            Tip = T("Best with many dice. The rules are not clear about flamers here, so agree with your opponent first.", "Mejor con muchos dados. Las reglas no son claras con los lanzallamas aquí, así que ponte de acuerdo antes con tu rival."),
         },
         new("crushing-impact", "Crushing Impact", 1, YourTurn, "Charge", 2, "15.06")
         {
-            Does = "After a charge, a vehicle or monster rolls as many dice as its Toughness. Each 5 or more wounds them, each 1 wounds you.",
-            Moment = "Your walker has just finished its charge",
-            Tip = "The tougher the machine, the more dice, up to 6 wounds. Careful when it has few wounds left.",
+            Does = T("After a charge, a vehicle or monster rolls as many dice as its Toughness. Each 5 or more wounds them, each 1 wounds you.", "Después de una carga, un vehículo o monstruo tira tantos dados como su Resistencia. Cada 5 o más hiere al enemigo, cada 1 te hiere a ti."),
+            Moment = T("Your walker has just finished its charge", "Tu caminante acaba de terminar su carga"),
+            Tip = T("The tougher the machine, the more dice, up to 6 wounds. Careful when it has few wounds left.", "Cuanto más dura la máquina, más dados, hasta 6 heridas. Cuidado si le quedan pocas heridas."),
             Needs = ["VEHICLE", "MONSTER"],
         },
         new("rapid-ingress", "Rapid Ingress", 1, TheirTurn, "Movement", 3, "15.07")
         {
-            Does = "A unit in reserve arrives at the end of your opponent's Movement phase.",
-            Moment = "Your opponent has moved and left a gap where your reserves could land",
-            Tip = "Not in the first round. Your unit is then ready to move and charge in your own turn.",
+            Does = T("A unit in reserve arrives at the end of your opponent's Movement phase.", "Una unidad en reserva llega al final de la fase de Movimiento de tu rival."),
+            Moment = T("Your opponent has moved and left a gap where your reserves could land", "Tu rival movió y dejó un hueco donde tus reservas podrían llegar"),
+            Tip = T("Not in the first round. Your unit is then ready to move and charge in your own turn.", "No en la primera ronda. Después, tu unidad queda lista para mover y cargar en tu propio turno."),
         },
         new("heroic-intervention", "Heroic Intervention", 1, TheirTurn, "Charge", 3, "15.11")
         {
-            Does = "A unit close by charges an enemy that has just charged.",
-            Moment = "Your opponent has charged your weakest squad and your best fighters stand beside it",
-            Tip = "Your unit must be within 12\" and not in combat. Of your vehicles, only walkers and characters can do it.",
+            Does = T("A unit close by charges an enemy that has just charged.", "Una unidad cercana carga contra un enemigo que acaba de cargar."),
+            Moment = T("Your opponent has charged your weakest squad and your best fighters stand beside it", "Tu rival cargó contra tu escuadra más débil y tus mejores luchadores están al lado"),
+            Tip = T("Your unit must be within 12\" and not in combat. Of your vehicles, only walkers and characters can do it.", "Tu unidad debe estar a 12\" o menos y fuera de combate. De tus vehículos, solo los caminantes y los personajes pueden hacerlo."),
         },
         new("epic-challenge", "Epic Challenge", 1, EitherTurn, "Fight", 3, "15.03")
         {
-            Does = "Your character's attacks can pick out the enemy character in a squad.",
-            Moment = "Your hero is about to fight a squad that hides its leader",
-            Tip = "Only worth it when their leader matters more than the squad.",
+            Does = T("Your character's attacks can pick out the enemy character in a squad.", "Los ataques de tu personaje pueden ir directo al personaje enemigo de una escuadra."),
+            Moment = T("Your hero is about to fight a squad that hides its leader", "Tu héroe está por combatir contra una escuadra que esconde a su líder"),
+            Tip = T("Only worth it when their leader matters more than the squad.", "Solo vale la pena cuando su líder importa más que la escuadra."),
             Needs = ["CHARACTER"],
         },
         new("counteroffensive", "Counteroffensive", 2, TheirTurn, "Fight", 3, "15.12")
         {
-            Does = "After an enemy unit has fought, one of your units fights next, before their other chargers.",
-            Moment = "Two enemy units charged. The first has fought and the second is about to",
-            Tip = "Costs two points, so plan ahead. It can save your best unit.",
+            Does = T("After an enemy unit has fought, one of your units fights next, before their other chargers.", "Después de que combate una unidad enemiga, la siguiente en combatir es una tuya, antes que las demás que cargaron."),
+            Moment = T("Two enemy units charged. The first has fought and the second is about to", "Dos unidades enemigas cargaron. La primera ya combatió y la segunda está por hacerlo"),
+            Tip = T("Costs two points, so plan ahead. It can save your best unit.", "Cuesta dos puntos, así que planea con tiempo. Puede salvar a tu mejor unidad."),
         },
-    ];
+    ]);
+
+    public static IReadOnlyList<Stratagem> All => Lists.Value;
 }
