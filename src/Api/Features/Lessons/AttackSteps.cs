@@ -130,7 +130,7 @@ public static class AttackSteps
         var weapon = attack.Weapon;
         if (attack.HitNeeded is not { } needed)
         {
-            return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"{weapon.Name} has [TORRENT]. It fills the area, so nobody aims: all {attack.Dice} attacks hit. Skip this roll.", $"{weapon.Name} tiene [TORRENT]. Llena toda la zona, así que nadie apunta: los {attack.Dice} ataques impactan. Sáltate esta tirada."), "24.37")
+            return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"{weapon.Name} has [TORRENT]. It fills the area, so nobody aims: all {attack.Dice} attacks hit. Skip this roll.", $"{weapon.Name} tiene [TORRENT]. Llena toda la zona, así que nadie apunta: los {attack.Dice} ataques impactan. Sáltate esta tirada.") + (weapon.Lethal ? T(" Lethal Hits needs a 6 to hit, but Torrent does not roll to hit.", " Lethal Hits necesita un 6 para impactar, pero Torrent no tira para impactar.") : ""), "24.37")
             {
                 Look = [new(weapon.Name, T("Skill", "Habilidad"), T("none", "ninguna"), T("no roll to hit", "sin tirada para impactar"))],
             };
@@ -139,22 +139,44 @@ public static class AttackSteps
         var skill = weapon.Melee ? T("Weapon Skill (WS)", "Habilidad de Armas (WS)") : T("Ballistic Skill (BS)", "Habilidad de Proyectiles (BS)");
         var sixes = roll.Hit.Count(d => d == 6);
         var extra = weapon.SustainedHits > 0 && sixes > 0 ? T($" Each 6 adds {weapon.SustainedHits} more, because of Sustained Hits.", $" Cada 6 suma {weapon.SustainedHits} más, por Sustained Hits.") : "";
+        var lethal = roll.Lethal > 0 ? T($" Lethal Hits: {Count(roll.Lethal, "wound")} without a roll.", $" Lethal Hits: {Count(roll.Lethal, "herida")} sin tirar.") : "";
+        var explain = weapon.Lethal ? T(" With Lethal Hits, each 6 wounds by itself: no wound roll for it.", " Con Lethal Hits, cada 6 hiere por sí solo: no se tira para herir.") : "";
+        if (weapon.Lethal && weapon.SustainedHits > 0) explain += T(" The extra hits still roll.", " Los impactos extra sí tiran.");
 
-        return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"Do you hit at all? Look at the {skill} of your weapon. Every die that shows this number or more is a hit.", $"¿Llegas a impactar? Mira la {skill} de tu arma. Cada dado que saque ese número o más es un impacto."), "05.01")
+        return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"Do you hit at all? Look at the {skill} of your weapon. Every die that shows this number or more is a hit.", $"¿Llegas a impactar? Mira la {skill} de tu arma. Cada dado que saque ese número o más es un impacto.") + explain, "05.01")
         {
             Look = [new(weapon.Name, skill, $"{needed}+", T("the lowest die that hits", "el dado más bajo que impacta"))],
             Ask = new(T("Which dice hit?", "¿Qué dados impactan?"), Dice.Targets, $"{needed}+",
                 T($"The {skill} is {needed}+, so {needed} or more hits. A 1 always misses and a 6 always hits.", $"La {skill} es {needed}+, así que {needed} o más impacta. Un 1 siempre falla y un 6 siempre impacta."))
             { Help = T($"Read the {skill} line above for {weapon.Name}. The plus sign means that number or higher on the die counts as a hit.", $"Lee la línea de {skill} arriba para {weapon.Name}. El signo más significa que ese número o uno mayor en el dado cuenta como impacto.") },
-            Roll = new(true, roll.Hit, needed, T($"{Count(roll.Hits, "hit")}.{extra} The dice that missed are out.", $"{Count(roll.Hits, "impacto")}.{extra} Los dados que fallaron quedan fuera.")),
+            Roll = new(true, roll.Hit, needed, T($"{Count(roll.Hits, "hit")}.{extra}{lethal} The dice that missed are out.", $"{Count(roll.Hits, "impacto")}.{extra}{lethal} Los dados que fallaron quedan fuera.")),
         };
     }
 
     private static Step Wound(Attack attack, AttackRoll roll)
     {
         var (strength, toughness, needed) = (attack.Weapon.Strength, attack.Target.Stats.Toughness, attack.WoundNeeded);
+        var remaining = roll.Hits - roll.Lethal;
+        if (remaining == 0)
+        {
+            return new Step(T("Roll 2 of 3: to wound", "Tirada 2 de 3: herir"), T("Lethal Hits did the work: every hit already wounded.", "Lethal Hits hizo el trabajo: todos los impactos ya hirieron."), "05.02")
+            {
+                Tip = T("So nobody rolls to wound this time.", "Así que esta vez nadie tira para herir."),
+            };
+        }
 
-        return new Step(T("Roll 2 of 3: to wound", "Tirada 2 de 3: herir"), T($"You hit. But does it hurt? Roll your {Count(roll.Hits, "hit")} again and compare Strength with Toughness.", $"Impactaste. ¿Pero duele? Vuelve a tirar por {Count(roll.Hits, "impacto")} y compara la Fuerza con la Resistencia."), "05.02")
+        var text = roll.Lethal > 0
+            ? T($"{Count(roll.Lethal, "wound")} already, from Lethal Hits. Roll for {(remaining == 1 ? "the other hit" : $"the other {remaining} hits")} and compare Strength with Toughness.", $"Ya hay {Count(roll.Lethal, "herida")} por Lethal Hits. Tira por {(remaining == 1 ? "el otro impacto" : $"los otros {remaining} impactos")} y compara la Fuerza con la Resistencia.")
+            : T($"You hit. But does it hurt? Roll your {Count(roll.Hits, "hit")} again and compare Strength with Toughness.", $"Impactaste. ¿Pero duele? Vuelve a tirar por {Count(roll.Hits, "impacto")} y compara la Fuerza con la Resistencia.");
+        if (attack.Weapon.Devastating) text += T(" With Devastating Wounds, each 6 skips the save. Its damage comes last, and removes one model at most.", " Con Devastating Wounds, cada 6 se salta la salvación. Su daño va al final y retira una miniatura como máximo.");
+
+        var counted = roll.Lethal > 0 ? T(", counting Lethal Hits", ", contando Lethal Hits") : "";
+        var critical = roll.Critical > 0 ? T($" Devastating Wounds: {(roll.Critical == 1 ? "1 skips" : $"{roll.Critical} skip")} the save.", $" Devastating Wounds: {(roll.Critical == 1 ? "1 se salta" : $"{roll.Critical} se saltan")} la salvación.") : "";
+        var next = roll.Critical > 0 && roll.Critical == roll.Wounds
+            ? T(" None can be saved.", " Ninguna se puede salvar.")
+            : T(" Now your opponent gets a chance to stop them.", " Ahora tu rival puede intentar detenerlas.");
+
+        return new Step(T("Roll 2 of 3: to wound", "Tirada 2 de 3: herir"), text, "05.02")
         {
             Look =
             [
@@ -171,7 +193,7 @@ public static class AttackSteps
             ],
             Ask = new(T($"S {strength} against T {toughness}. What do you need?", $"S {strength} contra T {toughness}. ¿Qué necesitas?"), Dice.Targets, $"{needed}+", Compare(strength, toughness))
             { Help = T($"Compare {strength} (S) with {toughness} (T) from top to bottom in the table above. Stop at the first line that fits.", $"Compara {strength} (S) con {toughness} (T) de arriba abajo en la tabla de arriba. Detente en la primera línea que aplique.") },
-            Roll = new(true, roll.Wound, needed, T($"{Count(roll.Wounds, "wound")}. {(attack.Weapon.TwinLinked ? "Twin-linked let you roll the failed dice again. " : "")}Now your opponent gets a chance to stop them.", $"{Count(roll.Wounds, "herida")}. {(attack.Weapon.TwinLinked ? "Twin-linked te dejó repetir los dados fallados. " : "")}Ahora tu rival puede intentar detenerlas."))
+            Roll = new(true, roll.Wound, needed, T($"{Count(roll.Wounds, "wound")}{counted}.{(attack.Weapon.TwinLinked ? " Twin-linked let you roll the failed dice again." : "")}{critical}{next}", $"{Count(roll.Wounds, "herida")}{counted}.{(attack.Weapon.TwinLinked ? " Twin-linked te dejó repetir los dados fallados." : "")}{critical}{next}"))
             {
                 Again = roll.WoundAgain,
             },
@@ -207,7 +229,25 @@ public static class AttackSteps
         var better = stats.Invulnerable is { } other ? T($" The invulnerable save stays {other}+. They use the better one.", $" La salvación invulnerable se queda en {other}+. Usan la mejor.") : "";
         var answer = attack.SaveNeeded is { } needed ? $"{needed}+" : Dice.NoSave;
 
-        var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), T($"The dice change hands. Your opponent rolls one die for each of your {Count(roll.Wounds, "wound")} and tries to stop it.", $"Los dados cambian de manos. Tu rival tira un dado por cada una de tus heridas ({roll.Wounds}) e intenta detenerlas."), "05.04")
+        var remaining = roll.Wounds - roll.Critical;
+        if (remaining == 0)
+        {
+            return new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), T("Every wound was a 6, and Devastating Wounds skips the save for those.", "Todas las heridas fueron un 6, y con Devastating Wounds esas se saltan la salvación."), "05.04")
+            {
+                Tip = T("So nobody rolls to save this time.", "Así que esta vez nadie tira para salvar."),
+            };
+        }
+
+        var text = T($"The dice change hands. Your opponent rolls one die for each of your {Count(roll.Wounds, "wound")} and tries to stop it.", $"Los dados cambian de manos. Tu rival tira un dado por cada una de tus heridas ({roll.Wounds}) e intenta detenerlas.");
+        if (roll.Critical > 0)
+        {
+            text = T($"{Count(roll.Critical, "wound")} {(roll.Critical == 1 ? "skips" : "skip")} the save because of Devastating Wounds.", $"{Count(roll.Critical, "herida")} {(roll.Critical == 1 ? "se salta" : "se saltan")} la salvación por Devastating Wounds.")
+                + (attack.SaveNeeded is null
+                    ? T(" The rest have no save either.", " Las demás tampoco tienen salvación.")
+                    : T($" Your opponent rolls one die for {(remaining == 1 ? "the other one" : $"each of the other {remaining}")}.", $" Tu rival tira un dado por {(remaining == 1 ? "la otra" : $"cada una de las otras {remaining}")}."));
+        }
+
+        var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), text, "05.04")
         {
             Look = look,
             Ask = new(T("What does your opponent need?", "¿Qué necesita tu rival?"), Dice.SaveTargets, answer, worn + better)
@@ -251,7 +291,7 @@ public static class AttackSteps
         var damageList = string.Join(", ", roll.Damage);
         var each = rolled ? 0 : (int)Math.Ceiling(wounds / (double)damage);
 
-        return new Step(T("Take off the damage", "Resta el daño"), T("Each wound that got through does its Damage to one model. Finish that model before you start on the next. Damage left over from a hit is lost.", "Cada herida que pasó le hace su Daño a una miniatura. Termina con esa miniatura antes de empezar con la siguiente. El daño que sobra de un golpe se pierde."), "05.04")
+        return new Step(T("Take off the damage", "Resta el daño"), T("Each wound that got through does its Damage to one model. Finish that model before you start on the next. Damage left over from a hit is lost.", "Cada herida que pasó le hace su Daño a una miniatura. Termina con esa miniatura antes de empezar con la siguiente. El daño que sobra de un golpe se pierde.") + (roll.Critical > 0 ? T(" Take normal damage first, then Devastating Wounds.", " Resta primero el daño normal y luego Devastating Wounds.") : ""), "05.04")
         {
             Look =
             [

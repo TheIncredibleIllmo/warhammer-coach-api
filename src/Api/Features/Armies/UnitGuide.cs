@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Api.Common;
-using Api.Features.Training.Decks;
 
 namespace Api.Features.Armies;
 
@@ -85,7 +84,9 @@ public static partial class UnitGuide
             Stats = stats,
             Keywords = [.. weapon.Abilities.Select(KeywordLibrary.Explain)],
             Against = Against(weapon),
-            NotCounted = [.. weapon.Abilities.Where(a => Omitted.Any(o => a.Equals(o, StringComparison.OrdinalIgnoreCase)
+            NotCounted = [.. weapon.Abilities.Where(a => !(a.Equals("LETHAL HITS", StringComparison.OrdinalIgnoreCase) && weapon.Lethal)
+                && !(a.Equals("DEVASTATING WOUNDS", StringComparison.OrdinalIgnoreCase) && weapon.Devastating)
+                && Omitted.Any(o => a.Equals(o, StringComparison.OrdinalIgnoreCase)
                 || a.StartsWith(o + " ", StringComparison.OrdinalIgnoreCase)
                 || a.StartsWith(o + ":", StringComparison.OrdinalIgnoreCase)
                 || (o == "ANTI" && a.Replace('‑', '-').StartsWith("ANTI-", StringComparison.OrdinalIgnoreCase))))],
@@ -114,11 +115,8 @@ public static partial class UnitGuide
         var attacks = weapon.RolledAttacks is { } rolledAttacks ? RolledNumber.Parse(rolledAttacks)!.Average : weapon.Attacks;
         var harm = weapon.RolledDamage is { } rolledDamage ? RolledNumber.Parse(rolledDamage)!.Outcomes : new Dictionary<int, double> { [weapon.Damage] = 1 };
         var dice = (attacks + weapon.Blast * (target.Models / 5)) * Math.Max(1, weapon.Count);
-        var hits = weapon.Torrent ? 1 : Chance(weapon.Skill) + (weapon.SustainedHits + ExtraHits(weapon, target.Stats)) / 6.0;
-        var wound = Chance(WoundDeck.Needed(weapon.Strength, target.Stats.Toughness));
-        if (weapon.TwinLinked) wound += (1 - wound) * wound;
-        var save = SaveDeck.Needed(new(target.Stats.Save, weapon.Ap, target.Stats.Invulnerable));
-        return dice * hits * wound * (save is { } needed ? 1 - Chance(needed) : 1)
+        var effective = weapon with { SustainedHits = weapon.SustainedHits + ExtraHits(weapon, target.Stats) };
+        return dice * Odds.Through(effective, target.Stats)
             * harm.Sum(o => Math.Min(o.Key, target.Stats.Wounds) * o.Value);
     }
 
@@ -136,8 +134,6 @@ public static partial class UnitGuide
         var named = (not ? words[4..] : words).Split('/').Contains(target == Vehicle ? "VEHICLE" : "INFANTRY");
         return named != not;
     }
-
-    private static double Chance(int needed) => (7 - needed) / 6.0;
 
     private static bool Readable(string? rolled) => rolled is null || RolledNumber.Parse(rolled) is not null;
 

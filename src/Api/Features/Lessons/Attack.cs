@@ -11,12 +11,18 @@ public sealed record AttackRoll(IReadOnlyList<int> Hit, IReadOnlyList<int> Wound
 
     public int Hits { get; init; }
 
+    /// <summary>Hits that wounded by themselves (Lethal Hits). They are part of <see cref="Hits"/> and <see cref="Wounds"/>, and have no wound die.</summary>
+    public int Lethal { get; init; }
+
+    /// <summary>Wounds that skipped the save (Devastating Wounds). They are part of <see cref="Wounds"/> and <see cref="Through"/>, and have no save die.</summary>
+    public int Critical { get; init; }
+
     public int Wounds { get; init; }
 
     /// <summary>Wounds the armour did not stop.</summary>
     public int Through { get; init; }
 
-    /// <summary>What each of them takes off, in order. A printed number is repeated, a rolled one is different each time.</summary>
+    /// <summary>What each of them takes off, in order: the normal ones first, then the critical ones. A printed number is repeated, a rolled one is different each time.</summary>
     public IReadOnlyList<int> Damage { get; init; } = [];
 
     /// <summary>The dice behind <see cref="Damage"/>. Empty when the number is printed.</summary>
@@ -72,13 +78,9 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
     /// <summary>The expected number of wounds that get through, before anything is rolled, rounded to 1 decimal.</summary>
     public double Average()
     {
-        var hits = HitNeeded is { } hit ? Chance(hit) + Weapon.SustainedHits / 6.0 : 1;
-        var wound = Chance(WoundNeeded);
-        if (Weapon.TwinLinked) wound += (1 - wound) * wound;
-        var unsaved = SaveNeeded is { } save ? 1 - Chance(save) : 1;
         var attacks = RolledNumber.Parse(Weapon.RolledAttacks)?.Average ?? Weapon.Attacks;
         var dice = Weapon.Count * (attacks + Weapon.Blast * (Target.Models / 5));
-        return Math.Round(dice * hits * wound * unsaved, 1);
+        return Math.Round(dice * Odds.Through(Weapon, Target.Stats), 1);
     }
 
     /// <summary>
@@ -98,13 +100,15 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
         var hit = HitNeeded is null ? [] : Say.Throw(Dice, random);
         var hits = HitNeeded is { } needed ? hit.Count(d => d >= needed) + hit.Count(d => d == 6) * Weapon.SustainedHits : Dice;
 
-        var wound = Say.Throw(hits, random);
+        var lethal = Weapon.Lethal ? hit.Count(d => d == 6) : 0;
+        var wound = Say.Throw(hits - lethal, random);
         var failed = wound.Count(d => d < WoundNeeded);
         var again = Weapon.TwinLinked ? Say.Throw(failed, random) : [];
         var wounds = hits - failed + again.Count(d => d >= WoundNeeded);
+        var critical = Weapon.Devastating ? wound.Count(d => d == 6) + again.Count(d => d == 6) : 0;
 
-        var save = SaveNeeded is null ? [] : Say.Throw(wounds, random);
-        var through = SaveNeeded is { } armour ? save.Count(d => d < armour) : wounds;
+        var save = SaveNeeded is null ? [] : Say.Throw(wounds - critical, random);
+        var through = SaveNeeded is { } armour ? save.Count(d => d < armour) + critical : wounds;
 
         var (damage, damageDice) = Weapon.RolledDamage is { } printed && RolledNumber.Parse(printed) is { } number
             ? RollDamage(through, number, random)
@@ -114,6 +118,8 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
         {
             WoundAgain = again,
             Hits = hits,
+            Lethal = lethal,
+            Critical = critical,
             Wounds = wounds,
             Through = through,
             Damage = damage,
@@ -134,5 +140,4 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
         return (damage, dice);
     }
 
-    private static double Chance(int needed) => (7 - needed) / 6.0;
 }
