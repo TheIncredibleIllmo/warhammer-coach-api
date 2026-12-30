@@ -31,6 +31,7 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false); // 400 in every environment
 
 builder.Services.AddSingleton<ArmyFolder>();
+builder.Services.AddScoped<ArmySource>();
 builder.Services.AddSingleton<RuleBook>();
 builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
 builder.Services.AddScoped<ITrainingRepository, TrainingRepository>();
@@ -67,6 +68,9 @@ SavePlace.Map(api);
 ForgetPlace.Map(api);
 GetArmy.Map(api);
 GetUnit.Map(api);
+GetArmyList.Map(api);
+SaveArmyList.Map(api);
+ForgetArmyList.Map(api);
 GetRule.Map(api);
 ListStratagems.Map(api);
 

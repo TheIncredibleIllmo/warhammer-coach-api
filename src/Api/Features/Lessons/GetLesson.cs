@@ -28,17 +28,17 @@ public static class GetLesson
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/lessons/{id}", Handle).ProducesProblem(404).WithName("getLesson").WithTags("Lessons");
 
-    public sealed record Services(ArmyFolder Folder, ILessonRepository Lessons);
+    public sealed record Services(ArmySource Source, ILessonRepository Lessons);
 
     private static async Task<Results<Ok<Response>, ProblemHttpResult>> Handle(
         [AsParameters] Request request, [AsParameters] Services services, CancellationToken ct) =>
-        (await new Handler(services.Folder, services.Lessons).HandleAsync(request, ct)).ToHttp();
+        (await new Handler(services.Source, services.Lessons).HandleAsync(request, ct)).ToHttp();
 
-    public sealed class Handler(ArmyFolder folder, ILessonRepository lessons)
+    public sealed class Handler(ArmySource source, ILessonRepository lessons)
     {
         public async Task<Result<Response>> HandleAsync(Request request, CancellationToken ct)
         {
-            var army = folder.Load();
+            var army = await source.LoadAsync(ct);
             var saved = (await lessons.ListPlacesAsync(ct)).FirstOrDefault(p => p.LessonId == request.Id);
             if (saved is not null &&
                 ((request.Unit is null && request.Weapon is null && request.Target is null) ||

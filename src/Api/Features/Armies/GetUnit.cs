@@ -56,6 +56,6 @@ public static class GetUnit
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/army/units/{id}", Handle).ProducesProblem(404).WithName("getUnit").WithTags("Army");
 
-    private static Results<Ok<Response>, ProblemHttpResult> Handle(string id, ArmyFolder folder) =>
-        UnitGuide.For(folder.Load(), id).ToHttp();
+    private static async Task<Results<Ok<Response>, ProblemHttpResult>> Handle(string id, ArmySource source, CancellationToken ct) =>
+        UnitGuide.For(await source.LoadWithAsync(id, ct), id).ToHttp();
 }

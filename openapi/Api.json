@@ -519,6 +519,75 @@
         }
       }
     },
+    "/api/army/list": {
+      "get": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "getArmyList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetArmyListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "saveArmyList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveArmyListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetArmyListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "forgetArmyList",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/rules/{section}": {
       "get": {
         "tags": [
@@ -880,6 +949,52 @@
           }
         }
       },
+      "GetArmyListResponse": {
+        "required": [
+          "name",
+          "source",
+          "inUse",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ListSource"
+          },
+          "inUse": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "limit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detachments": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListUnit"
+            }
+          }
+        }
+      },
       "GetArmyResponse": {
         "required": [
           "name",
@@ -1198,6 +1313,39 @@
           }
         }
       },
+      "ListSource": {
+        "enum": [
+          "Practice",
+          "File",
+          "Saved"
+        ]
+      },
+      "ListUnit": {
+        "required": [
+          "name",
+          "points",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "Look": {
         "required": [
           "of",
@@ -1439,6 +1587,17 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SaveArmyListRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
           }
         }
       },

@@ -21,12 +21,12 @@ public static class SavePlace
     private static async Task<Results<NoContent, ProblemHttpResult>> Handle([AsParameters] Request request, Handler handler, CancellationToken ct) =>
         (await handler.HandleAsync(request, ct)).ToHttp();
 
-    public sealed class Handler(ArmyFolder folder, ILessonRepository lessons)
+    public sealed class Handler(ArmySource source, ILessonRepository lessons)
     {
         public async Task<Result<Done>> HandleAsync(Request request, CancellationToken ct)
         {
             var wanted = new GetLesson.Request(request.Id, request.Unit, request.Weapon, request.Target);
-            if (!GetLesson.Build(wanted, new Scene(folder.Load(), new Random(request.Place.Seed))).Get(out var lesson, out var error))
+            if (!GetLesson.Build(wanted, new Scene(await source.LoadAsync(ct), new Random(request.Place.Seed))).Get(out var lesson, out var error))
                 return error;
 
             if (!request.Place.Fits(lesson.Steps))

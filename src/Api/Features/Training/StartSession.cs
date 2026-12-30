@@ -40,7 +40,7 @@ public static class StartSession
         [AsParameters] Request request, Handler handler, CancellationToken ct) =>
         (await handler.HandleAsync(request, ct)).ToHttp();
 
-    public sealed class Handler(ITrainingRepository training, ArmyFolder folder, TimeProvider clock)
+    public sealed class Handler(ITrainingRepository training, ArmySource source, TimeProvider clock)
     {
         private static readonly Dictionary<string, int> LearningOrder = Skill.All.Select((s, i) => (s.Id, i)).ToDictionary();
 
@@ -50,7 +50,7 @@ public static class StartSession
         public async Task<Result<IReadOnlyList<Question>>> HandleAsync(Request request, CancellationToken ct)
         {
             var now = clock.GetUtcNow();
-            var army = folder.Load();
+            var army = await source.LoadAsync(ct);
             var memories = (await training.ListMemoriesAsync(ct)).ToDictionary(m => m.CardKey);
 
             return Result.Ok<IReadOnlyList<Question>>([.. CardLibrary.Cards.Values

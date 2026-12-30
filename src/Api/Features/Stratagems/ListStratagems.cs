@@ -12,9 +12,9 @@ public static class ListStratagems
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/stratagems", Handle).WithName("listStratagems").WithTags("Stratagems");
 
-    private static Results<Ok<IReadOnlyList<StratagemAdvice>>, ProblemHttpResult> Handle(ArmyFolder folder)
+    private static async Task<Results<Ok<IReadOnlyList<StratagemAdvice>>, ProblemHttpResult>> Handle(ArmySource source, CancellationToken ct)
     {
-        var army = folder.Load();
+        var army = await source.LoadAsync(ct);
         return Result.Ok<IReadOnlyList<StratagemAdvice>>([.. Stratagem.All.Concat(army.Notes.Stratagems).Select(s => Advise(s, army))]).ToHttp();
     }
 
