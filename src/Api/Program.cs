@@ -5,6 +5,7 @@ using Api.Features.Armies;
 using Api.Features.Formats;
 using Api.Features.Lessons;
 using Api.Features.Players;
+using Api.Features.Rules;
 using Api.Features.Stratagems;
 using Api.Features.Training;
 using FluentValidation;
@@ -25,12 +26,15 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 
 builder.Services.AddSingleton<ArmyFolder>();
+builder.Services.AddSingleton<RuleBook>();
 builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
 builder.Services.AddScoped<ITrainingRepository, TrainingRepository>();
 builder.Services.AddScoped<StartSession.Handler>();
 builder.Services.AddScoped<AnswerCard.Handler>();
 builder.Services.AddScoped<GetProgress.Handler>();
 builder.Services.AddScoped<FinishLesson.Handler>();
+builder.Services.AddScoped<SavePlace.Handler>();
+builder.Services.AddScoped<ILessonRepository, LessonRepository>();
 
 var app = builder.Build();
 
@@ -54,7 +58,11 @@ GetProgress.Map(api);
 ListLessons.Map(api);
 GetLesson.Map(api);
 FinishLesson.Map(api);
+SavePlace.Map(api);
+ForgetPlace.Map(api);
 GetArmy.Map(api);
+GetUnit.Map(api);
+GetRule.Map(api);
 ListStratagems.Map(api);
 
 app.Run();

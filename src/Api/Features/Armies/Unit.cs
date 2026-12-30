@@ -24,6 +24,15 @@ public sealed record Weapon(string Name, int Range, int Attacks, int Skill, int 
     /// <summary>Extra dice within half range.</summary>
     public int RapidFire { get; init; }
 
+    /// <summary>As printed, when it is rolled: "D6+2". Otherwise null, and <see cref="Attacks"/> counts.</summary>
+    public string? RolledAttacks { get; init; }
+
+    /// <summary>As printed, when it is rolled. Otherwise null, and <see cref="Damage"/> counts.</summary>
+    public string? RolledDamage { get; init; }
+
+    /// <summary>As printed: "RAPID FIRE 2", "ANTI-FLY 2+", "DEVASTATING WOUNDS: INFANTRY".</summary>
+    public IReadOnlyList<string> Abilities { get; init; } = [];
+
     /// <summary>Why the lessons cannot use this weapon yet. Better no lesson than a wrong one.</summary>
     public string? Later { get; init; }
 
@@ -34,7 +43,10 @@ public sealed record Unit(string Name, int Models, Stats Stats)
 {
     public string Id => Name.ToLowerInvariant().Replace(' ', '-');
 
+    /// <summary>What it carries in this list.</summary>
     public IReadOnlyList<Weapon> Weapons { get; init; } = [];
+
+    public Sheet Sheet { get; init; } = Sheet.Empty;
 
     /// <summary>Upper case, with core abilities such as DEEP STRIKE among them.</summary>
     public IReadOnlyList<string> Keywords { get; init; } = [];

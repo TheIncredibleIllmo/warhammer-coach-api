@@ -54,7 +54,8 @@ public static class AttackSteps
         {
             Look = look,
             Ask = new(T("How many dice do you roll?", "¿Cuántos dados tiras?"),
-                Near(attack.Dice, weapon.Count, weapon.Count + weapon.Attacks, attack.Dice + weapon.Count), $"{attack.Dice}", T($"{sum} = {attack.Dice} dice.", $"{sum} = {attack.Dice} dados.")),
+                Near(attack.Dice, weapon.Count, weapon.Count + weapon.Attacks, attack.Dice + weapon.Count), $"{attack.Dice}", T($"{sum} = {attack.Dice} dice.", $"{sum} = {attack.Dice} dados."))
+            { Help = T($"One {weapon.Name} rolls as many dice as its Attacks (A). Multiply Weapons by A.{(weapon.Blast > 0 ? " Add the extra dice from Blast to A first." : "")}", $"Cada {weapon.Name} tira tantos dados como sus Ataques (A). Multiplica Armas por A.{(weapon.Blast > 0 ? " Suma primero los dados extra de Blast a A." : "")}") },
             Tip = weapon.RapidFire > 0 ? T($"Rapid Fire gives {weapon.RapidFire} more per weapon within half range. This target is farther away than that.", $"Rapid Fire da {weapon.RapidFire} más por arma a la mitad del alcance o menos. Este blanco está más lejos que eso.") : null,
         };
     }
@@ -78,7 +79,8 @@ public static class AttackSteps
         {
             Look = [new(weapon.Name, skill, $"{needed}+", T("the lowest die that hits", "el dado más bajo que impacta"))],
             Ask = new(T("Which dice hit?", "¿Qué dados impactan?"), Dice.Targets, $"{needed}+",
-                T($"The {skill} is {needed}+, so {needed} or more hits. A 1 always misses and a 6 always hits.", $"La {skill} es {needed}+, así que {needed} o más impacta. Un 1 siempre falla y un 6 siempre impacta.")),
+                T($"The {skill} is {needed}+, so {needed} or more hits. A 1 always misses and a 6 always hits.", $"La {skill} es {needed}+, así que {needed} o más impacta. Un 1 siempre falla y un 6 siempre impacta."))
+            { Help = T($"Read the {skill} line above for {weapon.Name}. The plus sign means that number or higher on the die counts as a hit.", $"Lee la línea de {skill} arriba para {weapon.Name}. El signo más significa que ese número o uno mayor en el dado cuenta como impacto.") },
             Roll = new(true, roll.Hit, needed, T($"{Count(roll.Hits, "hit")}.{extra} The dice that missed are out.", $"{Count(roll.Hits, "impacto")}.{extra} Los dados que fallaron quedan fuera.")),
         };
     }
@@ -102,7 +104,8 @@ public static class AttackSteps
                 new(T("S is lower than T", "S es menor que T"), "5+", needed == 5),
                 new(T("S is half of T, or less", "S es la mitad de T, o menos"), "6+", needed == 6),
             ],
-            Ask = new(T($"S {strength} against T {toughness}. What do you need?", $"S {strength} contra T {toughness}. ¿Qué necesitas?"), Dice.Targets, $"{needed}+", Compare(strength, toughness)),
+            Ask = new(T($"S {strength} against T {toughness}. What do you need?", $"S {strength} contra T {toughness}. ¿Qué necesitas?"), Dice.Targets, $"{needed}+", Compare(strength, toughness))
+            { Help = T($"Compare {strength} (S) with {toughness} (T) from top to bottom in the table above. Stop at the first line that fits.", $"Compara {strength} (S) con {toughness} (T) de arriba abajo en la tabla de arriba. Detente en la primera línea que aplique.") },
             Roll = new(true, roll.Wound, needed, T($"{Count(roll.Wounds, "wound")}. {(attack.Weapon.TwinLinked ? "Twin-linked let you roll the failed dice again. " : "")}Now your opponent gets a chance to stop them.", $"{Count(roll.Wounds, "herida")}. {(attack.Weapon.TwinLinked ? "Twin-linked te dejó repetir los dados fallados. " : "")}Ahora tu rival puede intentar detenerlas."))
             {
                 Again = roll.WoundAgain,
@@ -142,7 +145,8 @@ public static class AttackSteps
         var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), T($"The dice change hands. Your opponent rolls one die for each of your {Count(roll.Wounds, "wound")} and tries to stop it.", $"Los dados cambian de manos. Tu rival tira un dado por cada una de tus heridas ({roll.Wounds}) e intenta detenerlas."), "05.04")
         {
             Look = look,
-            Ask = new(T("What does your opponent need?", "¿Qué necesita tu rival?"), Dice.SaveTargets, answer, worn + better),
+            Ask = new(T("What does your opponent need?", "¿Qué necesita tu rival?"), Dice.SaveTargets, answer, worn + better)
+            { Help = T($"Make their Save (SV) of {stats.Save}+ worse by the number in AP ({Ap(ap)}), so the target goes up. Over 6+ means no normal save.{(stats.Invulnerable is not null ? " Compare with Invulnerable, which ignores AP, and keep the lower number." : "")}", $"Empeora su Salvación (SV) de {stats.Save}+ según el número de AP ({Ap(ap)}), subiendo el número que necesitan. Más de 6+ es sin salvación normal.{(stats.Invulnerable is not null ? " Compárala con Invulnerable, que ignora el AP, y elige la menor." : "")}") },
         };
 
         return attack.SaveNeeded is { } target
@@ -167,7 +171,8 @@ public static class AttackSteps
                 new(target.Name, T("Wounds (W)", "Heridas (W)"), $"{wounds}", T("what one model can take", "lo que aguanta una miniatura")) { Enemy = true },
             ],
             Ask = new(T($"How many of the {Count(target.Models, "model")} fall?", $"¿Cuántas caen, de {Count(target.Models, "miniatura")}?"), Near(fallen, fallen - 1, Math.Min(fallen + 1, target.Models), Math.Min(roll.Through, target.Models)), $"{fallen}",
-                T($"One model has {wounds} W, so it takes {Count(each, "wound")} of {damage} damage to remove it. {Count(fallen, "model")} fall{(fallen == 1 ? "s" : "")}.{hurt}", $"Una miniatura tiene {wounds} W, así que hace falta {Count(each, "herida")} de {damage} de daño para retirarla. Miniaturas que caen: {fallen}.{hurt}")),
+                T($"One model has {wounds} W, so it takes {Count(each, "wound")} of {damage} damage to remove it. {Count(fallen, "model")} fall{(fallen == 1 ? "s" : "")}.{hurt}", $"Una miniatura tiene {wounds} W, así que hace falta {Count(each, "herida")} de {damage} de daño para retirarla. Miniaturas que caen: {fallen}.{hurt}"))
+            { Help = T($"Work out how many wounds of {damage} D it takes to reach {wounds} W and remove one model. Then see how many full models {roll.Through} wounds can finish.", $"Calcula cuántas heridas de {damage} D hacen falta para llegar a {wounds} W y retirar una miniatura. Luego mira cuántas miniaturas completas alcanzan a caer con {roll.Through}.") },
             Fallen = fallen,
         };
     }

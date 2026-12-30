@@ -28,3 +28,16 @@ public sealed class CardRecordConfiguration : IEntityTypeConfiguration<CardRecor
         builder.HasOne<Player>().WithMany().HasForeignKey(r => r.PlayerId);
     }
 }
+
+public sealed class LessonPlaceConfiguration : IEntityTypeConfiguration<LessonPlace>
+{
+    public void Configure(EntityTypeBuilder<LessonPlace> builder)
+    {
+        builder.HasKey(p => new { p.PlayerId, p.LessonId });
+        builder.Property(p => p.LessonId).HasMaxLength(40);
+        builder.Property(p => p.Unit).HasMaxLength(100);
+        builder.Property(p => p.Weapon).HasMaxLength(100);
+        builder.Property(p => p.Target).HasMaxLength(100);
+        builder.HasOne<Player>().WithMany().HasForeignKey(p => p.PlayerId);
+    }
+}

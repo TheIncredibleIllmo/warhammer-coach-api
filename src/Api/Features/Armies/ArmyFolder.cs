@@ -11,6 +11,8 @@ public sealed partial class ArmyFolder(IConfiguration configuration, ILogger<Arm
     private static readonly string Default =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "40k-core-rules-text");
 
+    internal static string Folder(IConfiguration configuration) => configuration["Army:Folder"] ?? Default;
+
     /// <summary>Always an army: without files, or when they cannot be read, it is the practice army.</summary>
     public Army Load()
     {
@@ -34,7 +36,7 @@ public sealed partial class ArmyFolder(IConfiguration configuration, ILogger<Arm
 
     private Army Find()
     {
-        var folder = configuration["Army:Folder"] ?? Default;
+        var folder = Folder(configuration);
         if (!Directory.Exists(folder)) return PracticeArmy.Army;
 
         var list = Directory.EnumerateDirectories(folder)

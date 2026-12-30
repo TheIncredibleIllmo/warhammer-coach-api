@@ -49,6 +49,49 @@ namespace Api.Data.Migrations
                     b.ToTable("CardRecords");
                 });
 
+            modelBuilder.Entity("Api.Data.LessonPlace", b =>
+                {
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LessonId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.PrimitiveCollection<List<int>>("Picks")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.PrimitiveCollection<List<int>>("Rolled")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<int>("Seed")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Step")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Steps")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Target")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Weapon")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("PlayerId", "LessonId");
+
+                    b.ToTable("LessonPlaces");
+                });
+
             modelBuilder.Entity("Api.Data.Player", b =>
                 {
                     b.Property<int>("Id")
@@ -102,6 +145,15 @@ namespace Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Api.Data.CardRecord", b =>
+                {
+                    b.HasOne("Api.Data.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Data.LessonPlace", b =>
                 {
                     b.HasOne("Api.Data.Player", null)
                         .WithMany()

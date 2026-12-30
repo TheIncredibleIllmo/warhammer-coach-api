@@ -1,4 +1,29 @@
+using System.Text.Json.Serialization;
+
 namespace Api.Features.Lessons;
+
+/// <summary>The table seen from above, or from the side for height. The app draws them, and none of them is official art.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<Picture>))]
+public enum Picture
+{
+    /// <summary>Both deployment zones and the objectives between them.</summary>
+    Deployment,
+
+    /// <summary>Models of one unit close together, and one too far away.</summary>
+    Coherency,
+
+    /// <summary>The ring around a model in which it fights.</summary>
+    Engagement,
+
+    /// <summary>What counts as holding an objective.</summary>
+    Objective,
+
+    /// <summary>One target in the open, one behind a ruin.</summary>
+    Cover,
+
+    /// <summary>The distance of a charge and the two dice that must reach it.</summary>
+    Charge,
+}
 
 /// <summary>One number to look at: whose it is, what it is called and what it means in plain words.</summary>
 public sealed record Look(string Of, string Label, string Value, string Means)
@@ -11,7 +36,11 @@ public sealed record Look(string Of, string Label, string Value, string Means)
 public sealed record Row(string When, string Result, bool Applies = false);
 
 /// <summary>A decision for the player. The answer is computed in code.</summary>
-public sealed record Ask(string Text, IReadOnlyList<string> Options, string Answer, string Why);
+public sealed record Ask(string Text, IReadOnlyList<string> Options, string Answer, string Why)
+{
+    /// <summary>How to work it out, on request. It never gives the answer away.</summary>
+    public string? Help { get; init; }
+}
 
 /// <summary>Dice already rolled by the API. Shown when the player rolls.</summary>
 /// <param name="Yours">False when your opponent rolls.</param>
@@ -40,6 +69,9 @@ public sealed record Step(string Title, string Text, string Rule)
 
     /// <summary>How many models of the target are gone after this step.</summary>
     public int? Fallen { get; init; }
+
+    /// <summary>One of our own drawings of the table, by name. The app knows how to draw it.</summary>
+    public Picture? Picture { get; init; }
 
     /// <summary>The coach talking: advice, or a detail worth knowing.</summary>
     public string? Tip { get; init; }

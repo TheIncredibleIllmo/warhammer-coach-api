@@ -20,13 +20,41 @@ public static class GetLesson
     public sealed record Response(string Id, string Title, string? Drill, IReadOnlyList<Actor> Cast, IReadOnlyList<Step> Steps)
     {
         public Choice? Choice { get; init; }
+
+        /// <summary>Where the player stopped, or the start of the lesson.</summary>
+        public required Place Place { get; init; }
     }
 
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/lessons/{id}", Handle).ProducesProblem(404).WithName("getLesson").WithTags("Lessons");
 
-    private static Results<Ok<Response>, ProblemHttpResult> Handle([AsParameters] Request request, ArmyFolder folder) =>
-        Build(request, new Scene(folder.Load(), Random.Shared)).ToHttp();
+    public sealed record Services(ArmyFolder Folder, ILessonRepository Lessons);
+
+    private static async Task<Results<Ok<Response>, ProblemHttpResult>> Handle(
+        [AsParameters] Request request, [AsParameters] Services services, CancellationToken ct) =>
+        (await new Handler(services.Folder, services.Lessons).HandleAsync(request, ct)).ToHttp();
+
+    public sealed class Handler(ArmyFolder folder, ILessonRepository lessons)
+    {
+        public async Task<Result<Response>> HandleAsync(Request request, CancellationToken ct)
+        {
+            var army = folder.Load();
+            var saved = (await lessons.ListPlacesAsync(ct)).FirstOrDefault(p => p.LessonId == request.Id);
+            if (saved is not null &&
+                ((request.Unit is null && request.Weapon is null && request.Target is null) ||
+                 (request.Unit == saved.Unit && request.Weapon == saved.Weapon && request.Target == saved.Target)))
+            {
+                var place = new Place(saved.Seed, saved.Step, saved.Picks) { Rolled = saved.Rolled };
+                var wanted = new Request(request.Id, saved.Unit, saved.Weapon, saved.Target);
+                if (Build(wanted, new Scene(army, new Random(place.Seed))).Get(out var lesson, out _) && place.Fits(lesson.Steps))
+                    return lesson with { Place = place };
+            }
+
+            var seed = Random.Shared.Next();
+            if (!Build(request, new Scene(army, new Random(seed))).Get(out var fresh, out var error)) return error;
+            return fresh with { Place = Place.Start(seed) };
+        }
+    }
 
     /// <summary>An error when the lesson, a unit or a usable weapon does not exist.</summary>
     public static Result<Response> Build(Request request, Scene scene)
@@ -40,6 +68,7 @@ public static class GetLesson
 
         return new Response(lesson.Id, lesson.Title, lesson.Drill, [.. lesson.Cast(scene).Select(Describe)], [.. lesson.Steps(scene)])
         {
+            Place = Place.Start(0),
             Choice = scene.Attack is { } chosen ? new(chosen.Weapon.Melee, chosen.Attacker.Id, chosen.Weapon.Name, chosen.Target.Id) : null,
         };
     }

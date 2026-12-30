@@ -23,12 +23,19 @@ public static partial class DatasheetReader
             ? Number(found.Value)
             : (int?)null;
 
+        var weapons = WeaponLine().Matches(text).Select(ReadWeapon).ToArray();
         return new Unit(
             CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.Groups[1].Value.Trim().ToLowerInvariant()).Replace(" In ", " in "),
             Models: 1,
             new Stats(Stat("m"), Stat("t"), Stat("sv"), Stat("w"), Stat("ld"), Stat("oc"), invulnerable))
         {
-            Weapons = [.. WeaponLine().Matches(text).Select(ReadWeapon)],
+            Weapons = weapons,
+            Sheet = new Sheet(weapons)
+            {
+                Core = [.. Section("CORE ABILITIES").Split([',', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)],
+                Abilities = [.. ReadAbilities(Section("ABILITIES")).Concat(ReadAbilities(Section("PSYCHIC ABILITIES")))],
+                Swaps = ReadSwaps(Section("WARGEAR OPTIONS")),
+            },
             Keywords = [.. $"{Section("KEYWORDS")};{Section("CORE ABILITIES")}".Split([';', ',', '\n']).Select(k => k.Trim().ToUpperInvariant()).Where(k => k.Length > 0)],
         };
 
@@ -58,6 +65,9 @@ public static partial class DatasheetReader
             Blast = Level("BLAST"),
             SustainedHits = Level("SUSTAINED HITS"),
             RapidFire = Level("RAPID FIRE"),
+            RolledAttacks = int.TryParse(Text("a"), out _) ? null : Text("a"),
+            RolledDamage = int.TryParse(Text("d"), out _) ? null : Text("d"),
+            Abilities = abilities,
             Later = later,
         };
 
@@ -66,6 +76,42 @@ public static partial class DatasheetReader
             abilities.FirstOrDefault(a => Base(a) == ability) is not { } found ? 0
             : Digits().Match(found) is { Success: true } level ? Number(level.Value)
             : 1;
+    }
+
+    private static IReadOnlyList<SheetAbility> ReadAbilities(string text)
+    {
+        List<SheetAbility> abilities = [];
+        string? name = null;
+        var body = "";
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0) continue;
+            var start = AbilityLine().Match(line);
+            if (start.Success && start.Groups["name"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 8)
+            {
+                if (name is not null) abilities.Add(new(name, body));
+                name = start.Groups["name"].Value;
+                body = start.Groups["text"].Value;
+            }
+            else if (name is not null)
+                body += (line.StartsWith('•') ? "\n" : " ") + line;
+        }
+        if (name is not null) abilities.Add(new(name, body));
+        return abilities;
+    }
+
+    private static IReadOnlyList<string> ReadSwaps(string text)
+    {
+        List<string> swaps = [];
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.StartsWith('•')) swaps.Add(line[1..].Trim());
+            else if (swaps.Count > 0 && line.StartsWith('-')) swaps[^1] += "\n" + line;
+            else if (swaps.Count > 0 && line.Length > 0) swaps[^1] += " " + line;
+        }
+        return swaps;
     }
 
     private static bool IsKnown(string ability) =>
@@ -87,4 +133,7 @@ public static partial class DatasheetReader
 
     [GeneratedRegex(@"\d+")]
     private static partial Regex Digits();
+
+    [GeneratedRegex(@"^(?<name>[A-Z][^:]*):\s*(?<text>.*)$")]
+    private static partial Regex AbilityLine();
 }
