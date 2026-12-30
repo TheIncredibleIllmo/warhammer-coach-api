@@ -88,7 +88,7 @@ public sealed class LessonTests
     [Theory]
     [InlineData("shoot", "line-squad", "Long Rifle", "iron-walker", true)]
     [InlineData("shoot", "iron-walker", "Twin Cannon", "iron-walker", true)] // both armies may have one
-    [InlineData("shoot", "iron-walker", "Fire Spout", "line-squad", false)] // no lesson for this weapon yet
+    [InlineData("shoot", "iron-walker", "Fire Spout", "line-squad", true)] // rolls for its number of attacks
     [InlineData("shoot", "line-squad", "Boots and Blades", "iron-walker", false)] // melee weapons do not shoot
     [InlineData("shoot", "nobody", null, null, false)]
     [InlineData("shoot", null, null, "nobody", false)]
@@ -163,7 +163,7 @@ public sealed class LessonTests
         foreach (var attack in Army.Units.SelectMany(u => u.Weapons.Where(w => w.Later is null).Select(w => new Attack(u, w, Shield))))
         {
             var random = new Random(7);
-            var measured = Enumerable.Range(0, 20_000).Average(_ => attack.Roll(random).Through);
+            var measured = Enumerable.Range(0, 20_000).Average(_ => attack.RollAttacks(random).Roll(random).Through);
 
             Assert.InRange(measured, attack.Average() - 0.15, attack.Average() + 0.15);
         }

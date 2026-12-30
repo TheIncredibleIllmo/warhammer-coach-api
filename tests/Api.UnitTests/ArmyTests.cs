@@ -71,7 +71,7 @@ public sealed class ArmyTests
         Assert.Equal(new Weapon("Test Flamer", 12, 3, 0, 5, 0, 1) { Torrent = true, Blast = 2 }, weapons["Test Flamer"] with { Abilities = [] });
         Assert.Equal((1, 1, true), (weapons["Test Cannon"].Blast, weapons["Test Cannon"].SustainedHits, weapons["Test Cannon"].TwinLinked));
         Assert.Contains("DEVASTATING WOUNDS", weapons["Test Beam"].Later);
-        Assert.Contains("attacks is rolled", weapons["Test Mortar"].Later);
+        Assert.Equal(("D6", null), (weapons["Test Mortar"].RolledAttacks, weapons["Test Mortar"].Later));
         Assert.Contains("damage is rolled", weapons["Test Fist"].Later);
     }
 

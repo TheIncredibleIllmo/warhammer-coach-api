@@ -9,8 +9,10 @@ public static class AttackSteps
 {
     public static IEnumerable<Step> For(Attack attack, Random random)
     {
+        attack = attack.RollAttacks(random);
         var roll = attack.Example(random);
 
+        if (attack.Rolled is not null) yield return RollAttacks(attack);
         yield return CountDice(attack);
         yield return Hit(attack, roll);
         if (roll.Hits == 0)
@@ -37,25 +39,83 @@ public static class AttackSteps
         yield return Recap(attack, roll);
     }
 
+    private static Step RollAttacks(Attack attack)
+    {
+        var weapon = attack.Weapon;
+        var number = RolledNumber.Parse(weapon.RolledAttacks)!;
+        var dice = attack.Rolled!;
+        var hasPlus = weapon.RolledAttacks!.Contains('+');
+        var total = dice.Sum() + number.Plus * weapon.Count;
+        var die = number.Sides == 3
+            ? T("A D3 is a six-sided die halved, rounded up. The dice shown are the D3 results.", "Un D3 es un dado de seis caras dividido entre dos y redondeado hacia arriba. Los dados muestran los resultados de D3.")
+            : T("A D6 is a six-sided die.", "Un D6 es un dado de seis caras.");
+        var plus = hasPlus
+            ? T($" Add {number.Plus} for each weapon after rolling.", $" Suma {number.Plus} por cada arma después de tirar.")
+            : "";
+        var groups = Enumerable.Range(0, weapon.Count).Select(i =>
+        {
+            var faces = dice.Skip(i * number.Dice).Take(number.Dice).ToArray();
+            return $"{string.Join(" + ", faces)}{(hasPlus ? $" + {number.Plus}" : "")} = {faces.Sum() + number.Plus}";
+        });
+        var result = string.Join("; ", groups);
+        return new Step(T("How many attacks?", "¿Cuántos ataques?"),
+            T($"{die} Roll for each weapon and add its dice.{plus}", $"{die} Tira por cada arma y suma sus dados.{plus}"), "01.05")
+        {
+            Look =
+            [
+                new(attack.Attacker.Name, T("Weapons", "Armas"), $"{weapon.Count}", weapon.Name),
+                new(weapon.Name, T("Attacks (A)", "Ataques (A)"), weapon.RolledAttacks!, T("roll for each weapon", "tira por cada arma")),
+            ],
+            Roll = new(true, dice, total,
+                T($"{result}: {Count(total, "attack")} in all{(weapon.Blast > 0 ? ", before Blast" : "")}.", $"{result}: {Count(total, "ataque")} en total{(weapon.Blast > 0 ? ", antes de Blast" : "")}."))
+            { Together = true },
+        };
+    }
+
     private static Step CountDice(Attack attack)
     {
         var (attacker, weapon, target) = attack;
         var blast = weapon.Blast * (target.Models / 5);
+        var number = RolledNumber.Parse(weapon.RolledAttacks);
+        var rolled = attack.Rolled;
         List<Look> look =
         [
             new(attacker.Name, T("Weapons", "Armas"), $"{weapon.Count}", T($"{weapon.Name}, in the whole unit", $"{weapon.Name}, en toda la unidad")),
-            new(weapon.Name, T("Attacks (A)", "Ataques (A)"), $"{weapon.Attacks}", T("dice for each weapon", "dados por cada arma")),
+            new(weapon.Name, T("Attacks (A)", "Ataques (A)"), weapon.RolledAttacks ?? $"{weapon.Attacks}", rolled is not null ? T("roll for each weapon", "tira por cada arma") : T("dice for each weapon", "dados por cada arma")),
         ];
-        if (weapon.Blast > 0) look.Add(new(weapon.Name, "Blast", $"{weapon.Blast}", T("more dice per weapon for every 5 models in the target", "dados más por arma por cada 5 miniaturas del blanco")));
+        if (rolled is not null && number is not null)
+        {
+            var results = Enumerable.Range(0, weapon.Count).Select(i => rolled.Skip(i * number.Dice).Take(number.Dice).Sum() + number.Plus);
+            look.Add(new(weapon.Name, T("Attacks rolled", "Ataques obtenidos"), string.Join(", ", results), T("attacks for each weapon, before Blast", "ataques por cada arma, antes de Blast")));
+        }
+        if (weapon.Blast > 0)
+        {
+            look.Add(new(weapon.Name, "Blast", $"{weapon.Blast}", T("more dice per weapon for every 5 models in the target", "dados más por arma por cada 5 miniaturas del blanco")));
+            look.Add(new(target.Name, T("Models", "Miniaturas"), $"{target.Models}", T("models in the target", "miniaturas del blanco")) { Enemy = true });
+        }
 
-        var sum = blast > 0 ? T($"{weapon.Count} × ({weapon.Attacks} + {blast} for Blast)", $"{weapon.Count} × ({weapon.Attacks} + {blast} por Blast)") : $"{weapon.Count} × {weapon.Attacks}";
+        var rolledSum = rolled is not null && number is not null
+            ? $"{rolled.Sum()}" + (number.Plus > 0 ? $" + {weapon.Count} × {number.Plus}" : "")
+            : "";
+        var sum = rolled is not null
+            ? rolledSum + (blast > 0 ? T($" + {weapon.Count} × {blast} for Blast", $" + {weapon.Count} × {blast} por Blast") : "")
+            : blast > 0 ? T($"{weapon.Count} × ({weapon.Attacks} + {blast} for Blast)", $"{weapon.Count} × ({weapon.Attacks} + {blast} por Blast)") : $"{weapon.Count} × {weapon.Attacks}";
+        var text = rolled is not null
+            ? T($"One die is one attack. Add the attacks rolled for each weapon.{(weapon.Blast > 0 ? " Add extra dice from Blast." : "")}", $"Un dado es un ataque. Suma los ataques obtenidos por cada arma.{(weapon.Blast > 0 ? " Suma los dados extra de Blast." : "")}")
+            : T("One die is one attack. Multiply the number of weapons by their Attacks.", "Un dado es un ataque. Multiplica el número de armas por sus Ataques.");
+        var help = rolled is not null
+            ? T($"Add the attacks obtained for each weapon above.{(weapon.Blast > 0 ? " Add the extra dice from Blast for each weapon." : "")}", $"Suma los ataques obtenidos por cada arma arriba.{(weapon.Blast > 0 ? " Suma los dados extra de Blast por cada arma." : "")}")
+            : T($"One {weapon.Name} rolls as many dice as its Attacks (A). Multiply Weapons by A.{(weapon.Blast > 0 ? " Add the extra dice from Blast to A first." : "")}", $"Cada {weapon.Name} tira tantos dados como sus Ataques (A). Multiplica Armas por A.{(weapon.Blast > 0 ? " Suma primero los dados extra de Blast a A." : "")}");
+        var options = rolled is not null && number is not null
+            ? Near(attack.Dice, weapon.Count * (number.Dice + number.Plus + blast), weapon.Count * (number.Dice * number.Sides + number.Plus + blast))
+            : Near(attack.Dice, weapon.Count, weapon.Count + weapon.Attacks, attack.Dice + weapon.Count);
 
-        return new Step(T("Count your dice", "Cuenta tus dados"), T($"One die is one attack. Multiply the number of weapons by their Attacks.{(weapon.Melee ? " Here every model is close enough to fight." : "")}", $"Un dado es un ataque. Multiplica el número de armas por sus Ataques.{(weapon.Melee ? " Aquí todas las miniaturas están lo bastante cerca para combatir." : "")}"), "04.03")
+        return new Step(T("Count your dice", "Cuenta tus dados"), text + (weapon.Melee ? T(" Here every model is close enough to fight.", " Aquí todas las miniaturas están lo bastante cerca para combatir.") : ""), "04.03")
         {
             Look = look,
             Ask = new(T("How many dice do you roll?", "¿Cuántos dados tiras?"),
-                Near(attack.Dice, weapon.Count, weapon.Count + weapon.Attacks, attack.Dice + weapon.Count), $"{attack.Dice}", T($"{sum} = {attack.Dice} dice.", $"{sum} = {attack.Dice} dados."))
-            { Help = T($"One {weapon.Name} rolls as many dice as its Attacks (A). Multiply Weapons by A.{(weapon.Blast > 0 ? " Add the extra dice from Blast to A first." : "")}", $"Cada {weapon.Name} tira tantos dados como sus Ataques (A). Multiplica Armas por A.{(weapon.Blast > 0 ? " Suma primero los dados extra de Blast a A." : "")}") },
+                options, $"{attack.Dice}", T($"{sum} = {attack.Dice} dice.", $"{sum} = {attack.Dice} dados."))
+            { Help = help },
             Tip = weapon.RapidFire > 0 ? T($"Rapid Fire gives {weapon.RapidFire} more per weapon within half range. This target is farther away than that.", $"Rapid Fire da {weapon.RapidFire} más por arma a la mitad del alcance o menos. Este blanco está más lejos que eso.") : null,
         };
     }

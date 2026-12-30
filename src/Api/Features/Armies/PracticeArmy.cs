@@ -29,7 +29,7 @@ public static class PracticeArmy
             [
                 new("Twin Cannon", 24, 8, 3, 6, 1, 1) { TwinLinked = true, SustainedHits = 1, Abilities = ["TWIN-LINKED", "SUSTAINED HITS 1"] },
                 new("Crushing Claw", 0, 5, 3, 12, 2, 3),
-                new("Fire Spout", 12, 0, 0, 5, 1, 1) { Torrent = true, RolledAttacks = "D6", Abilities = ["TORRENT"], Later = T("Its number of attacks is rolled, which has no lesson yet.", "Su número de ataques se tira con dados, y eso todavía no tiene lección.") },
+                new("Fire Spout", 12, 0, 0, 5, 1, 1) { Torrent = true, RolledAttacks = "D6", Abilities = ["TORRENT"] },
             ],
             Keywords = ["VEHICLE", "WALKER", "SMOKE"],
         },

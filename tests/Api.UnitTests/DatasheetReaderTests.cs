@@ -113,7 +113,20 @@ public sealed class DatasheetReaderTests
 
         Assert.Equal(("D6+2", "D3+1"), (weapon.RolledAttacks, weapon.RolledDamage));
         Assert.Equal((0, 0), (weapon.Attacks, weapon.Damage));
-        Assert.Contains("attacks is rolled", weapon.Later);
+        Assert.Contains("damage is rolled", weapon.Later);
+    }
+
+    [Theory]
+    [InlineData("D")]
+    [InlineData("D8")]
+    [InlineData("6D")]
+    [InlineData("-")]
+    [InlineData("?")]
+    public void A_number_of_attacks_nobody_can_read_has_no_lesson(string attacks)
+    {
+        var sheet = BasicSheet.Replace("| A 2 |", $"| A {attacks} |");
+
+        Assert.Contains("attacks could not be read", Assert.Single(DatasheetReader.Read(sheet)!.Weapons).Later);
     }
 
     [Fact]

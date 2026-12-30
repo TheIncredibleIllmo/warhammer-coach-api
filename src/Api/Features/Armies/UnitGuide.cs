@@ -111,8 +111,8 @@ public static partial class UnitGuide
     {
         if (!Readable(weapon)) return 0;
         if (weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, target.Stats)) return 0;
-        var attacks = Outcomes(weapon.RolledAttacks, weapon.Attacks).Sum(o => o.Key * o.Value);
-        var harm = Outcomes(weapon.RolledDamage, weapon.Damage);
+        var attacks = weapon.RolledAttacks is { } rolledAttacks ? RolledNumber.Parse(rolledAttacks)!.Average : weapon.Attacks;
+        var harm = weapon.RolledDamage is { } rolledDamage ? RolledNumber.Parse(rolledDamage)!.Outcomes : new Dictionary<int, double> { [weapon.Damage] = 1 };
         var dice = (attacks + weapon.Blast * (target.Models / 5)) * Math.Max(1, weapon.Count);
         var hits = weapon.Torrent ? 1 : Chance(weapon.Skill) + (weapon.SustainedHits + ExtraHits(weapon, target.Stats)) / 6.0;
         var wound = Chance(WoundDeck.Needed(weapon.Strength, target.Stats.Toughness));
@@ -139,33 +139,11 @@ public static partial class UnitGuide
 
     private static double Chance(int needed) => (7 - needed) / 6.0;
 
-    private static bool Readable(string? rolled) => rolled is null || Roll().IsMatch(rolled);
+    private static bool Readable(string? rolled) => rolled is null || RolledNumber.Parse(rolled) is not null;
 
     private static bool Readable(Weapon weapon) =>
         Readable(weapon.RolledAttacks) && Readable(weapon.RolledDamage) && (weapon.Torrent || weapon.Skill is >= 2 and <= 6);
 
-    /// <summary>Every number a printed value can give, with its chance: "D3+3" is 4, 5 or 6. A plain number is only itself.</summary>
-    private static Dictionary<int, double> Outcomes(string? rolled, int plain)
-    {
-        if (rolled is null) return new() { [plain] = 1 };
-
-        var roll = Roll().Match(rolled);
-        int Part(string name, int missing) => int.TryParse(roll.Groups[name].Value, CultureInfo.InvariantCulture, out var number) ? number : missing;
-        var (dice, sides) = (Part("count", 1), Part("sides", 6));
-
-        Dictionary<int, double> sums = new() { [Part("offset", 0)] = 1 };
-        for (var die = 0; die < dice; die++)
-        {
-            sums = sums.SelectMany(sum => Enumerable.Range(1, sides).Select(face => (Sum: sum.Key + face, Chance: sum.Value / sides)))
-                .GroupBy(s => s.Sum).ToDictionary(g => g.Key, g => g.Sum(s => s.Chance));
-        }
-
-        return sums;
-    }
-
     [GeneratedRegex(@"^SUSTAINED HITS (?<hits>\d): .+$")]
     private static partial Regex LimitedHits();
-
-    [GeneratedRegex(@"^(?<count>\d?)D(?<sides>[36])(?<offset>[+-]\d+)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex Roll();
 }

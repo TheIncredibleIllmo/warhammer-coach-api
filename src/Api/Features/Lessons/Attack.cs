@@ -20,8 +20,19 @@ public sealed record AttackRoll(IReadOnlyList<int> Hit, IReadOnlyList<int> Wound
 /// <summary>One weapon profile of one unit against one other unit. No cover and no special abilities of units.</summary>
 public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
 {
+    /// <summary>The dice that decided how many attacks there are, for all weapons. Null before they are rolled, and when nothing has to be rolled.</summary>
+    public IReadOnlyList<int>? Rolled { get; init; }
+
+    /// <summary>Rolls for the number of attacks, once for each weapon. The same attack when the number is printed.</summary>
+    public Attack RollAttacks(Random random) =>
+        Weapon.RolledAttacks is { } printed && RolledNumber.Parse(printed) is { } number
+            ? this with { Rolled = [.. Enumerable.Range(0, Weapon.Count).SelectMany(_ => number.Throw(random))] }
+            : this;
+
     /// <summary>Blast adds dice for every five models in the target, for each weapon.</summary>
-    public int Dice => Weapon.Count * (Weapon.Attacks + Weapon.Blast * (Target.Models / 5));
+    public int Dice => Rolled is { } rolled && RolledNumber.Parse(Weapon.RolledAttacks) is { } number
+        ? rolled.Sum() + Weapon.Count * (number.Plus + Weapon.Blast * (Target.Models / 5))
+        : Weapon.Count * (Weapon.Attacks + Weapon.Blast * (Target.Models / 5));
 
     /// <summary>Null when the weapon hits by itself.</summary>
     public int? HitNeeded => Weapon.Torrent ? null : Weapon.Skill;
@@ -37,14 +48,16 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
     /// <summary>Damage that is left over when a model falls is lost, so whole models are counted.</summary>
     public int Fallen(int through) => Math.Min(Target.Models, through / ThroughPerModel);
 
-    /// <summary>The expected number of wounds that get through, rounded to 1 decimal.</summary>
+    /// <summary>The expected number of wounds that get through, before anything is rolled, rounded to 1 decimal.</summary>
     public double Average()
     {
         var hits = HitNeeded is { } hit ? Chance(hit) + Weapon.SustainedHits / 6.0 : 1;
         var wound = Chance(WoundNeeded);
         if (Weapon.TwinLinked) wound += (1 - wound) * wound;
         var unsaved = SaveNeeded is { } save ? 1 - Chance(save) : 1;
-        return Math.Round(Dice * hits * wound * unsaved, 1);
+        var attacks = RolledNumber.Parse(Weapon.RolledAttacks)?.Average ?? Weapon.Attacks;
+        var dice = Weapon.Count * (attacks + Weapon.Blast * (Target.Models / 5));
+        return Math.Round(dice * hits * wound * unsaved, 1);
     }
 
     /// <summary>
