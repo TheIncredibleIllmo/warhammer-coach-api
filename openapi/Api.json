@@ -192,6 +192,78 @@
           }
         }
       }
+    },
+    "/api/training/duel": {
+      "get": {
+        "tags": [
+          "Training"
+        ],
+        "operationId": "getDuel",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDuelResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/training/duel/rolls": {
+      "post": {
+        "tags": [
+          "Training"
+        ],
+        "operationId": "rollDuel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollDuelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RollDuelResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -241,6 +313,29 @@
           "streak": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "DuelStep": {
+        "required": [
+          "name",
+          "needed",
+          "dice"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "needed": {
+            "type": "string"
+          },
+          "dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -294,6 +389,29 @@
           },
           "playable": {
             "type": "boolean"
+          }
+        }
+      },
+      "GetDuelResponse": {
+        "required": [
+          "key",
+          "facts",
+          "attacks"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            }
+          },
+          "attacks": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -431,6 +549,55 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "RollDuelRequest": {
+        "required": [
+          "key",
+          "guess"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "guess": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RollDuelResponse": {
+        "required": [
+          "steps",
+          "through",
+          "average",
+          "close",
+          "xpEarned"
+        ],
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuelStep"
+            }
+          },
+          "through": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "close": {
+            "type": "boolean"
+          },
+          "xpEarned": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

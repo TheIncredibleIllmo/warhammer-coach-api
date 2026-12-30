@@ -41,6 +41,8 @@ SavePlayer.Map(api);
 StartSession.Map(api);
 AnswerCard.Map(api);
 GetProgress.Map(api);
+GetDuel.Map(api);
+RollDuel.Map(api);
 
 app.Run();
 

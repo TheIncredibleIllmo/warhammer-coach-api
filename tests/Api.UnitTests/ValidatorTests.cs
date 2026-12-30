@@ -21,4 +21,19 @@ public sealed class ValidatorTests
     [InlineData("wound", 0, false)]
     public void Session_needs_a_known_skill_and_a_sane_size(string? skill, int size, bool valid) =>
         Assert.Equal(valid, new StartSession.Validator().Validate(new StartSession.Request(skill, size)).IsValid);
+
+    [Theory]
+    [InlineData("duel", 0, true)]
+    [InlineData("duel", 40, true)]
+    [InlineData("duel", -1, false)]
+    [InlineData("duel", 41, false)]
+    [InlineData("", 1, false)]
+    public void Duel_roll_needs_a_key_and_a_sane_guess(string key, int guess, bool valid) =>
+        Assert.Equal(valid, new RollDuel.Validator().Validate(new RollDuel.Request(key, guess)).IsValid);
+
+    [Theory]
+    [InlineData(60, true)]
+    [InlineData(61, false)]
+    public void Duel_key_has_a_maximum_length(int length, bool valid) =>
+        Assert.Equal(valid, new RollDuel.Validator().Validate(new RollDuel.Request(new string('a', length), 1)).IsValid);
 }

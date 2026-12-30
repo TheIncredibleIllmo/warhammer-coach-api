@@ -49,6 +49,41 @@ public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(new GetPlayer.Response("Ana", "custodes", 15), player);
     }
 
+    [Fact]
+    public async Task Rolling_a_duel_returns_three_steps_and_earns_points()
+    {
+        var duel = await _client.GetFromJsonAsync<GetDuel.Response>("/api/training/duel", Ct);
+        var before = await GetProgressAsync();
+
+        var response = await _client.PostAsJsonAsync("/api/training/duel/rolls", new RollDuel.Request(duel!.Key, 2), Ct);
+        var roll = (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<RollDuel.Response>(Ct))!;
+        var after = await GetProgressAsync();
+
+        Assert.Equal(["Hit", "Wound", "Save"], roll.Steps.Select(s => s.Name));
+        Assert.True(after.Xp > before.Xp);
+        Assert.Equal(before.Xp + roll.XpEarned, after.Xp);
+    }
+
+    [Fact]
+    public async Task The_next_duel_is_never_the_one_just_played()
+    {
+        var played = Duel.All.Keys[0];
+
+        for (var i = 0; i < 50; i++)
+        {
+            var next = await _client.GetFromJsonAsync<GetDuel.Response>($"/api/training/duel?after={played}", Ct);
+            Assert.NotEqual(played, next!.Key);
+        }
+    }
+
+    [Fact]
+    public async Task An_unknown_duel_is_not_found()
+    {
+        var response = await _client.PostAsJsonAsync("/api/training/duel/rolls", new RollDuel.Request("nope", 1), Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     private async Task<AnswerCard.Response> AnswerAsync(string card, string choice)
     {
         var response = await _client.PostAsJsonAsync("/api/training/answers", new AnswerCard.Request(card, choice), Ct);
