@@ -79,23 +79,42 @@ public sealed class LanguageTests
         }
     }
 
-    /// <summary>Common English words. Names of units, weapons and stratagems do not contain them.</summary>
-    private const string English = @"\b(the|your|you|with|that|when|turn|of|to|is|or|more)\b";
-
-    [Fact]
-    public void No_English_is_left_in_Spanish_cards_and_lessons()
-    {
-        var cards = In(Language.Spanish, () => CardLibrary.Cards.Values
-            .SelectMany(c => (string[])[c.Question, c.Why, .. c.Options, .. c.Facts.SelectMany(f => (string[])[f.Label, f.Value])]).ToList());
-        var lessons = In(Language.Spanish, () => Lesson.For(PracticeArmy.Army).SelectMany(l => Enumerable.Range(0, 20)
+    /// <summary>Everything a player can read. Seeded, so both languages list the same texts in the same order.</summary>
+    private static List<string> Texts() =>
+    [
+        .. CardLibrary.Cards.Values.OrderBy(c => c.Key, StringComparer.Ordinal)
+            .SelectMany(c => (string[])[c.Question, c.Why, .. c.Options, .. c.Facts.SelectMany(f => (string[])[f.Label, f.Value])]),
+        .. Lesson.For(PracticeArmy.Army).SelectMany(l => (string[])[l.Title, l.Pitch]),
+        .. Lesson.For(PracticeArmy.Army).SelectMany(l => Enumerable.Range(0, 20)
             .SelectMany(seed => GetLesson.Build(new(l.Id, null, null, null), new Scene(PracticeArmy.Army, new Random(seed))).Must().Steps)
-            .SelectMany(s => (string?[])[
-                s.Title, s.Text, s.Tip, s.Roll?.Result, s.Ask?.Text, s.Ask?.Why, .. s.Ask?.Options ?? [],
+            .SelectMany(s => (string[])[
+                s.Title, s.Text, s.Tip ?? "", s.Roll?.Result ?? "", s.Ask?.Text ?? "", s.Ask?.Why ?? "", .. s.Ask?.Options ?? [],
                 .. s.Look.SelectMany(k => (string[])[k.Of, k.Label, k.Value, k.Means]),
-                .. s.Table.SelectMany(r => (string[])[r.When, r.Result])])).ToList());
-        var stratagems = In(Language.Spanish, () => Stratagem.All.SelectMany(s => (string[])[s.Does, s.Moment, s.Tip, s.When, s.TurnName]).ToList());
+                .. s.Table.SelectMany(r => (string[])[r.When, r.Result])])),
+        .. Skill.All.SelectMany(s => (string[])[s.Name, s.Pitch, s.Help]),
+        .. Stratagem.All.SelectMany(s => (string[])[s.Does, s.Moment, s.Tip, s.When, s.TurnName]),
+    ];
 
-        Assert.Empty(cards.Concat(lessons).Concat(stratagems).Where(t => t is not null && Regex.IsMatch(t, English, RegexOptions.IgnoreCase)).Distinct());
+    /// <summary>Only names printed in the English books, and short words that happen to be the same, may match.</summary>
+    [Fact]
+    public void No_English_is_left_in_Spanish()
+    {
+        string[] same =
+        [
+            "No", "Total", "Invulnerable",
+            .. Stratagem.All.Select(s => s.Name),
+            .. PracticeArmy.Army.Units.SelectMany(u => (string[])[u.Name, .. u.Weapons.Select(w => w.Name)]),
+        ];
+        var (english, spanish) = (In(Language.English, Texts), In(Language.Spanish, Texts));
+
+        Assert.Equal(english.Count, spanish.Count);
+        var left = english.Zip(spanish)
+            .Where(t => t.First == t.Second && Regex.IsMatch(t.First, "[a-z]{2}"))
+            .Select(t => Regex.Replace(t.First, @"^\d\. ", ""))
+            .Where(t => !t.Split(", ").All(same.Contains))
+            .Concat(spanish.Where(t => Regex.IsMatch(t, @"\b(the|your|you|with|that|when|turn|of|to|is|or|more)\b", RegexOptions.IgnoreCase)))
+            .Distinct();
+        Assert.Empty(left);
     }
 
     [Fact]

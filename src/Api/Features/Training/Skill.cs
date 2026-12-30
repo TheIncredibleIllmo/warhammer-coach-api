@@ -13,7 +13,7 @@ public sealed record Skill(string Id, string Name, string Pitch, string Lesson, 
     [
         new("turn", T("Turn flow", "Orden del turno"), T("Know what your unit may do next.", "Saber qué puede hacer tu unidad después."), "turn",
             T("Say the phases in order: Command, Movement, Shooting, Charge, Fight. Then ask what the unit already did this turn. Moving fast or running away costs something later.", "Di las fases en orden: Mando, Movimiento, Disparo, Carga, Combate. Después pregunta qué hizo ya la unidad en este turno. Moverse rápido o escapar cuesta algo más tarde.")),
-        new("move", "Movement", T("How far, through what, and how close together.", "Cuánto, a través de qué y qué tan juntas."), "move",
+        new("move", T("Movement", "Movimiento"), T("How far, through what, and how close together.", "Cuánto, a través de qué y qué tan juntas."), "move",
             T("Start with the number after M. An advance adds one die. Then check three things: a mate within 2\", all within 9\", and more than 2\" away from enemies.", "Empieza con el número después de M. Avanzar suma un dado. Después revisa tres cosas: una compañera a 2\" o menos, todas dentro de 9\", y más de 2\" de distancia de los enemigos.")),
         new("hit", T("Hit rolls", "Tiradas para impactar"), T("Read the shot, then the cover.", "Mira el disparo y después la cobertura."), "shoot",
             T("Look at the skill of the weapon. That number or more hits. If the target is in cover, make the number one higher.", "Mira la habilidad del arma. Ese número o más impacta. Si el blanco está en cobertura, súbele uno al número.")),
