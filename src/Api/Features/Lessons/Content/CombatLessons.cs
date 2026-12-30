@@ -22,7 +22,7 @@ public static class ShootLesson
         };
         yield return new(T("Is the target allowed?", "¿Se puede elegir ese blanco?"), T("Three checks: you can see it, the weapon reaches it, and it is not locked in combat.", "Tres preguntas: lo ves, el arma lo alcanza y no está trabado en combate."), "04.02")
         {
-            Look = [new(weapon.Name, T("Range", "Alcance"), $"{weapon.Range}\"", T("how far it reaches", "hasta dónde llega")), new(target.Name, T("Distance", "Distancia"), $"{distance}\"", T("from your closest model", "desde tu miniatura más cercana"))],
+            Look = [new(weapon.Name, T("Range", "Alcance"), $"{weapon.Range}\"", T("how far it reaches", "hasta dónde llega")), new(target.Name, T("Distance", "Distancia"), $"{distance}\"", T("from your closest model", "desde tu miniatura más cercana")) { Enemy = true }],
             Ask = new(T($"You can see the enemy {target.Name}, and it is not in combat. May you shoot it?", $"Ves a la unidad enemiga {target.Name}, y no está en combate. ¿Puedes dispararle?"), YesNo, Yes, T($"{distance}\" is within {weapon.Range}\", so all three checks are fine.", $"{distance}\" está dentro de {weapon.Range}\", así que las tres preguntas salen bien.")),
             Tip = T("Measure before you choose. You may measure at any time. Monsters and vehicles are an exception: you may shoot them in combat, but it is harder to hit.", "Mide antes de elegir. Puedes medir en cualquier momento. Los monstruos y vehículos son una excepción: puedes dispararles en combate, pero es más difícil impactar."),
         };
@@ -46,7 +46,7 @@ public static class ChargeLesson
         };
         yield return new(T("What must you roll?", "¿Qué debes sacar?"), T("You roll two dice and add them up. The total must cover the whole distance to the target.", "Tiras dos dados y los sumas. El total debe cubrir toda la distancia hasta el blanco."), "11.04")
         {
-            Look = [new(target.Name, T("Distance", "Distancia"), $"{distance}\"", T("between the closest bases", "entre las bases más cercanas"))],
+            Look = [new(target.Name, T("Distance", "Distancia"), $"{distance}\"", T("between the closest bases", "entre las bases más cercanas")) { Enemy = true }],
             Ask = new(T("What must the two dice add up to?", "¿Cuánto deben sumar los dos dados?"), [.. Near(distance, distance - 2, distance + 2).Select(n => T($"{n} or more", $"{n} o más"))], T($"{distance} or more", $"{distance} o más"), T($"{distance}\" away means {distance} or more.", $"A {distance}\" significa {distance} o más.")),
         };
         yield return new(T("Is it worth the risk?", "¿Vale la pena el riesgo?"), T("Two dice make 7 most often. Below that you will usually get there. Above it you will usually fail.", "Con dos dados, lo más frecuente es el 7. Por debajo, normalmente llegas. Por encima, normalmente fallas."), "11.02")

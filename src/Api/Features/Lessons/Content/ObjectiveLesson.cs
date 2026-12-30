@@ -22,8 +22,8 @@ public static class ObjectiveLesson
         {
             Look =
             [
-                new(T("You", "Tú"), yours.Name, $"{yours.Control}", T("your total", "tu total")),
-                new(T("Enemy", "Enemigo"), theirs.Name, $"{theirs.Control}", $"{theirs.Models} × OC {theirs.Stats.Control}"),
+                new(yours.Name, "Total", $"{yours.Control}", T("your total", "tu total")),
+                new(theirs.Name, "Total", $"{theirs.Control}", $"{theirs.Models} × OC {theirs.Stats.Control}") { Enemy = true },
             ],
             Ask = new(T("Who controls it?", "¿Quién lo controla?"), [You, Opponent, Nobody], winner, T($"{yours.Control} against {theirs.Control}. {(winner == Nobody ? "A tie belongs to nobody." : "The higher total wins, no matter how strong the units are.")}", $"{yours.Control} contra {theirs.Control}. {(winner == Nobody ? "Un empate no es de nadie." : "Gana el total más alto, sin importar qué tan fuertes sean las unidades.")}")),
         };

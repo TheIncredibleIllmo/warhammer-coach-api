@@ -7,6 +7,28 @@ namespace Api.UnitTests;
 
 public sealed class LessonTests
 {
+    /// <summary>The app lights a number on the card of the side it belongs to.</summary>
+    [Fact]
+    public void Numbers_of_the_other_side_are_marked()
+    {
+        var checkedLooks = 0;
+        foreach (var lesson in Lesson.For(PracticeArmy.Army))
+        {
+            for (var seed = 0; seed < 50; seed++)
+            {
+                var built = GetLesson.Build(new(lesson.Id, null, null, null), new Scene(PracticeArmy.Army, new Random(seed))).Must();
+                if (built.Cast is not [var yours, var theirs] || yours.Name == theirs.Name) continue;
+                foreach (var look in built.Steps.SelectMany(s => s.Look).Where(l => l.Of == yours.Name || l.Of == theirs.Name))
+                {
+                    Assert.True(look.Enemy == (look.Of == theirs.Name), $"{lesson.Id}: {look}");
+                    checkedLooks++;
+                }
+            }
+        }
+
+        Assert.True(checkedLooks > 100);
+    }
+
     private static readonly Army Army = PracticeArmy.Army;
     private static readonly Unit Line = Army.Find("line-squad")!;
     private static readonly Unit Shield = Army.Find("shield-squad")!;

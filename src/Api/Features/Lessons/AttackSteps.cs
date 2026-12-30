@@ -92,7 +92,7 @@ public static class AttackSteps
             Look =
             [
                 new(attack.Weapon.Name, T("Strength (S)", "Fuerza (S)"), $"{strength}", T("how hard it hits", "qué tan fuerte pega")),
-                new(attack.Target.Name, T("Toughness (T)", "Resistencia (T)"), $"{toughness}", T("how hard it is to hurt", "qué tan difícil es herirla")),
+                new(attack.Target.Name, T("Toughness (T)", "Resistencia (T)"), $"{toughness}", T("how hard it is to hurt", "qué tan difícil es herirla")) { Enemy = true },
             ],
             Table =
             [
@@ -130,10 +130,10 @@ public static class AttackSteps
         var armour = stats.Save + ap;
         List<Look> look =
         [
-            new(attack.Target.Name, T("Save (SV)", "Salvación (SV)"), $"{stats.Save}+", T("their armor", "su armadura")),
+            new(attack.Target.Name, T("Save (SV)", "Salvación (SV)"), $"{stats.Save}+", T("their armor", "su armadura")) { Enemy = true },
             new(attack.Weapon.Name, "AP", Ap(ap), ap == 0 ? T("does not weaken armor", "no debilita la armadura") : T("makes the armor that much worse", "empeora la armadura en esa cantidad")),
         ];
-        if (stats.Invulnerable is { } ward) look.Add(new(attack.Target.Name, "Invulnerable", $"{ward}+", T("a second save that ignores AP", "una segunda salvación que ignora el AP")));
+        if (stats.Invulnerable is { } ward) look.Add(new(attack.Target.Name, "Invulnerable", $"{ward}+", T("a second save that ignores AP", "una segunda salvación que ignora el AP")) { Enemy = true });
 
         var worn = armour > 6 ? T($"AP {Ap(ap)} turns the {stats.Save}+ armor into {armour}+, which no die can reach.", $"AP {Ap(ap)} convierte la armadura de {stats.Save}+ en {armour}+, y ningún dado llega a eso.") : T($"Armor {stats.Save}+ with AP {Ap(ap)} needs {armour}+.", $"Armadura {stats.Save}+ con AP {Ap(ap)} necesita {armour}+.");
         var better = stats.Invulnerable is { } other ? T($" The invulnerable save stays {other}+. They use the better one.", $" La salvación invulnerable se queda en {other}+. Usan la mejor.") : "";
@@ -164,7 +164,7 @@ public static class AttackSteps
             [
                 new(T("This attack", "Este ataque"), T("Got through", "Pasaron"), $"{roll.Through}", T("wounds that were not saved", "heridas que no se salvaron")),
                 new(attack.Weapon.Name, T("Damage (D)", "Daño (D)"), $"{damage}", T("taken off for each one", "se resta por cada una")),
-                new(target.Name, T("Wounds (W)", "Heridas (W)"), $"{wounds}", T("what one model can take", "lo que aguanta una miniatura")),
+                new(target.Name, T("Wounds (W)", "Heridas (W)"), $"{wounds}", T("what one model can take", "lo que aguanta una miniatura")) { Enemy = true },
             ],
             Ask = new(T($"How many of the {Count(target.Models, "model")} fall?", $"¿Cuántas caen, de {Count(target.Models, "miniatura")}?"), Near(fallen, fallen - 1, Math.Min(fallen + 1, target.Models), Math.Min(roll.Through, target.Models)), $"{fallen}",
                 T($"One model has {wounds} W, so it takes {Count(each, "wound")} of {damage} damage to remove it. {Count(fallen, "model")} fall{(fallen == 1 ? "s" : "")}.{hurt}", $"Una miniatura tiene {wounds} W, así que hace falta {Count(each, "herida")} de {damage} de daño para retirarla. Miniaturas que caen: {fallen}.{hurt}")),

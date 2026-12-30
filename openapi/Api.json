@@ -826,6 +826,10 @@
                 "type": "string"
               }
             }
+          },
+          "code": {
+            "type": "string",
+            "description": "Names the problem, the same in every language."
           }
         }
       },
@@ -918,6 +922,10 @@
               "null",
               "string"
             ]
+          },
+          "code": {
+            "type": "string",
+            "description": "Names the problem, the same in every language."
           }
         }
       },
@@ -1134,7 +1142,9 @@
           "rule",
           "does",
           "moment",
-          "tip"
+          "tip",
+          "turnName",
+          "when"
         ],
         "type": "object",
         "properties": {
@@ -1162,16 +1172,10 @@
             "type": "string"
           },
           "turnName": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string"
           },
           "when": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string"
           },
           "does": {
             "type": "string"

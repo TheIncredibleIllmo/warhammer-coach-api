@@ -13,7 +13,11 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddNpgsqlDbContext<AppDbContext>("coachdb");
-builder.Services.AddOpenApi(o => o.CreateSchemaReferenceId = SchemaNames.For);
+builder.Services.AddOpenApi(o =>
+{
+    o.CreateSchemaReferenceId = SchemaNames.For;
+    o.AddSchemaTransformer(Schemas.Complete);
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
