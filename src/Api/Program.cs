@@ -71,6 +71,7 @@ GetUnit.Map(api);
 GetArmyList.Map(api);
 SaveArmyList.Map(api);
 ForgetArmyList.Map(api);
+GetPlan.Map(api);
 GetRule.Map(api);
 ListStratagems.Map(api);
 

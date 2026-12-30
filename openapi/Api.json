@@ -588,6 +588,26 @@
         }
       }
     },
+    "/api/army/plan": {
+      "get": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "getPlan",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlanResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rules/{section}": {
       "get": {
         "tags": [
@@ -804,6 +824,32 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "Check": {
+        "required": [
+          "question",
+          "covered",
+          "answer",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "covered": {
+            "type": "boolean"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -1067,6 +1113,35 @@
           }
         }
       },
+      "GetPlanResponse": {
+        "required": [
+          "name",
+          "isYours",
+          "jobs",
+          "checks"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isYours": {
+            "type": "boolean"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            }
+          }
+        }
+      },
       "GetPlayerResponse": {
         "required": [
           "callsign",
@@ -1248,6 +1323,33 @@
           "code": {
             "type": "string",
             "description": "Names the problem, the same in every language."
+          }
+        }
+      },
+      "Job": {
+        "required": [
+          "id",
+          "name",
+          "role",
+          "why",
+          "do"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "why": {
+            "type": "string"
+          },
+          "do": {
+            "type": "string"
           }
         }
       },
@@ -1551,6 +1653,16 @@
             "type": "string"
           }
         }
+      },
+      "Role": {
+        "enum": [
+          "Lead",
+          "Carry",
+          "Hunt",
+          "Hold",
+          "Fight",
+          "Shoot"
+        ]
       },
       "Row": {
         "required": [

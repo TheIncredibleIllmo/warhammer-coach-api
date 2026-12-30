@@ -60,11 +60,13 @@ public sealed class ArmySource(ArmyFolder folder, AppDbContext db, ITrainingRepo
         return await DescribeAsync(ct);
     }
 
-    public async Task<Result<Done>> ForgetAsync(CancellationToken ct)
-    {
-        await db.SavedLists.Where(l => l.PlayerId == Player.LocalId).ExecuteDeleteAsync(ct);
-        return new Done();
-    }
+    /// <summary>With the player locked, so it never meets a list that is being saved.</summary>
+    public Task<Result<Done>> ForgetAsync(CancellationToken ct) =>
+        training.ChangePlayerAsync<Done>(async _ =>
+        {
+            await db.SavedLists.Where(l => l.PlayerId == Player.LocalId).ExecuteDeleteAsync(ct);
+            return new Done();
+        }, ct);
 
     private Task<string?> PastedAsync(CancellationToken ct) =>
         db.SavedLists.AsNoTracking().Where(l => l.PlayerId == Player.LocalId).Select(l => l.Text).SingleOrDefaultAsync(ct);
