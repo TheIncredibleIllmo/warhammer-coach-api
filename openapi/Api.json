@@ -1380,6 +1380,9 @@
           "Objective",
           "Cover",
           "Charge",
+          "Threat",
+          "Arrival",
+          "PileIn",
           null
         ]
       },

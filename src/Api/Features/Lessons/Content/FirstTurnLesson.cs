@@ -36,6 +36,7 @@ public static class FirstTurnLesson
         {
             yield return new(T("Who can arrive later?", "¿Quién puede llegar después?"), T("Units with Deep Strike may wait in reserve and land almost anywhere, more than 8\" from every enemy. Normally from round two.", "Las unidades con Deep Strike pueden esperar en reserva y llegar casi a cualquier lugar, a más de 8\" de todos los enemigos. Normalmente desde la ronda dos."), "24.09")
             {
+                Picture = Picture.Arrival,
                 Look = [new(T("You can keep back", "Puedes reservar"), T("Units", "Unidades"), $"{waiting.Count}", string.Join(", ", waiting.Select(u => u.Name)))],
                 Ask = new(T($"A unit lands just outside 8\" and charges. It needs {ReserveCharge}. Will it usually work?", $"Una unidad llega justo fuera de 8\" y carga. Necesita {ReserveCharge}. ¿Funcionará normalmente?"), YesNo, No, T($"It works about {ChargeDeck.Odds(ReserveCharge)} times out of 100. Land where the unit is useful even if the charge fails.", $"Funciona unas {ChargeDeck.Odds(ReserveCharge)} veces de 100. Llega a un lugar donde la unidad sirva aunque la carga falle."))
                 { Help = T("Two dice make 7 most often. Compare 9 with 7 to judge whether the roll succeeds more than half the time.", "Con dos dados lo más común es sacar 7. Compara 9 con 7 para juzgar si la tirada sale más de la mitad de las veces.") },

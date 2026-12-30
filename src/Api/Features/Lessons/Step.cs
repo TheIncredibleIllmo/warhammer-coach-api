@@ -23,6 +23,15 @@ public enum Picture
 
     /// <summary>The distance of a charge and the two dice that must reach it.</summary>
     Charge,
+
+    /// <summary>How far an enemy reaches in one turn: its move and then a charge.</summary>
+    Threat,
+
+    /// <summary>The ring around every enemy in which a unit from reserve may not land.</summary>
+    Arrival,
+
+    /// <summary>The small step toward the enemy before the fight.</summary>
+    PileIn,
 }
 
 /// <summary>One number to look at: whose it is, what it is called and what it means in plain words.</summary>
