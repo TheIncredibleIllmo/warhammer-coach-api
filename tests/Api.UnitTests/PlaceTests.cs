@@ -26,6 +26,8 @@ public sealed class PlaceTests
     [InlineData(1, "-1,-2", "", false)]
     [InlineData(1, "", "1", false)] // step 1 rolls nothing
     [InlineData(3, "-1,0,-1,-1,-1", "2", false)] // more picks than steps
+    [InlineData(0, "-1,0", "2", true)] // went back, and the later answers stay
+    [InlineData(0, "", "2", false)] // rolled at step 2 without the answer of step 1
     public void A_place_fits_only_a_lesson_it_could_come_from(int step, string picks, string rolled, bool fits)
     {
         static int[] Numbers(string text) => [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse)];

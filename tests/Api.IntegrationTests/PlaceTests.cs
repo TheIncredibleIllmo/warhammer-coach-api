@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using Api.Data;
 using Api.Features.Lessons;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Api.IntegrationTests;
@@ -97,6 +100,20 @@ public sealed class PlaceTests(ApiFixture api) : IClassFixture<ApiFixture>
         var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => SaveAsync($"shoot?{Walker}", Until(lesson, 1))));
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NoContent, answer));
+    }
+
+    [Fact]
+    public async Task A_place_of_a_lesson_that_got_longer_starts_again()
+    {
+        var lesson = await GetAsync("stratagems");
+        Assert.Equal(HttpStatusCode.NoContent, await SaveAsync("stratagems", Until(lesson, 1)));
+        Assert.Equal(1, (await GetAsync("stratagems")).Place.Step);
+
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.LessonPlaces.Where(p => p.LessonId == "stratagems").ExecuteUpdateAsync(p => p.SetProperty(x => x.Steps, x => x.Steps - 1), Ct);
+
+        Assert.Equal(0, (await GetAsync("stratagems")).Place.Step);
     }
 
     /// <summary>The place of a player who answered and rolled everything before this step.</summary>

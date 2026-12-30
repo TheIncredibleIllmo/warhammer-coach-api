@@ -46,7 +46,7 @@ public static class GetLesson
             {
                 var place = new Place(saved.Seed, saved.Step, saved.Picks) { Rolled = saved.Rolled };
                 var wanted = new Request(request.Id, saved.Unit, saved.Weapon, saved.Target);
-                if (Build(wanted, new Scene(army, new Random(place.Seed))).Get(out var lesson, out _) && place.Fits(lesson.Steps))
+                if (Build(wanted, new Scene(army, new Random(place.Seed))).Get(out var lesson, out _) && saved.Steps == lesson.Steps.Count && place.Fits(lesson.Steps))
                     return lesson with { Place = place };
             }
 
