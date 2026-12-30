@@ -53,8 +53,8 @@ public sealed record Ask(string Text, IReadOnlyList<string> Options, string Answ
 
 /// <summary>Dice already rolled by the API. Shown when the player rolls.</summary>
 /// <param name="Yours">False when your opponent rolls.</param>
-/// <param name="Target">What each die needs, or the total when <paramref name="Together"/> is true.</param>
-public sealed record DiceRoll(bool Yours, IReadOnlyList<int> Dice, int Target, string Result)
+/// <param name="Target">What each die needs, or the total when <see cref="Together"/> is true. Null when there is nothing to reach.</param>
+public sealed record DiceRoll(bool Yours, IReadOnlyList<int> Dice, int? Target, string Result)
 {
     /// <summary>The dice are added up, as for a charge.</summary>
     public bool Together { get; init; }

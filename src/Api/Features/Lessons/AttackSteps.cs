@@ -41,34 +41,32 @@ public static class AttackSteps
 
     private static Step RollAttacks(Attack attack)
     {
-        var weapon = attack.Weapon;
+        var (weapon, dice) = (attack.Weapon, attack.Rolled!);
         var number = RolledNumber.Parse(weapon.RolledAttacks)!;
-        var dice = attack.Rolled!;
-        var hasPlus = weapon.RolledAttacks!.Contains('+');
-        var total = dice.Sum() + number.Plus * weapon.Count;
+        var plus = number.Plus > 0 ? $" + {number.Plus}" : "";
+        var results = dice.Chunk(number.Dice).Select(own => (Sum: string.Join(" + ", own) + plus, Total: own.Sum() + number.Plus)).ToList();
+        var total = results.Sum(r => r.Total);
+
         var die = number.Sides == 3
-            ? T("A D3 is a six-sided die halved, rounded up. The dice shown are the D3 results.", "Un D3 es un dado de seis caras dividido entre dos y redondeado hacia arriba. Los dados muestran los resultados de D3.")
-            : T("A D6 is a six-sided die.", "Un D6 es un dado de seis caras.");
-        var plus = hasPlus
-            ? T($" Add {number.Plus} for each weapon after rolling.", $" Suma {number.Plus} por cada arma después de tirar.")
-            : "";
-        var groups = Enumerable.Range(0, weapon.Count).Select(i =>
-        {
-            var faces = dice.Skip(i * number.Dice).Take(number.Dice).ToArray();
-            return $"{string.Join(" + ", faces)}{(hasPlus ? $" + {number.Plus}" : "")} = {faces.Sum() + number.Plus}";
-        });
-        var result = string.Join("; ", groups);
+            ? T("A D3 is a six-sided die, halved and rounded up, so it gives 1 to 3.", "Un D3 es un dado de seis caras dividido entre dos y redondeado hacia arriba, así que da de 1 a 3.")
+            : T("A D6 is a normal six-sided die.", "Un D6 es un dado normal de seis caras.");
+        if (number.Dice > 1) die += T($" {number.Dice}D{number.Sides} means {number.Dice} of them, added up.", $" {number.Dice}D{number.Sides} significa {number.Dice} de ellos, sumados.");
+        if (number.Plus > 0) die += T($" Then add {number.Plus}.", $" Luego suma {number.Plus}.");
+        if (weapon.Count > 1) die += T(" Each weapon rolls for itself.", " Cada arma tira por su cuenta.");
+
+        var single = number.Dice == 1 && number.Plus == 0;
+        var sums = string.Join("; ", results.Select(r => single ? r.Sum : $"{r.Sum} = {r.Total}"));
+        var all = T($"{Count(total, "attack")}{(weapon.Count > 1 ? " in all" : "")}{(weapon.Blast > 0 ? ", before Blast" : "")}.", $"{Count(total, "ataque")}{(weapon.Count > 1 ? " en total" : "")}{(weapon.Blast > 0 ? ", antes de Blast" : "")}.");
+
         return new Step(T("How many attacks?", "¿Cuántos ataques?"),
-            T($"{die} Roll for each weapon and add its dice.{plus}", $"{die} Tira por cada arma y suma sus dados.{plus}"), "01.05")
+            T($"This weapon has no fixed number of attacks: you roll for it. {die}", $"Esta arma no tiene un número fijo de ataques: se decide con una tirada. {die}"), "01.05")
         {
             Look =
             [
                 new(attack.Attacker.Name, T("Weapons", "Armas"), $"{weapon.Count}", weapon.Name),
                 new(weapon.Name, T("Attacks (A)", "Ataques (A)"), weapon.RolledAttacks!, T("roll for each weapon", "tira por cada arma")),
             ],
-            Roll = new(true, dice, total,
-                T($"{result}: {Count(total, "attack")} in all{(weapon.Blast > 0 ? ", before Blast" : "")}.", $"{result}: {Count(total, "ataque")} en total{(weapon.Blast > 0 ? ", antes de Blast" : "")}."))
-            { Together = true },
+            Roll = new(true, dice, null, single ? all : $"{sums}. {all}") { Together = true },
         };
     }
 

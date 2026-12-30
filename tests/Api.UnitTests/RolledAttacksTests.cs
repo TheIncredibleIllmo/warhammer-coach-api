@@ -82,6 +82,8 @@ public sealed class RolledAttacksTests
 
             Assert.Equal("01.05", first.Item.Rule);
             Assert.True(first.Item.Roll!.Together);
+            Assert.Null(first.Item.Roll.Target); // nothing to reach: the dice only say how many
+            Assert.StartsWith($"{first.Item.Roll.Dice.Sum()} attack", first.Item.Roll.Result);
             Assert.Equal($"{first.Item.Roll.Dice.Sum()}", count.Ask!.Answer); // one weapon, D6 attacks
             Assert.Equal("Count your dice", count.Title);
             Assert.True(count.Ask.Options.Count >= 2);
