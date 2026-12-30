@@ -1,4 +1,5 @@
 using Api.Common;
+using Api.Data;
 using Api.Features.Armies;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -44,16 +45,24 @@ public static class GetLesson
                 ((request.Unit is null && request.Weapon is null && request.Target is null) ||
                  (request.Unit == saved.Unit && request.Weapon == saved.Weapon && request.Target == saved.Target)))
             {
-                var place = new Place(saved.Seed, saved.Step, saved.Picks) { Rolled = saved.Rolled };
-                var wanted = new Request(request.Id, saved.Unit, saved.Weapon, saved.Target);
-                if (Build(wanted, new Scene(army, new Random(place.Seed))).Get(out var lesson, out _) && place.Fits(lesson.Steps))
-                    return lesson with { Place = place };
+                if (Resume(saved, army) is { } lesson) return lesson;
             }
 
             var seed = Random.Shared.Next();
             if (!Build(request, new Scene(army, new Random(seed))).Get(out var fresh, out var error)) return error;
             return fresh with { Place = Place.Start(seed) };
         }
+    }
+
+    /// <summary>The lesson as the player left it. Null when it has changed since, so they start again.</summary>
+    public static Response? Resume(LessonPlace saved, Army army)
+    {
+        var place = new Place(saved.Seed, saved.Step, saved.Picks) { Rolled = saved.Rolled };
+        var wanted = new Request(saved.LessonId, saved.Unit, saved.Weapon, saved.Target);
+        return Build(wanted, new Scene(army, new Random(place.Seed))).Get(out var lesson, out _)
+            && saved.Steps == lesson.Steps.Count && place.Fits(lesson.Steps)
+                ? lesson with { Place = place }
+                : null;
     }
 
     /// <summary>An error when the lesson, a unit or a usable weapon does not exist.</summary>

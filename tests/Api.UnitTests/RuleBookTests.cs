@@ -89,7 +89,7 @@ public sealed class RuleBookTests
             RuleBook book = new(new ConfigurationBuilder().AddInMemoryCollection([new("Army:Folder", root.FullName)]).Build());
             Assert.Equal("rule", book.Read("91.02").MustFail().Code);
 
-            File.WriteAllText(Path.Combine(root.CreateSubdirectory("core-rules").FullName, "1-tea.txt"), Text);
+            File.WriteAllText(Path.Combine(root.CreateSubdirectory("core-rules").FullName, "tea.txt"), Text);
             Assert.Equal("Tea break", book.Read("91.02").Must().Title);
             Assert.Equal("rule", book.Read("../91.02").MustFail().Code);
         }

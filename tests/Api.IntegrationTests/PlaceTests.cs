@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using Api.Data;
 using Api.Features.Lessons;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Api.IntegrationTests;
@@ -95,6 +98,34 @@ public sealed class PlaceTests(ApiFixture api) : IClassFixture<ApiFixture>
         var lesson = await GetAsync($"shoot?{Walker}");
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => SaveAsync($"shoot?{Walker}", Until(lesson, 1))));
+
+        Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NoContent, answer));
+    }
+
+    [Fact]
+    public async Task A_place_of_a_lesson_that_got_longer_starts_again()
+    {
+        var lesson = await GetAsync("stratagems");
+        Assert.Equal(HttpStatusCode.NoContent, await SaveAsync("stratagems", Until(lesson, 1)));
+        Assert.Equal(1, (await GetAsync("stratagems")).Place.Step);
+
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.LessonPlaces.Where(p => p.LessonId == "stratagems").ExecuteUpdateAsync(p => p.SetProperty(x => x.Steps, x => x.Steps - 1), Ct);
+
+        Assert.Equal(0, (await GetAsync("stratagems")).Place.Step);
+        var lessons = await _client.GetFromJsonAsync<List<ListLessons.LessonSummary>>("/api/lessons", Ct);
+        Assert.Null(lessons!.Single(l => l.Id == "stratagems").Halfway); // the list says the same as the lesson
+    }
+
+    [Fact]
+    public async Task Saving_and_forgetting_at_once_never_fails()
+    {
+        var lesson = await GetAsync("objective");
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 24).Select(async i => i % 2 == 0
+            ? await SaveAsync("objective", Until(lesson, 1))
+            : (await _client.DeleteAsync("/api/lessons/objective/place", Ct)).StatusCode));
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NoContent, answer));
     }

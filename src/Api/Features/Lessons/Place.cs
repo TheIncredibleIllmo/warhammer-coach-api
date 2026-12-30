@@ -11,7 +11,10 @@ public sealed record Place(int Seed, int Step, IReadOnlyList<int> Picks)
 
     public static Place Start(int seed) => new(seed, 0, []) { Rolled = [] };
 
-    /// <summary>False when the lesson has changed since, or when a step before this one is not complete.</summary>
+    /// <summary>
+    /// False when the lesson has changed since, or when a step was skipped. Answers after <see cref="Step"/> are fine:
+    /// a player who goes back keeps them. But every step before the farthest one must be complete.
+    /// </summary>
     public bool Fits(IReadOnlyList<Step> steps)
     {
         if (Rolled is null) return false; // the JSON reader does not check a property that is not in the constructor
@@ -26,7 +29,8 @@ public sealed record Place(int Seed, int Step, IReadOnlyList<int> Picks)
 
         if (Rolled.Any(i => i < 0 || i >= steps.Count || steps[i].Roll is null)) return false;
 
-        for (var i = 0; i < Step; i++)
+        var farthest = Rolled.Append(Step).Append(Picks.ToList().FindLastIndex(p => p != -1)).Max();
+        for (var i = 0; i < farthest; i++)
         {
             if (steps[i].Ask is not null && (i >= Picks.Count || Picks[i] == -1)) return false;
             if (steps[i].Roll is not null && !Rolled.Contains(i)) return false;

@@ -23,7 +23,6 @@ public sealed partial class RuleBook(IConfiguration configuration)
         try
         {
             var files = Directory.EnumerateFiles(folder, "*.txt")
-                .Where(file => RuleFile().IsMatch(Path.GetFileName(file)))
                 .OrderBy(Path.GetFileName, StringComparer.Ordinal);
             foreach (var file in files)
             {
@@ -123,9 +122,6 @@ public sealed partial class RuleBook(IConfiguration configuration)
 
     [GeneratedRegex(@"^[0-9]{2}\.[0-9]{2}$")]
     private static partial Regex SectionNumber();
-
-    [GeneratedRegex(@"^[0-9]-.*\.txt$")]
-    private static partial Regex RuleFile();
 
     [GeneratedRegex(@"^(?![▪►])(?<title>[^\p{Ll}]+?)\s+(?<section>[0-9]{2}\.[0-9]{2})(?:\s+\d+CP)?[\p{C}\s]*$")]
     private static partial Regex Heading();

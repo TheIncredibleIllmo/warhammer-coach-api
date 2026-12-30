@@ -7,7 +7,7 @@ namespace Api.Features.Armies;
 public static class ForgetArmyList
 {
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapDelete("/army/list", Handle).WithName("forgetArmyList").WithTags("Army");
+        app.MapDelete("/army/list", Handle).ProducesProblem(404).WithName("forgetArmyList").WithTags("Army");
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Handle(ArmySource source, CancellationToken ct) =>
         (await source.ForgetAsync(ct)).ToHttp();

@@ -31,7 +31,7 @@ public static class ListLessons
         return Result.Ok<IReadOnlyList<LessonSummary>>(
             [.. Lesson.For(army).Select(l => new LessonSummary(l.Id, l.Title, l.Pitch, l.Drill, player.LessonsDone.Contains(l.Id))
             {
-                Halfway = places.TryGetValue(l.Id, out var place) ? new Halfway(place.Step + 1, place.Steps) : null,
+                Halfway = places.TryGetValue(l.Id, out var place) && GetLesson.Resume(place, army) is not null ? new Halfway(place.Step + 1, place.Steps) : null,
             })]).ToHttp();
     }
 }

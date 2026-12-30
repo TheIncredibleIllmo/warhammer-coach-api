@@ -31,6 +31,7 @@ public sealed class MissingPlayerTests(ApiFixture api) : IClassFixture<ApiFixtur
             await client.PutAsJsonAsync("/api/player", new SavePlayer.Request("Ana", "custodes", 10), Ct),
             await client.PostAsJsonAsync("/api/training/answers", new AnswerCard.Request("wound-4-4", "4+"), Ct),
             await client.PostAsync("/api/lessons/turn/finish", null, Ct),
+            await client.DeleteAsync("/api/lessons/turn/place", Ct),
         ];
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NotFound, answer.StatusCode));
