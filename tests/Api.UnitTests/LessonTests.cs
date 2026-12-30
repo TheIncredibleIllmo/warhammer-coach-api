@@ -118,9 +118,8 @@ public sealed class LessonTests
     {
         var threeWounds = new Attack(Line, new Weapon("Test", 24, 2, 3, 4, 1, Damage: 2), Shield);
 
-        Assert.Equal(2, threeWounds.ThroughPerModel); // 2 damage on 3 wounds: two of them for each model
-        Assert.Equal((0, 1, 1, 2), (threeWounds.Fallen(1), threeWounds.Fallen(2), threeWounds.Fallen(3), threeWounds.Fallen(4)));
-        Assert.Equal(5, threeWounds.Fallen(99));
+        Assert.Equal([0, 1, 1, 2], new[] { 1, 2, 3, 4 }.Select(n => threeWounds.Take([.. Enumerable.Repeat(2, n)]).Fallen));
+        Assert.Equal((5, 0), threeWounds.Take([.. Enumerable.Repeat(2, 99)]));
     }
 
     [Fact]

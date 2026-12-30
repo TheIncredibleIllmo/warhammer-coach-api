@@ -64,7 +64,7 @@ public static partial class DatasheetReader
 
         string? later = unknown is not null ? T($"It uses [{unknown}], which has no lesson yet.", $"Usa [{unknown}], que todavía no tiene lección.")
             : !int.TryParse(Text("a"), out _) && RolledNumber.Parse(Text("a")) is null ? T("Its number of attacks could not be read. Check the datasheet file.", "No se pudo leer su número de ataques. Revisa el archivo de la hoja de datos.")
-            : !int.TryParse(Text("d"), out _) ? T("Its damage is rolled, which has no lesson yet.", "Su daño se tira con dados, y eso todavía no tiene lección.")
+            : !int.TryParse(Text("d"), out _) && RolledNumber.Parse(Text("d")) is null ? T("Its damage could not be read. Check the datasheet file.", "No se pudo leer su daño. Revisa el archivo de la hoja de datos.")
             : !torrent && !skill.Success ? T("Its skill could not be read. Check the datasheet file.", "No se pudo leer su habilidad. Revisa el archivo de la hoja de datos.")
             : null;
 
