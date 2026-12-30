@@ -119,7 +119,7 @@ public static class AttackSteps
         {
             Look = look,
             Ask = new(T("How many dice do you roll?", "¿Cuántos dados tiras?"),
-                options, $"{attack.Dice}", T($"{sum} = {attack.Dice} dice.", $"{sum} = {attack.Dice} dados."))
+                options, $"{attack.Dice}", T($"{sum} = {(attack.Dice == 1 ? "1 die" : $"{attack.Dice} dice")}.", $"{sum} = {Count(attack.Dice, "dado")}."))
             { Help = help },
             Tip = weapon.RapidFire > 0 ? T($"Rapid Fire gives {weapon.RapidFire} more per weapon within half range. This target is farther away than that.", $"Rapid Fire da {weapon.RapidFire} más por arma a la mitad del alcance o menos. Este blanco está más lejos que eso.") : null,
         };
@@ -130,7 +130,7 @@ public static class AttackSteps
         var weapon = attack.Weapon;
         if (attack.HitNeeded is not { } needed)
         {
-            return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"{weapon.Name} has [TORRENT]. It fills the area, so nobody aims: all {attack.Dice} attacks hit. Skip this roll.", $"{weapon.Name} tiene [TORRENT]. Llena toda la zona, así que nadie apunta: los {attack.Dice} ataques impactan. Sáltate esta tirada.") + (weapon.Lethal ? T(" Lethal Hits needs a 6 to hit, but Torrent does not roll to hit.", " Lethal Hits necesita un 6 para impactar, pero Torrent no tira para impactar.") : ""), "24.37")
+            return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"{weapon.Name} has [TORRENT]. It fills the area, so nobody aims: {(attack.Dice == 1 ? "your attack hits" : $"all {attack.Dice} attacks hit")}. Skip this roll.", $"{weapon.Name} tiene [TORRENT]. Llena toda la zona, así que nadie apunta: {(attack.Dice == 1 ? "tu ataque impacta" : $"los {attack.Dice} ataques impactan")}. Sáltate esta tirada.") + (weapon.Lethal ? T(" Lethal Hits needs a 6 to hit, but Torrent does not roll to hit.", " Lethal Hits necesita un 6 para impactar, pero Torrent no tira para impactar.") : ""), "24.37")
             {
                 Look = [new(weapon.Name, T("Skill", "Habilidad"), T("none", "ninguna"), T("no roll to hit", "sin tirada para impactar"))],
             };
@@ -308,7 +308,7 @@ public static class AttackSteps
             {
                 Help = rolled
                     ? T($"Go through the damage numbers in order, taking each one from the current model's {wounds} W. When a model hits 0 or less, remove it and start the next one fresh.", $"Recorre los números de daño en orden y resta cada uno a las {wounds} W de la miniatura actual. Cuando una llegue a 0 o menos, retírala y empieza la siguiente desde el principio.")
-                    : T($"Work out how many wounds of {damage} D it takes to reach {wounds} W and remove one model. Then see how many full models {roll.Through} wounds can finish.", $"Calcula cuántas heridas de {damage} D hacen falta para llegar a {wounds} W y retirar una miniatura. Luego mira cuántas miniaturas completas alcanzan a caer con {roll.Through}."),
+                    : T($"Work out how many wounds of {damage} D it takes to reach {wounds} W and remove one model. Then see how many full models {Count(roll.Through, "wound")} can finish.", $"Calcula cuántas heridas de {damage} D hacen falta para llegar a {wounds} W y retirar una miniatura. Luego mira cuántas miniaturas completas alcanzan a caer con {roll.Through}."),
             },
             Fallen = fallen,
         };
