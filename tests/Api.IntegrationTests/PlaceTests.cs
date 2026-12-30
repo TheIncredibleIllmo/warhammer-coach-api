@@ -15,6 +15,7 @@ public sealed class PlaceTests(ApiFixture api) : IClassFixture<ApiFixture>
     [Fact]
     public async Task The_player_goes_on_where_they_stopped_with_the_same_dice()
     {
+        await _client.DeleteAsync("/api/lessons/shoot/place", Ct); // another test may have left one, for other units
         var before = await GetAsync("shoot");
         var place = Until(before, 4);
         Assert.Equal(HttpStatusCode.NoContent, await SaveAsync("shoot", place));
@@ -50,6 +51,16 @@ public sealed class PlaceTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         Assert.Equal((lesson.Choice, 2), (same.Choice, same.Place.Step));
         Assert.Equal(("line-squad", 0), (other.Choice!.Unit, other.Place.Step));
+    }
+
+    [Theory]
+    [InlineData("""{ "seed": 1, "step": 0, "picks": null, "rolled": [] }""")]
+    [InlineData("""{ "seed": 1, "step": 0, "picks": [], "rolled": null }""")]
+    public async Task A_body_with_null_where_a_list_belongs_is_invalid(string body)
+    {
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync("/api/lessons/turn/place", content, Ct)).StatusCode);
     }
 
     [Fact]

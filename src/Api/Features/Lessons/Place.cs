@@ -14,6 +14,8 @@ public sealed record Place(int Seed, int Step, IReadOnlyList<int> Picks)
     /// <summary>False when the lesson has changed since, or when a step before this one is not complete.</summary>
     public bool Fits(IReadOnlyList<Step> steps)
     {
+        if (Rolled is null) return false; // the JSON reader does not check a property that is not in the constructor
+
         if (Step < 0 || Step >= steps.Count || Picks.Count > steps.Count) return false;
 
         for (var i = 0; i < Picks.Count; i++)
