@@ -99,6 +99,7 @@ public sealed class UnitGuideTests
         Assert.Equal(["8\"", "9", "3+", "10", "6+", "4"], Guide.Stats.Select(s => s.Value));
         Assert.All(Guide.Weapons.SelectMany(w => w.Stats).Concat(Guide.Stats), s => Assert.NotEmpty(s.Means));
         Assert.All(Guide.Weapons, w => Assert.NotEmpty(w.InWords));
+        Assert.StartsWith("It rolls 5 dice.", Weapon("Test Claw").InWords);
     }
 
     [Fact]
@@ -107,7 +108,7 @@ public sealed class UnitGuideTests
         Assert.Equal([("Damaged 4", null), ("Deadly Demise D3", "24.08")], Guide.Core.Select(c => (c.Name, c.Rule)));
         Assert.Contains("D3 mortal wounds", Guide.Core[1].Means);
         Assert.Equal(["Harder to hurt with big guns.", null], Guide.Abilities.Select(a => a.Plain));
-        Assert.Contains("NON-VEHICLE", Weapon("Test Sprayer").Keywords[1].Means);
+        Assert.Contains("Not against: VEHICLE", Weapon("Test Sprayer").Keywords[1].Means);
     }
 
     [Fact]
@@ -132,6 +133,26 @@ public sealed class UnitGuideTests
 
         Assert.Equal(["DEVASTATING WOUNDS: NON-VEHICLE"], Weapon("Test Sprayer").NotCounted);
         Assert.Empty(Weapon("Test Lance").NotCounted);
+    }
+
+    [Fact]
+    public void An_ability_against_some_targets_only_counts_for_those()
+    {
+        var sheet = Text.Replace("- Test Claw:", """
+            - Test Gatling [SUSTAINED HITS 2: NON-MONSTER/VEHICLE]: Range 24" | A 12 | BS 3+ | S 6 | AP -1 | D 1
+            - HUNTER: MONSTER/VEHICLE Test Hook: Range Melee | A 2 | WS 4+ | S 8 | AP -2 | D 2
+            - Test Claw:
+            """);
+        var weapons = UnitGuide.For(ArmyListReader.Read(List, [DatasheetReader.Read(sheet)!]), "test-walker").Must().Weapons;
+
+        // 12 × (4/6 + 2/6) = 12 hits on a squad. T3: 12 × 5/6 × 5/6 = 8.3;  T4: 12 × 4/6 × 3/6 = 4;  T5: 12 × 4/6 × 2/6 = 2.7
+        // A vehicle gets no extra hits: 8 × 2/6 × 3/6 = 1.3
+        Assert.Equal([8.3, 4, 2.7, 1.3], weapons.Single(w => w.Name == "Test Gatling").Against.Select(a => a.Damage));
+
+        // The hook may only attack the vehicle: 2 × 3/6 × 2/6 × 4/6 × 2 = 0.4
+        var hook = weapons.Single(w => w.Name == "Test Hook");
+        Assert.Equal([0, 0, 0, 0.4], hook.Against.Select(a => a.Damage));
+        Assert.Equal("HUNTER: MONSTER/VEHICLE", hook.Keywords.Single().Name);
     }
 
     [Fact]
@@ -162,7 +183,7 @@ public sealed class UnitGuideTests
     [InlineData("RAPID FIRE 2", "24.30", "2 more dice")]
     [InlineData("ANTI-FLY 2+", "24.03", "critical wound")]
     [InlineData("Feel No Pain 5+", "24.12", "On 5+")]
-    [InlineData("BLAST", "24.05", "1 more dice")]
+    [InlineData("BLAST", "24.05", "1 more die ")]
     [InlineData("MADE UP", null, "no explanation yet")]
     public void Explains_a_printed_ability(string printed, string? rule, string means)
     {

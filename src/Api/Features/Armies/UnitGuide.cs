@@ -10,6 +10,8 @@ public static partial class UnitGuide
 {
     public static Error Missing => Error.NotFound("unit", T("Your army has no such unit.", "Tu ejército no tiene esa unidad."));
 
+    private static readonly Stats Vehicle = new(0, 10, 3, 12, 0, 0);
+
     private static readonly string[] Omitted = ["ANTI", "DEVASTATING WOUNDS", "LETHAL HITS", "LANCE", "HEAVY", "CLEAVE", "RAPID FIRE", "MELTA"];
 
     public static Result<GetUnit.Response> For(Army army, string id)
@@ -63,6 +65,7 @@ public static partial class UnitGuide
         var attacks = weapon.RolledAttacks ?? $"{weapon.Attacks}";
         var dice = weapon switch
         {
+            { Count: > 1, RolledAttacks: null, Attacks: 1 } => T($"{weapon.Count} of them roll 1 die each.", $"{weapon.Count} de ellas tiran 1 dado cada una."),
             { Count: > 1 } => T($"{weapon.Count} of them roll {attacks} dice each.", $"{weapon.Count} de ellas tiran {attacks} dados cada una."),
             { RolledAttacks: null, Attacks: 1 } => T("It rolls 1 die.", "Tira 1 dado."),
             _ => T($"It rolls {attacks} dice.", $"Tira {attacks} dados."),
@@ -89,14 +92,16 @@ public static partial class UnitGuide
             (T("Light infantry: T3 SV5+ W1, 10 models", "Infantería ligera: T3 SV5+ W1, 10 miniaturas"), 10, new(0, 3, 5, 1, 0, 0)),
             (T("Armored squad: T4 SV3+ W2, 5 models", "Escuadra blindada: T4 SV3+ W2, 5 miniaturas"), 5, new(0, 4, 3, 2, 0, 0)),
             (T("Heavy infantry: T5 SV2+ INV4+ W3, 5 models", "Infantería pesada: T5 SV2+ INV4+ W3, 5 miniaturas"), 5, new(0, 5, 2, 3, 0, 0, 4)),
-            (T("Big vehicle: T10 SV3+ W12, 1 model", "Vehículo grande: T10 SV3+ W12, 1 miniatura"), 1, new(0, 10, 3, 12, 0, 0)),
+            (T("Big vehicle: T10 SV3+ W12, 1 model", "Vehículo grande: T10 SV3+ W12, 1 miniatura"), 1, Vehicle),
         };
         var attacks = Outcomes(weapon.RolledAttacks, weapon.Attacks).Sum(o => o.Key * o.Value);
         var harm = Outcomes(weapon.RolledDamage, weapon.Damage);
         var damage = targets.Select(t =>
         {
+            if (weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, t.Stats)) return 0;
+
             var dice = (attacks + weapon.Blast * (t.Models / 5)) * Math.Max(1, weapon.Count);
-            var hits = weapon.Torrent ? 1 : Chance(weapon.Skill) + weapon.SustainedHits / 6.0;
+            var hits = weapon.Torrent ? 1 : Chance(weapon.Skill) + (weapon.SustainedHits + ExtraHits(weapon, t.Stats)) / 6.0;
             var wound = Chance(WoundDeck.Needed(weapon.Strength, t.Stats.Toughness));
             if (weapon.TwinLinked) wound += (1 - wound) * wound;
             var save = SaveDeck.Needed(new(t.Stats.Save, weapon.Ap, t.Stats.Invulnerable));
@@ -106,6 +111,21 @@ public static partial class UnitGuide
         var best = damage.Max();
         var bestIndex = best > 0 ? Array.IndexOf(damage, best) : -1;
         return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, damage[i], i == bestIndex))];
+    }
+
+    /// <summary>Sustained Hits that only work against some targets. The plain kind is already in the weapon.</summary>
+    private static int ExtraHits(Weapon weapon, Stats target) =>
+        weapon.Abilities.Select(a => LimitedHits().Match(a)).FirstOrDefault(m => m.Success) is { } limited && Allows(limited.Value, target)
+            ? int.Parse(limited.Groups["hits"].Value, CultureInfo.InvariantCulture)
+            : 0;
+
+    /// <summary>"X: MONSTER/VEHICLE" is only for those, "X: NON-MONSTER/VEHICLE" for all others. Of our targets, one is a vehicle.</summary>
+    private static bool Allows(string ability, Stats target)
+    {
+        var words = ability[(ability.IndexOf(':') + 1)..].Trim();
+        var not = words.StartsWith("NON-", StringComparison.Ordinal);
+        var named = (not ? words[4..] : words).Split('/').Contains(target == Vehicle ? "VEHICLE" : "INFANTRY");
+        return named != not;
     }
 
     private static double Chance(int needed) => (7 - needed) / 6.0;
@@ -130,6 +150,9 @@ public static partial class UnitGuide
 
         return sums;
     }
+
+    [GeneratedRegex(@"^SUSTAINED HITS (?<hits>\d): .+$")]
+    private static partial Regex LimitedHits();
 
     [GeneratedRegex(@"^(?<count>\d?)D(?<sides>[36])(?<offset>[+-]\d+)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Roll();

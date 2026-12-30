@@ -45,7 +45,7 @@ public static partial class DatasheetReader
     private static Weapon ReadWeapon(Match line)
     {
         string Text(string key) => line.Groups[key].Value;
-        var abilities = Text("abilities").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var abilities = $"{Text("hunter")},{Text("abilities")}".Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var unknown = abilities.FirstOrDefault(a => !IsKnown(a));
         var torrent = abilities.Contains("TORRENT");
         var skill = Digits().Match(Text("skill"));
@@ -128,7 +128,7 @@ public static partial class DatasheetReader
     [GeneratedRegex(@"^M (?<m>\d+)"" \| T (?<t>\d+) \| SV (?<sv>\d)\+ \| W (?<w>\d+) \| LD (?<ld>\d+)\+ \| OC (?<oc>\d+)", RegexOptions.Multiline)]
     private static partial Regex StatLine();
 
-    [GeneratedRegex(@"^- (?<name>.+?)(?: \[(?<abilities>[^\]]*)\])?: Range (?<range>\d+|Melee)""? \| A (?<a>\S+) \| [BW]S (?<skill>\S+) \| S (?<s>\d+) \| AP (?<ap>-?\d+) \| D (?<d>\S+)\s*$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^- (?:(?<hunter>HUNTER: \S+) )?(?<name>.+?)(?: \[(?<abilities>[^\]]*)\])?: Range (?<range>\d+|Melee)""? \| A (?<a>\S+) \| [BW]S (?<skill>\S+) \| S (?<s>\d+) \| AP (?<ap>-?\d+) \| D (?<d>\S+)\s*$", RegexOptions.Multiline)]
     private static partial Regex WeaponLine();
 
     [GeneratedRegex(@"\d+")]

@@ -38,6 +38,9 @@ public sealed class RuleBookTests
         SUGAR 91.05
         MILK 91.06
         White, both of them.
+        [PDF page 9]
+        TEA SEQUENCE EXAMPLES
+        Somebody boils water.
         """;
 
     private static Rule Find(string section) => RuleBook.Find(Text, section)!;

@@ -73,7 +73,7 @@ public sealed partial class RuleBook(IConfiguration configuration)
             var line = lines[i].Trim();
             if (line.Length == 0 || SkipLine().IsMatch(line) || ContentsLine().IsMatch(line)) continue;
             // Two columns in the book can put two headings above the text of both. Then this section keeps all of it.
-            if (line is "RULES APPENDIX") break;
+            if (NewPart().IsMatch(line)) break;
             if (Heading().IsMatch(line) && (current.Length > 0 || paragraphs.Exists(p => !Heading().IsMatch(p)))) break;
 
             if (BulletMark().IsMatch(line))
@@ -117,6 +117,7 @@ public sealed partial class RuleBook(IConfiguration configuration)
     {
         var title = LeadingNoise().Replace(raw, "").Trim();
         if (title.Length == 0 || title.StartsWith('[')) return title;
+        title = SectionInTitle().Replace(title, "");
         return string.Concat(title[..1], title[1..].ToLowerInvariant());
     }
 
@@ -134,6 +135,13 @@ public sealed partial class RuleBook(IConfiguration configuration)
 
     [GeneratedRegex(@"^(?:\d+|\[PDF page \d+\])$")]
     private static partial Regex SkipLine();
+
+    /// <summary>A page that belongs to no section: worked examples, or the appendix.</summary>
+    [GeneratedRegex(@"^(?:RULES APPENDIX|[^\p{Ll}]+ EXAMPLES)$")]
+    private static partial Regex NewPart();
+
+    [GeneratedRegex(@"\s[0-9]{2}\.[0-9]{2}")]
+    private static partial Regex SectionInTitle();
 
     [GeneratedRegex(@"^[▪▫►•]$")]
     private static partial Regex BulletMark();
