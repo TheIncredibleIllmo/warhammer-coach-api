@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Api.Common;
 using Api.Data;
 using Api.Features.Formats;
 using Api.Features.Players;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddNpgsqlDbContext<AppDbContext>("coachdb");
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.CreateSchemaReferenceId = SchemaNames.For);
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();

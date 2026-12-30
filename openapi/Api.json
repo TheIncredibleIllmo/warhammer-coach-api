@@ -40,7 +40,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Response"
+                  "$ref": "#/components/schemas/GetPlayerResponse"
                 }
               }
             }
@@ -56,7 +56,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Request"
+                "$ref": "#/components/schemas/SavePlayerRequest"
               }
             }
           },
@@ -140,7 +140,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Request"
+                "$ref": "#/components/schemas/AnswerCardRequest"
               }
             }
           },
@@ -152,7 +152,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Response"
+                  "$ref": "#/components/schemas/AnswerCardResponse"
                 }
               }
             }
@@ -185,7 +185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Response"
+                  "$ref": "#/components/schemas/GetProgressResponse"
                 }
               }
             }
@@ -196,6 +196,54 @@
   },
   "components": {
     "schemas": {
+      "AnswerCardRequest": {
+        "required": [
+          "cardKey",
+          "choice"
+        ],
+        "type": "object",
+        "properties": {
+          "cardKey": {
+            "type": "string"
+          },
+          "choice": {
+            "type": "string"
+          }
+        }
+      },
+      "AnswerCardResponse": {
+        "required": [
+          "correct",
+          "answer",
+          "why",
+          "rule",
+          "xpEarned",
+          "streak"
+        ],
+        "type": "object",
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "xpEarned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "streak": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Fact": {
         "required": [
           "label",
@@ -246,6 +294,65 @@
           },
           "playable": {
             "type": "boolean"
+          }
+        }
+      },
+      "GetPlayerResponse": {
+        "required": [
+          "callsign",
+          "faction",
+          "cardsPerSession"
+        ],
+        "type": "object",
+        "properties": {
+          "callsign": {
+            "type": "string"
+          },
+          "faction": {
+            "type": "string"
+          },
+          "cardsPerSession": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "GetProgressResponse": {
+        "required": [
+          "armyPoints",
+          "goalPoints",
+          "xp",
+          "streak",
+          "bestStreak",
+          "skills"
+        ],
+        "type": "object",
+        "properties": {
+          "armyPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "goalPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "xp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "streak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bestStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillProgress"
+            }
           }
         }
       },
@@ -327,7 +434,7 @@
           }
         }
       },
-      "Request": {
+      "SavePlayerRequest": {
         "required": [
           "callsign",
           "faction",
@@ -347,21 +454,40 @@
           }
         }
       },
-      "Response": {
+      "SkillProgress": {
         "required": [
-          "callsign",
-          "faction",
-          "cardsPerSession"
+          "id",
+          "name",
+          "pitch",
+          "cards",
+          "seen",
+          "due",
+          "percent"
         ],
         "type": "object",
         "properties": {
-          "callsign": {
+          "id": {
             "type": "string"
           },
-          "faction": {
+          "name": {
             "type": "string"
           },
-          "cardsPerSession": {
+          "pitch": {
+            "type": "string"
+          },
+          "cards": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "due": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percent": {
             "type": "integer",
             "format": "int32"
           }
