@@ -1,0 +1,25 @@
+using Api.Features.Armies;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace Api.Features.Stratagems;
+
+public static class ListStratagems
+{
+    /// <param name="Units">Your units that can use it. Empty when every unit can.</param>
+    public sealed record StratagemAdvice(Stratagem Stratagem, bool Usable, IReadOnlyList<string> Units);
+
+    public static void Map(IEndpointRouteBuilder app) =>
+        app.MapGet("/stratagems", Handle).WithName("listStratagems").WithTags("Stratagems");
+
+    private static Ok<IReadOnlyList<StratagemAdvice>> Handle(ArmyFolder folder)
+    {
+        var army = folder.Load();
+        return TypedResults.Ok<IReadOnlyList<StratagemAdvice>>([.. Stratagem.All.Concat(army.Notes.Stratagems).Select(s => Advise(s, army))]);
+    }
+
+    public static StratagemAdvice Advise(Stratagem stratagem, Army army)
+    {
+        IReadOnlyList<string> units = [.. army.With([.. stratagem.Needs]).Select(u => u.Name)];
+        return new(stratagem, stratagem.Needs.Count == 0 || units.Count > 0, units);
+    }
+}

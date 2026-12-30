@@ -193,15 +193,60 @@
         }
       }
     },
-    "/api/training/duel": {
+    "/api/lessons": {
       "get": {
         "tags": [
-          "Training"
+          "Lessons"
         ],
-        "operationId": "getDuel",
+        "operationId": "listLessons",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LessonSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/{id}": {
+      "get": {
+        "tags": [
+          "Lessons"
+        ],
+        "operationId": "getLesson",
         "parameters": [
           {
-            "name": "after",
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Unit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Weapon",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Target",
             "in": "query",
             "schema": {
               "type": "string"
@@ -214,7 +259,63 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GetDuelResponse"
+                  "$ref": "#/components/schemas/GetLessonResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/lessons/{id}/finish": {
+      "post": {
+        "tags": [
+          "Lessons"
+        ],
+        "operationId": "finishLesson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinishLessonResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/army": {
+      "get": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "getArmy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetArmyResponse"
                 }
               }
             }
@@ -222,42 +323,22 @@
         }
       }
     },
-    "/api/training/duel/rolls": {
-      "post": {
+    "/api/stratagems": {
+      "get": {
         "tags": [
-          "Training"
+          "Stratagems"
         ],
-        "operationId": "rollDuel",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RollDuelRequest"
-              }
-            }
-          },
-          "required": true
-        },
+        "operationId": "listStratagems",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RollDuelResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StratagemAdvice"
+                  }
                 }
               }
             }
@@ -268,6 +349,37 @@
   },
   "components": {
     "schemas": {
+      "Actor": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "models",
+          "stats"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "models": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stat"
+            }
+          }
+        }
+      },
       "AnswerCardRequest": {
         "required": [
           "cardKey",
@@ -316,21 +428,85 @@
           }
         }
       },
-      "DuelStep": {
+      "Ask": {
         "required": [
-          "name",
-          "needed",
-          "dice"
+          "text",
+          "options",
+          "answer",
+          "why"
         ],
         "type": "object",
         "properties": {
-          "name": {
+          "text": {
             "type": "string"
           },
-          "needed": {
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answer": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      },
+      "Choice": {
+        "required": [
+          "melee",
+          "unit",
+          "weapon",
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "melee": {
+            "type": "boolean"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "weapon": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        }
+      },
+      "DiceRoll": {
+        "required": [
+          "who",
+          "dice",
+          "target",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "who": {
             "type": "string"
           },
           "dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "target": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "result": {
+            "type": "string"
+          },
+          "together": {
+            "type": "boolean"
+          },
+          "again": {
             "type": "array",
             "items": {
               "type": "integer",
@@ -351,6 +527,34 @@
           },
           "value": {
             "type": "string"
+          },
+          "of": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FinishLessonResponse": {
+        "required": [
+          "xpEarned",
+          "firstTime"
+        ],
+        "type": "object",
+        "properties": {
+          "xpEarned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "firstTime": {
+            "type": "boolean"
           }
         }
       },
@@ -392,26 +596,71 @@
           }
         }
       },
-      "GetDuelResponse": {
+      "GetArmyResponse": {
         "required": [
-          "key",
-          "facts",
-          "attacks"
+          "name",
+          "isYours",
+          "units"
         ],
         "type": "object",
         "properties": {
-          "key": {
+          "name": {
             "type": "string"
           },
-          "facts": {
+          "isYours": {
+            "type": "boolean"
+          },
+          "units": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Fact"
+              "$ref": "#/components/schemas/UnitChoice"
+            }
+          }
+        }
+      },
+      "GetLessonResponse": {
+        "required": [
+          "id",
+          "title",
+          "drill",
+          "cast",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "drill": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Actor"
             }
           },
-          "attacks": {
-            "type": "integer",
-            "format": "int32"
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            }
+          },
+          "choice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ]
           }
         }
       },
@@ -519,13 +768,68 @@
           }
         }
       },
+      "LessonSummary": {
+        "required": [
+          "id",
+          "title",
+          "pitch",
+          "drill",
+          "done"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pitch": {
+            "type": "string"
+          },
+          "drill": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "done": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Look": {
+        "required": [
+          "of",
+          "label",
+          "value",
+          "means"
+        ],
+        "type": "object",
+        "properties": {
+          "of": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "means": {
+            "type": "string"
+          }
+        }
+      },
       "Question": {
         "required": [
           "key",
           "skill",
           "text",
           "facts",
-          "options"
+          "options",
+          "help",
+          "lesson"
         ],
         "type": "object",
         "properties": {
@@ -549,55 +853,31 @@
             "items": {
               "type": "string"
             }
-          }
-        }
-      },
-      "RollDuelRequest": {
-        "required": [
-          "key",
-          "guess"
-        ],
-        "type": "object",
-        "properties": {
-          "key": {
+          },
+          "help": {
             "type": "string"
           },
-          "guess": {
-            "type": "integer",
-            "format": "int32"
+          "lesson": {
+            "type": "string"
           }
         }
       },
-      "RollDuelResponse": {
+      "Row": {
         "required": [
-          "steps",
-          "through",
-          "average",
-          "close",
-          "xpEarned"
+          "when",
+          "result"
         ],
         "type": "object",
         "properties": {
-          "steps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DuelStep"
-            }
+          "when": {
+            "type": "string"
           },
-          "through": {
-            "type": "integer",
-            "format": "int32"
+          "result": {
+            "type": "string"
           },
-          "average": {
-            "type": "number",
-            "format": "double"
-          },
-          "close": {
-            "type": "boolean"
-          },
-          "xpEarned": {
-            "type": "integer",
-            "format": "int32"
+          "applies": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -629,7 +909,8 @@
           "cards",
           "seen",
           "due",
-          "percent"
+          "percent",
+          "lesson"
         ],
         "type": "object",
         "properties": {
@@ -657,6 +938,221 @@
           "percent": {
             "type": "integer",
             "format": "int32"
+          },
+          "lesson": {
+            "type": "string"
+          }
+        }
+      },
+      "Stat": {
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "Step": {
+        "required": [
+          "title",
+          "text",
+          "rule"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "look": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Look"
+            }
+          },
+          "table": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            }
+          },
+          "ask": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Ask"
+              }
+            ]
+          },
+          "roll": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DiceRoll"
+              }
+            ]
+          },
+          "fallen": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "Stratagem": {
+        "required": [
+          "id",
+          "name",
+          "cost",
+          "turn",
+          "phase",
+          "level",
+          "rule",
+          "does",
+          "moment",
+          "tip"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "turn": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "does": {
+            "type": "string"
+          },
+          "moment": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "string"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "StratagemAdvice": {
+        "required": [
+          "stratagem",
+          "usable",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "stratagem": {
+            "$ref": "#/components/schemas/Stratagem"
+          },
+          "usable": {
+            "type": "boolean"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "UnitChoice": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "models",
+          "weapons"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "models": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weapons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeaponChoice"
+            }
+          }
+        }
+      },
+      "WeaponChoice": {
+        "required": [
+          "name",
+          "melee",
+          "later"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "melee": {
+            "type": "boolean"
+          },
+          "later": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }
@@ -671,6 +1167,15 @@
     },
     {
       "name": "Training"
+    },
+    {
+      "name": "Lessons"
+    },
+    {
+      "name": "Army"
+    },
+    {
+      "name": "Stratagems"
     }
   ]
 }

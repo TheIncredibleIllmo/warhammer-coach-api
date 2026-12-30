@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Api.Features.Lessons;
 using Api.Features.Players;
 using Api.Features.Training;
 using Xunit;
@@ -50,13 +51,13 @@ public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    public async Task Overlapping_answers_and_duels_lose_no_points()
+    public async Task Overlapping_answers_and_lessons_lose_no_points()
     {
         var before = await GetProgressAsync();
 
-        var duels = Enumerable.Range(0, 10).Select(_ => RollAsync(Duel.All.Keys[0]));
+        var lessons = Enumerable.Range(0, 10).Select(async _ => (await FinishAsync("turn")).XpEarned);
         var answers = Enumerable.Range(0, 10).Select(async _ => (await AnswerAsync("hit-3-open", "3+")).XpEarned);
-        var earned = await Task.WhenAll(duels.Concat(answers));
+        var earned = await Task.WhenAll(lessons.Concat(answers));
 
         Assert.Equal(before.Xp + earned.Sum(), (await GetProgressAsync()).Xp);
     }
@@ -74,39 +75,42 @@ public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    public async Task Rolling_a_duel_returns_three_steps_and_earns_points()
+    public async Task Every_question_brings_help_and_the_lesson_behind_it()
     {
-        var duel = await _client.GetFromJsonAsync<GetDuel.Response>("/api/training/duel", Ct);
+        var session = await _client.GetFromJsonAsync<List<StartSession.Question>>("/api/training/session?skill=charge&size=5", Ct);
+
+        Assert.All(session!, q => Assert.Equal(("charge", true), (q.Lesson, q.Help.Length > 0)));
+    }
+
+    [Fact]
+    public async Task A_finished_lesson_is_remembered_and_pays_most_the_first_time()
+    {
         var before = await GetProgressAsync();
 
-        var response = await _client.PostAsJsonAsync("/api/training/duel/rolls", new RollDuel.Request(duel!.Key, 2), Ct);
-        var roll = (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<RollDuel.Response>(Ct))!;
-        var after = await GetProgressAsync();
+        var first = await FinishAsync("move");
+        var again = await FinishAsync("move");
+        var lessons = await _client.GetFromJsonAsync<List<ListLessons.LessonSummary>>("/api/lessons", Ct);
 
-        Assert.Equal(["Hit", "Wound", "Save"], roll.Steps.Select(s => s.Name));
-        Assert.True(after.Xp > before.Xp);
-        Assert.Equal(before.Xp + roll.XpEarned, after.Xp);
+        Assert.True(first.FirstTime);
+        Assert.False(again.FirstTime);
+        Assert.True(first.XpEarned > again.XpEarned);
+        Assert.Equal(before.Xp + first.XpEarned + again.XpEarned, (await GetProgressAsync()).Xp);
+        Assert.True(lessons!.Single(l => l.Id == "move").Done);
+        Assert.False(lessons!.Single(l => l.Id == "fight").Done);
     }
+
+    [Theory]
+    [InlineData("/api/lessons/nope", HttpStatusCode.NotFound)]
+    [InlineData("/api/lessons/shoot?unit=nobody", HttpStatusCode.NotFound)]
+    [InlineData("/api/lessons/shoot?unit=line-squad&weapon=Long%20Rifle&target=iron-walker", HttpStatusCode.OK)]
+    [InlineData("/api/army", HttpStatusCode.OK)]
+    [InlineData("/api/stratagems", HttpStatusCode.OK)]
+    public async Task Pages_answer_and_unknown_names_are_not_found(string path, HttpStatusCode expected) =>
+        Assert.Equal(expected, (await _client.GetAsync(path, Ct)).StatusCode);
 
     [Fact]
-    public async Task The_next_duel_is_never_the_one_just_played()
-    {
-        var played = Duel.All.Keys[0];
-
-        for (var i = 0; i < 50; i++)
-        {
-            var next = await _client.GetFromJsonAsync<GetDuel.Response>($"/api/training/duel?after={played}", Ct);
-            Assert.NotEqual(played, next!.Key);
-        }
-    }
-
-    [Fact]
-    public async Task An_unknown_duel_is_not_found()
-    {
-        var response = await _client.PostAsJsonAsync("/api/training/duel/rolls", new RollDuel.Request("nope", 1), Ct);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
+    public async Task An_unknown_lesson_cannot_be_finished() =>
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync("/api/lessons/nope/finish", null, Ct)).StatusCode);
 
     private async Task<AnswerCard.Response> AnswerAsync(string card, string choice)
     {
@@ -114,10 +118,10 @@ public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
         return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<AnswerCard.Response>(Ct))!;
     }
 
-    private async Task<int> RollAsync(string duel)
+    private async Task<FinishLesson.Response> FinishAsync(string lesson)
     {
-        var response = await _client.PostAsJsonAsync("/api/training/duel/rolls", new RollDuel.Request(duel, 2), Ct);
-        return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<RollDuel.Response>(Ct))!.XpEarned;
+        var response = await _client.PostAsync($"/api/lessons/{lesson}/finish", null, Ct);
+        return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<FinishLesson.Response>(Ct))!;
     }
 
     private async Task<GetProgress.Response> GetProgressAsync() =>

@@ -34,19 +34,4 @@ public sealed class ValidatorTests
     [InlineData(null, "4+", false)]
     public void Answer_must_be_an_option_of_the_card(string? card, string choice, bool valid) =>
         Assert.Equal(valid, new AnswerCard.Validator().Validate(new AnswerCard.Request(card!, choice)).IsValid);
-
-    [Theory]
-    [InlineData("duel", 0, true)]
-    [InlineData("duel", 40, true)]
-    [InlineData("duel", -1, false)]
-    [InlineData("duel", 41, false)]
-    [InlineData("", 1, false)]
-    public void Duel_roll_needs_a_key_and_a_sane_guess(string key, int guess, bool valid) =>
-        Assert.Equal(valid, new RollDuel.Validator().Validate(new RollDuel.Request(key, guess)).IsValid);
-
-    [Theory]
-    [InlineData(60, true)]
-    [InlineData(61, false)]
-    public void Duel_key_has_a_maximum_length(int length, bool valid) =>
-        Assert.Equal(valid, new RollDuel.Validator().Validate(new RollDuel.Request(new string('a', length), 1)).IsValid);
 }

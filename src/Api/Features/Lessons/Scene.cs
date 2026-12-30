@@ -1,0 +1,44 @@
+using Api.Features.Armies;
+
+namespace Api.Features.Lessons;
+
+/// <summary>The units a lesson is played with, chosen by what they are good at.</summary>
+public sealed record Scene(Army Army, Random Random)
+{
+    /// <summary>Set for the lessons about attacks, where the player may choose who attacks whom.</summary>
+    public Attack? Attack { get; init; }
+
+    /// <summary>The squad that counts most on an objective.</summary>
+    public Unit Holder => Army.Units.OrderBy(u => u.IsBig).ThenByDescending(u => u.Control).First();
+
+    /// <summary>The unit that hits hardest in combat, big machines aside when there is a choice.</summary>
+    public Unit Fighter => Best(melee: true, Army.Units.Where(u => u != Holder))?.Attacker ?? Army.Units.First(u => u != Holder);
+
+    /// <summary>
+    /// The attack the player asked for, or an easy one to begin with. Null when a chosen name does not exist
+    /// or the weapon has no lesson yet.
+    /// </summary>
+    public Attack? Choose(bool melee, GetLesson.Request wanted)
+    {
+        var (unit, target) = (Army.Find(wanted.Unit), Army.Find(wanted.Target));
+        if ((unit is null && wanted.Unit is not null) || (target is null && wanted.Target is not null)) return null;
+
+        IEnumerable<Unit> candidates = unit is not null ? [unit] : !melee && Holder.Ready(melee).Any() ? [Holder] : Army.Units;
+        if (Best(melee, candidates) is not { } attack) return null;
+
+        var weapon = wanted.Weapon is null ? attack.Weapon : attack.Attacker.Ready(melee).FirstOrDefault(w => w.Name == wanted.Weapon);
+        return weapon is null ? null : attack with { Weapon = weapon, Target = target ?? attack.Target };
+    }
+
+    private Attack? Best(bool melee, IEnumerable<Unit> units) =>
+        units.SelectMany(u => u.Ready(melee).Select(w => new Attack(u, w, EasyTarget(u))))
+            .OrderBy(a => a.Attacker.IsBig)
+            .ThenByDescending(a => a.Average() * a.Weapon.Damage)
+            .FirstOrDefault();
+
+    /// <summary>The easiest target to learn on: a squad with only one kind of save.</summary>
+    private Unit EasyTarget(Unit attacker) =>
+        Army.Units.Where(u => u != attacker)
+            .OrderBy(u => u.IsBig).ThenBy(u => u.Stats.Invulnerable is not null).ThenByDescending(u => u.Models)
+            .First();
+}

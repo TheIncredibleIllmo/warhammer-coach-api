@@ -12,7 +12,7 @@ public interface ITrainingRepository
 
     /// <summary>
     /// Changes the player and saves, together with any record changed on the way. The player is locked
-    /// meanwhile, so overlapping answers and duels wait for each other and no XP is lost.
+    /// meanwhile, so overlapping answers and lessons wait for each other and no XP is lost.
     /// </summary>
     Task<T> ChangePlayerAsync<T>(Func<Player, Task<T>> change, CancellationToken ct);
 

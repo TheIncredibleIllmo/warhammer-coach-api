@@ -1,3 +1,5 @@
+using Api.Features.Lessons;
+using Api.Features.Stratagems;
 using Api.Features.Training;
 using Api.Features.Training.Decks;
 using Xunit;
@@ -57,6 +59,74 @@ public sealed class DeckTests
             Assert.Equal(card.Options.Count, card.Options.Distinct().Count());
             Assert.Contains(card.Skill, skills);
             Assert.True(card.Key.Length <= 60);
+            Assert.All(card.Options, option => Assert.InRange(option.Length, 1, AnswerCard.LongestOption));
+        });
+    }
+
+    [Fact]
+    public void Every_skill_has_cards_help_and_a_lesson()
+    {
+        var lessons = Lesson.All.Select(l => l.Id).ToHashSet();
+
+        Assert.All(Skill.All, skill =>
+        {
+            Assert.Contains(CardLibrary.Cards.Values, c => c.Skill == skill.Id);
+            Assert.NotEmpty(skill.Help);
+            Assert.Contains(skill.Lesson, lessons);
+        });
+    }
+
+    [Theory]
+    [InlineData("Normal move", null, 6)]
+    [InlineData("Advance", 4, 10)]
+    [InlineData("Fall back", null, 6)]
+    [InlineData("Remain stationary", null, 0)]
+    public void Only_an_advance_adds_a_die_to_the_move(string type, int? roll, int expected) =>
+        Assert.Equal(expected, MoveDeck.Reach(new MoveDeck.Order(6, type, roll)));
+
+    [Theory]
+    [InlineData(2, 9, true)]
+    [InlineData(2.1, 9, false)]
+    [InlineData(2, 9.1, false)]
+    public void Coherency_needs_a_mate_close_by_and_nobody_too_far(double nearest, double farthest, bool expected) =>
+        Assert.Equal(expected, MoveDeck.InCoherency(new MoveDeck.Spacing(nearest, farthest)));
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2.1, false)]
+    public void Engagement_reaches_two_inches(double gap, bool expected) => Assert.Equal(expected, MoveDeck.Engaged(gap));
+
+    [Theory]
+    [InlineData(2, 100)]
+    [InlineData(7, 58)]
+    [InlineData(9, 28)]
+    [InlineData(12, 3)]
+    [InlineData(13, 0)]
+    public void Charge_odds_count_the_36_ways_two_dice_can_fall(int needed, int percent) =>
+        Assert.Equal(percent, ChargeDeck.Odds(needed));
+
+    [Fact]
+    public void A_charge_must_cover_the_whole_gap() => Assert.Equal(6, ChargeDeck.Needed(5.5));
+
+    [Theory]
+    [InlineData(6, 18, true)]
+    [InlineData(6, 19, false)]
+    public void A_threat_is_the_move_plus_the_longest_charge(int move, int distance, bool expected) =>
+        Assert.Equal(expected, OpeningDeck.CanReach(new OpeningDeck.Threat(move, distance)));
+
+    [Fact]
+    public void Only_one_stratagem_fits_each_moment()
+    {
+        var byName = Stratagem.All.ToDictionary(s => s.Name);
+
+        Assert.All(CardLibrary.Cards.Values.Where(c => c.Key.StartsWith("stratagem-moment-", StringComparison.Ordinal)), card =>
+        {
+            Assert.Equal(3, card.Options.Count);
+            Assert.All(card.Options.Where(o => o != card.Answer), wrong =>
+            {
+                Assert.NotEqual(byName[card.Answer].Phase, byName[wrong].Phase);
+                Assert.NotEqual("Any", byName[wrong].Phase);
+            });
         });
     }
 }

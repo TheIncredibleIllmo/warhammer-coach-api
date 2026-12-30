@@ -13,6 +13,9 @@ public sealed class Player
     public int Streak { get; set; }
     public int BestStreak { get; set; }
 
+    /// <summary>Ids of the lessons the player has finished.</summary>
+    public List<string> LessonsDone { get; set; } = [];
+
     /// <summary>Updates streak and XP, and returns the XP earned.</summary>
     public int Score(bool correct)
     {

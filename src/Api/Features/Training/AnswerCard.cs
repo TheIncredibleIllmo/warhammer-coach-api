@@ -6,6 +6,8 @@ namespace Api.Features.Training;
 
 public static class AnswerCard
 {
+    public const int LongestOption = 40;
+
     public sealed record Request(string CardKey, string Choice);
 
     public sealed record Response(bool Correct, string Answer, string Why, string Rule, int XpEarned, int Streak);
@@ -15,7 +17,7 @@ public static class AnswerCard
         public Validator()
         {
             RuleFor(r => r.CardKey).NotEmpty().MaximumLength(60);
-            RuleFor(r => r.Choice).NotEmpty().MaximumLength(20);
+            RuleFor(r => r.Choice).NotEmpty().MaximumLength(LongestOption);
             RuleFor(r => r.Choice)
                 .Must((request, choice) => CardLibrary.Cards[request.CardKey].Options.Contains(choice))
                 .WithMessage("Choose one of the card's options.")

@@ -1,4 +1,5 @@
 using Api.Common;
+using Api.Features.Armies;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -8,9 +9,14 @@ public static class StartSession
 {
     public sealed record Request(string? Skill, int Size = 10);
 
-    /// <summary>A card without its answer.</summary>
-    public sealed record Question(
-        string Key, string Skill, string Text, IReadOnlyList<Fact> Facts, IReadOnlyList<string> Options);
+    /// <summary>A card without its answer, but with a hint on how to work it out.</summary>
+    public sealed record Question(string Key, string Skill, string Text, IReadOnlyList<Fact> Facts, IReadOnlyList<string> Options)
+    {
+        public required string Help { get; init; }
+
+        /// <summary>The lesson that explains it step by step.</summary>
+        public required string Lesson { get; init; }
+    }
 
     public sealed class Validator : AbstractValidator<Request>
     {
@@ -34,12 +40,17 @@ public static class StartSession
         [AsParameters] Request request, Handler handler, CancellationToken ct) =>
         TypedResults.Ok(await handler.HandleAsync(request, ct));
 
-    public sealed class Handler(ITrainingRepository training, TimeProvider clock)
+    public sealed class Handler(ITrainingRepository training, ArmyFolder folder, TimeProvider clock)
     {
-        /// <summary>Due cards first (most missed on top), then new ones, then whatever is due soonest.</summary>
+        private static readonly Dictionary<string, int> LearningOrder = Skill.All.Select((s, i) => (s.Id, i)).ToDictionary();
+
+        /// <summary>
+        /// Due cards first (most missed on top), then new ones in learning order, then whatever is due soonest.
+        /// </summary>
         public async Task<IReadOnlyList<Question>> HandleAsync(Request request, CancellationToken ct)
         {
             var now = clock.GetUtcNow();
+            var army = folder.Load();
             var memories = (await training.ListMemoriesAsync(ct)).ToDictionary(m => m.CardKey);
 
             return CardLibrary.Cards.Values
@@ -48,10 +59,21 @@ public static class StartSession
                 .OrderBy(x => x.Memory switch { null => 1, var m when m.DueAt <= now => 0, _ => 2 })
                 .ThenByDescending(x => x.Memory?.DueAt <= now ? x.Memory.Misses : 0)
                 .ThenBy(x => x.Memory?.DueAt)
+                .ThenBy(x => x.Memory is null ? LearningOrder[x.Card.Skill] : 0)
                 .ThenBy(x => x.Shuffle)
                 .Take(request.Size)
-                .Select(x => new Question(x.Card.Key, x.Card.Skill, x.Card.Question, x.Card.Facts, x.Card.Options))
+                .Select(x => Ask(x.Card, army))
                 .ToList();
+        }
+
+        private static Question Ask(Card card, Army army)
+        {
+            var skill = Skill.All[LearningOrder[card.Skill]];
+            return new Question(card.Key, card.Skill, card.Question, Casting.Cast(card, army), card.Options)
+            {
+                Help = skill.Help,
+                Lesson = skill.Lesson,
+            };
         }
     }
 }

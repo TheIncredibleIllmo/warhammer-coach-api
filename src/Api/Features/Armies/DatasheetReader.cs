@@ -1,0 +1,90 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Api.Features.Armies;
+
+/// <summary>Reads the text files that <c>extractor/</c> makes from the owner's datasheets. They never enter the repo.</summary>
+public static partial class DatasheetReader
+{
+    /// <summary>Abilities that change nothing in the lessons, or only within half range, which the lessons avoid.</summary>
+    private static readonly string[] Harmless =
+        ["ASSAULT", "CLOSE-QUARTERS", "HEAVY", "IGNORES COVER", "MELTA", "ONE SHOT", "PRECISION", "PSYCHIC"];
+
+    /// <summary>Returns null when the numbers cannot be read: no guessing.</summary>
+    public static Unit? Read(string text)
+    {
+        var sections = text.Split("\n## ").ToDictionary(s => s.Split('\n')[0].Trim(), s => s, StringComparer.OrdinalIgnoreCase);
+        var name = NameLine().Match(text);
+        var stats = StatLine().Match(text);
+        if (!name.Success || !stats.Success) return null;
+
+        int Stat(string key) => Number(stats.Groups[key].Value);
+        var invulnerable = Section("INVULNERABLE SAVE") is { Length: > 0 } save && Digits().Match(save) is { Success: true } found
+            ? Number(found.Value)
+            : (int?)null;
+
+        return new Unit(
+            CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.Groups[1].Value.Trim().ToLowerInvariant()).Replace(" In ", " in "),
+            Models: 1,
+            new Stats(Stat("m"), Stat("t"), Stat("sv"), Stat("w"), Stat("ld"), Stat("oc"), invulnerable))
+        {
+            Weapons = [.. WeaponLine().Matches(text).Select(ReadWeapon)],
+            Keywords = [.. $"{Section("KEYWORDS")};{Section("CORE ABILITIES")}".Split([';', ',', '\n']).Select(k => k.Trim().ToUpperInvariant()).Where(k => k.Length > 0)],
+        };
+
+        string Section(string title) => sections.TryGetValue(title, out var body) ? string.Join('\n', body.Split('\n').Skip(1)) : "";
+    }
+
+    private static Weapon ReadWeapon(Match line)
+    {
+        string Text(string key) => line.Groups[key].Value;
+        var abilities = Text("abilities").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var unknown = abilities.FirstOrDefault(a => !IsKnown(a));
+        var torrent = abilities.Contains("TORRENT");
+        var skill = Digits().Match(Text("skill"));
+
+        string? later = unknown is not null ? $"It uses [{unknown}], which has no lesson yet."
+            : !int.TryParse(Text("a"), out _) ? "Its number of attacks is rolled, which has no lesson yet."
+            : !int.TryParse(Text("d"), out _) ? "Its damage is rolled, which has no lesson yet."
+            : !torrent && !skill.Success ? "Its skill could not be read. Check the datasheet file."
+            : null;
+
+        return new Weapon(
+            Text("name").Trim(), Number(Text("range")), Number(Text("a")), skill.Success ? Number(skill.Value) : 0,
+            Number(Text("s")), Math.Abs(Number(Text("ap"))), Number(Text("d")))
+        {
+            Torrent = torrent,
+            TwinLinked = abilities.Contains("TWIN-LINKED"),
+            Blast = Level("BLAST"),
+            SustainedHits = Level("SUSTAINED HITS"),
+            RapidFire = Level("RAPID FIRE"),
+            Later = later,
+        };
+
+        // "BLAST 2" is 2, a bare "BLAST" is 1, no BLAST is 0.
+        int Level(string ability) =>
+            abilities.FirstOrDefault(a => Base(a) == ability) is not { } found ? 0
+            : Digits().Match(found) is { Success: true } level ? Number(level.Value)
+            : 1;
+    }
+
+    private static bool IsKnown(string ability) =>
+        Base(ability) is var name && (Harmless.Contains(name) || name is "TORRENT" or "TWIN-LINKED" or "BLAST" or "SUSTAINED HITS" or "RAPID FIRE");
+
+    private static string Base(string ability) => ability.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ' ');
+
+    /// <summary>Zero for anything that is not a plain number, such as Melee or D6.</summary>
+    private static int Number(string text) => int.TryParse(text, CultureInfo.InvariantCulture, out var number) ? number : 0;
+
+    [GeneratedRegex(@"^DATASHEET: (.+)$", RegexOptions.Multiline)]
+    private static partial Regex NameLine();
+
+    [GeneratedRegex(@"^M (?<m>\d+)"" \| T (?<t>\d+) \| SV (?<sv>\d)\+ \| W (?<w>\d+) \| LD (?<ld>\d+)\+ \| OC (?<oc>\d+)", RegexOptions.Multiline)]
+    private static partial Regex StatLine();
+
+    [GeneratedRegex(@"^- (?<name>.+?)(?: \[(?<abilities>[^\]]*)\])?: Range (?<range>\d+|Melee)""? \| A (?<a>\S+) \| [BW]S (?<skill>\S+) \| S (?<s>\d+) \| AP (?<ap>-?\d+) \| D (?<d>\S+)\s*$", RegexOptions.Multiline)]
+    private static partial Regex WeaponLine();
+
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex Digits();
+}

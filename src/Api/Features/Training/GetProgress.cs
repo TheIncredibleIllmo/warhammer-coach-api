@@ -8,7 +8,11 @@ public static class GetProgress
     /// <summary>How much of a card's points each box is worth. A first correct answer already counts.</summary>
     private static readonly double[] BoxWorth = [0, 0.4, 0.6, 0.75, 0.9, 1];
 
-    public sealed record SkillProgress(string Id, string Name, string Pitch, int Cards, int Seen, int Due, int Percent);
+    public sealed record SkillProgress(string Id, string Name, string Pitch, int Cards, int Seen, int Due, int Percent)
+    {
+        /// <summary>The lesson that explains it step by step.</summary>
+        public required string Lesson { get; init; }
+    }
 
     public sealed record Response(
         int ArmyPoints, int GoalPoints, int Xp, int Streak, int BestStreak, IReadOnlyList<SkillProgress> Skills);
@@ -39,7 +43,10 @@ public static class GetProgress
 
             return new SkillProgress(
                 skill.Id, skill.Name, skill.Pitch, cards, seen.Count,
-                seen.Count(m => m.DueAt <= now), (int)(100 * seen.Sum(m => BoxWorth[m.Box]) / cards));
+                seen.Count(m => m.DueAt <= now), (int)(100 * seen.Sum(m => BoxWorth[m.Box]) / cards))
+            {
+                Lesson = skill.Lesson,
+            };
         }
     }
 

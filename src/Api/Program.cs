@@ -1,8 +1,11 @@
 using System.Text.Json.Serialization;
 using Api.Common;
 using Api.Data;
+using Api.Features.Armies;
 using Api.Features.Formats;
+using Api.Features.Lessons;
 using Api.Features.Players;
+using Api.Features.Stratagems;
 using Api.Features.Training;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +20,7 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 // Numbers stay numbers in the OpenAPI document, so the UI gets clean types.
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 
+builder.Services.AddSingleton<ArmyFolder>();
 builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
 builder.Services.AddScoped<ITrainingRepository, TrainingRepository>();
 builder.Services.AddScoped<StartSession.Handler>();
@@ -41,8 +45,11 @@ SavePlayer.Map(api);
 StartSession.Map(api);
 AnswerCard.Map(api);
 GetProgress.Map(api);
-GetDuel.Map(api);
-RollDuel.Map(api);
+ListLessons.Map(api);
+GetLesson.Map(api);
+FinishLesson.Map(api);
+GetArmy.Map(api);
+ListStratagems.Map(api);
 
 app.Run();
 
