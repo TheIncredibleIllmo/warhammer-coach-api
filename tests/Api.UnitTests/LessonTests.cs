@@ -88,7 +88,7 @@ public sealed class LessonTests
     [Theory]
     [InlineData("shoot", "line-squad", "Long Rifle", "iron-walker", true)]
     [InlineData("shoot", "iron-walker", "Twin Cannon", "iron-walker", true)] // both armies may have one
-    [InlineData("shoot", "iron-walker", "Fire Spout", "line-squad", false)] // no lesson for this weapon yet
+    [InlineData("shoot", "iron-walker", "Fire Spout", "line-squad", true)] // rolls for its number of attacks
     [InlineData("shoot", "line-squad", "Boots and Blades", "iron-walker", false)] // melee weapons do not shoot
     [InlineData("shoot", "nobody", null, null, false)]
     [InlineData("shoot", null, null, "nobody", false)]
@@ -118,9 +118,8 @@ public sealed class LessonTests
     {
         var threeWounds = new Attack(Line, new Weapon("Test", 24, 2, 3, 4, 1, Damage: 2), Shield);
 
-        Assert.Equal(2, threeWounds.ThroughPerModel); // 2 damage on 3 wounds: two of them for each model
-        Assert.Equal((0, 1, 1, 2), (threeWounds.Fallen(1), threeWounds.Fallen(2), threeWounds.Fallen(3), threeWounds.Fallen(4)));
-        Assert.Equal(5, threeWounds.Fallen(99));
+        Assert.Equal([0, 1, 1, 2], new[] { 1, 2, 3, 4 }.Select(n => threeWounds.Take([.. Enumerable.Repeat(2, n)]).Fallen));
+        Assert.Equal((5, 0), threeWounds.Take([.. Enumerable.Repeat(2, 99)]));
     }
 
     [Fact]
@@ -163,7 +162,7 @@ public sealed class LessonTests
         foreach (var attack in Army.Units.SelectMany(u => u.Weapons.Where(w => w.Later is null).Select(w => new Attack(u, w, Shield))))
         {
             var random = new Random(7);
-            var measured = Enumerable.Range(0, 20_000).Average(_ => attack.Roll(random).Through);
+            var measured = Enumerable.Range(0, 20_000).Average(_ => attack.RollAttacks(random).Roll(random).Through);
 
             Assert.InRange(measured, attack.Average() - 0.15, attack.Average() + 0.15);
         }

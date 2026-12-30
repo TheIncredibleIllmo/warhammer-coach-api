@@ -21,6 +21,12 @@ public sealed record Weapon(string Name, int Range, int Attacks, int Skill, int 
     /// <summary>Extra hits for each 6 to hit.</summary>
     public int SustainedHits { get; init; }
 
+    /// <summary>A 6 to hit wounds by itself, without a wound roll.</summary>
+    public bool Lethal { get; init; }
+
+    /// <summary>A 6 to wound skips the save.</summary>
+    public bool Devastating { get; init; }
+
     /// <summary>Extra dice within half range.</summary>
     public int RapidFire { get; init; }
 

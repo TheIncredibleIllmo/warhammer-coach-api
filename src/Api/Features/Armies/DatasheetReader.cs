@@ -60,11 +60,14 @@ public static partial class DatasheetReader
         var abilities = $"{Text("hunter")},{Text("abilities")}".Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var unknown = abilities.FirstOrDefault(a => !IsKnown(a));
         var torrent = abilities.Contains("TORRENT");
+        var lethal = abilities.Contains("LETHAL HITS");
+        var devastating = abilities.Contains("DEVASTATING WOUNDS");
         var skill = Digits().Match(Text("skill"));
 
         string? later = unknown is not null ? T($"It uses [{unknown}], which has no lesson yet.", $"Usa [{unknown}], que todavía no tiene lección.")
-            : !int.TryParse(Text("a"), out _) ? T("Its number of attacks is rolled, which has no lesson yet.", "Su número de ataques se tira con dados, y eso todavía no tiene lección.")
-            : !int.TryParse(Text("d"), out _) ? T("Its damage is rolled, which has no lesson yet.", "Su daño se tira con dados, y eso todavía no tiene lección.")
+            : lethal && devastating ? T("With Lethal Hits and Devastating Wounds, you must choose. That choice has no lesson yet.", "Con Lethal Hits y Devastating Wounds, tienes que elegir. Esa elección todavía no tiene lección.")
+            : !int.TryParse(Text("a"), out _) && RolledNumber.Parse(Text("a")) is null ? T("Its number of attacks could not be read. Check the datasheet file.", "No se pudo leer su número de ataques. Revisa el archivo de la hoja de datos.")
+            : !int.TryParse(Text("d"), out _) && RolledNumber.Parse(Text("d")) is null ? T("Its damage could not be read. Check the datasheet file.", "No se pudo leer su daño. Revisa el archivo de la hoja de datos.")
             : !torrent && !skill.Success ? T("Its skill could not be read. Check the datasheet file.", "No se pudo leer su habilidad. Revisa el archivo de la hoja de datos.")
             : null;
 
@@ -77,6 +80,8 @@ public static partial class DatasheetReader
         {
             Torrent = torrent,
             TwinLinked = abilities.Contains("TWIN-LINKED"),
+            Lethal = lethal,
+            Devastating = devastating,
             Blast = Level("BLAST"),
             SustainedHits = Level("SUSTAINED HITS"),
             RapidFire = Level("RAPID FIRE"),
@@ -130,7 +135,7 @@ public static partial class DatasheetReader
     }
 
     private static bool IsKnown(string ability) =>
-        Base(ability) is var name && (Harmless.Contains(name) || name is "TORRENT" or "TWIN-LINKED" or "BLAST" or "SUSTAINED HITS" or "RAPID FIRE");
+        Base(ability) is var name && (Harmless.Contains(name) || name is "TORRENT" or "TWIN-LINKED" or "BLAST" or "SUSTAINED HITS" or "RAPID FIRE" or "LETHAL HITS" or "DEVASTATING WOUNDS");
 
     private static string Base(string ability) => ability.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ' ');
 

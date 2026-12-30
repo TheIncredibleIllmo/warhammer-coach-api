@@ -40,7 +40,7 @@ public sealed record Scene(Army Army, Random Random)
     private Attack? Best(bool melee, IEnumerable<Unit> units) =>
         units.SelectMany(u => u.Ready(melee).Select(w => new Attack(u, w, EasyTarget(u))))
             .OrderBy(a => a.Attacker.IsBig)
-            .ThenByDescending(a => a.Average() * a.Weapon.Damage)
+            .ThenByDescending(a => a.Average() * (RolledNumber.Parse(a.Weapon.RolledDamage)?.Average ?? a.Weapon.Damage))
             .FirstOrDefault();
 
     /// <summary>The easiest target to learn on: a squad with only one kind of save.</summary>

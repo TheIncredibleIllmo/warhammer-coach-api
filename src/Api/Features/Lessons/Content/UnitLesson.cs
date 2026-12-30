@@ -49,11 +49,11 @@ public static class UnitLesson
             Look =
             [
                 new(weapon.Name, T("Range", "Alcance"), weapon.Melee ? T("Melee", "Combate") : $"{weapon.Range}\"", T("how far it reaches", "hasta dónde llega")),
-                new(weapon.Name, "A", $"{weapon.Attacks}", T("how many dice", "cuántos dados")),
+                new(weapon.Name, "A", weapon.RolledAttacks ?? $"{weapon.Attacks}", T("how many dice", "cuántos dados")),
                 new(weapon.Name, weapon.Melee ? "WS" : "BS", weapon.Torrent ? "-" : $"{weapon.Skill}+", T("what you need to hit", "lo que necesitas para impactar")),
                 new(weapon.Name, "S", $"{weapon.Strength}", T("compared with their T, to wound", "se compara con su T, para herir")),
                 new(weapon.Name, "AP", Ap(weapon.Ap), T("makes their armor worse", "empeora su armadura")),
-                new(weapon.Name, "D", $"{weapon.Damage}", T("damage for each wound that gets through", "daño por cada herida que pasa")),
+                new(weapon.Name, "D", weapon.RolledDamage ?? $"{weapon.Damage}", T("damage for each wound that gets through", "daño por cada herida que pasa")),
             ],
             Ask = new(T("Which number do you compare with the enemy's Toughness?", "¿Qué número comparas con la Resistencia del enemigo?"), ["A", "S", "AP"], "S", T("Strength against Toughness tells you what you need to wound. You will do it in the shooting lesson.", "La Fuerza contra la Resistencia te dice qué necesitas para herir. Lo harás en la lección de disparo."))
             { Help = T("Read the short descriptions under each stat letter in the weapon line above to find which one checks Toughness (T).", "Lee la descripción corta bajo cada letra en la línea del arma arriba para ver cuál se compara con la Resistencia (T).") },

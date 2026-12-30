@@ -11,17 +11,40 @@ public sealed record AttackRoll(IReadOnlyList<int> Hit, IReadOnlyList<int> Wound
 
     public int Hits { get; init; }
 
+    /// <summary>Hits that wounded by themselves (Lethal Hits). They are part of <see cref="Hits"/> and <see cref="Wounds"/>, and have no wound die.</summary>
+    public int Lethal { get; init; }
+
+    /// <summary>Wounds that skipped the save (Devastating Wounds). They are part of <see cref="Wounds"/> and <see cref="Through"/>, and have no save die.</summary>
+    public int Critical { get; init; }
+
     public int Wounds { get; init; }
 
     /// <summary>Wounds the armour did not stop.</summary>
     public int Through { get; init; }
+
+    /// <summary>What each of them takes off, in order: the normal ones first, then the critical ones. A printed number is repeated, a rolled one is different each time.</summary>
+    public IReadOnlyList<int> Damage { get; init; } = [];
+
+    /// <summary>The dice behind <see cref="Damage"/>. Empty when the number is printed.</summary>
+    public IReadOnlyList<int> DamageDice { get; init; } = [];
 }
 
 /// <summary>One weapon profile of one unit against one other unit. No cover and no special abilities of units.</summary>
 public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
 {
+    /// <summary>The dice that decided how many attacks there are, for all weapons. Null before they are rolled, and when nothing has to be rolled.</summary>
+    public IReadOnlyList<int>? Rolled { get; init; }
+
+    /// <summary>Rolls for the number of attacks, once for each weapon. The same attack when the number is printed.</summary>
+    public Attack RollAttacks(Random random) =>
+        Weapon.RolledAttacks is { } printed && RolledNumber.Parse(printed) is { } number
+            ? this with { Rolled = [.. Enumerable.Range(0, Weapon.Count).SelectMany(_ => number.Throw(random))] }
+            : this;
+
     /// <summary>Blast adds dice for every five models in the target, for each weapon.</summary>
-    public int Dice => Weapon.Count * (Weapon.Attacks + Weapon.Blast * (Target.Models / 5));
+    public int Dice => Rolled is { } rolled && RolledNumber.Parse(Weapon.RolledAttacks) is { } number
+        ? rolled.Sum() + Weapon.Count * (number.Plus + Weapon.Blast * (Target.Models / 5))
+        : Weapon.Count * (Weapon.Attacks + Weapon.Blast * (Target.Models / 5));
 
     /// <summary>Null when the weapon hits by itself.</summary>
     public int? HitNeeded => Weapon.Torrent ? null : Weapon.Skill;
@@ -31,20 +54,33 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
     /// <summary>Null when nothing can save the model.</summary>
     public int? SaveNeeded => SaveDeck.Needed(new(Target.Stats.Save, Weapon.Ap, Target.Stats.Invulnerable));
 
-    /// <summary>How many wounds must get through to remove one model.</summary>
-    public int ThroughPerModel => (int)Math.Ceiling(Target.Stats.Wounds / (double)Weapon.Damage);
+    /// <summary>
+    /// Takes the damage off, one model after the other. Damage left over when a model falls is lost.
+    /// Left is what the next model still has: all its wounds when it is not hurt, 0 when nobody is left.
+    /// </summary>
+    public (int Fallen, int Left) Take(IReadOnlyList<int> damage)
+    {
+        var fallen = 0;
+        var left = Target.Stats.Wounds;
+        foreach (var hit in damage)
+        {
+            if (fallen == Target.Models) break;
+            left -= hit;
+            if (left <= 0)
+            {
+                fallen++;
+                left = Target.Stats.Wounds;
+            }
+        }
+        return (fallen, fallen == Target.Models ? 0 : left);
+    }
 
-    /// <summary>Damage that is left over when a model falls is lost, so whole models are counted.</summary>
-    public int Fallen(int through) => Math.Min(Target.Models, through / ThroughPerModel);
-
-    /// <summary>The expected number of wounds that get through, rounded to 1 decimal.</summary>
+    /// <summary>The expected number of wounds that get through, before anything is rolled, rounded to 1 decimal.</summary>
     public double Average()
     {
-        var hits = HitNeeded is { } hit ? Chance(hit) + Weapon.SustainedHits / 6.0 : 1;
-        var wound = Chance(WoundNeeded);
-        if (Weapon.TwinLinked) wound += (1 - wound) * wound;
-        var unsaved = SaveNeeded is { } save ? 1 - Chance(save) : 1;
-        return Math.Round(Dice * hits * wound * unsaved, 1);
+        var attacks = RolledNumber.Parse(Weapon.RolledAttacks)?.Average ?? Weapon.Attacks;
+        var dice = Weapon.Count * (attacks + Weapon.Blast * (Target.Models / 5));
+        return Math.Round(dice * Odds.Through(Weapon, Target.Stats), 1);
     }
 
     /// <summary>
@@ -64,16 +100,44 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
         var hit = HitNeeded is null ? [] : Say.Throw(Dice, random);
         var hits = HitNeeded is { } needed ? hit.Count(d => d >= needed) + hit.Count(d => d == 6) * Weapon.SustainedHits : Dice;
 
-        var wound = Say.Throw(hits, random);
+        var lethal = Weapon.Lethal ? hit.Count(d => d == 6) : 0;
+        var wound = Say.Throw(hits - lethal, random);
         var failed = wound.Count(d => d < WoundNeeded);
         var again = Weapon.TwinLinked ? Say.Throw(failed, random) : [];
         var wounds = hits - failed + again.Count(d => d >= WoundNeeded);
+        var critical = Weapon.Devastating ? wound.Count(d => d == 6) + again.Count(d => d == 6) : 0;
 
-        var save = SaveNeeded is null ? [] : Say.Throw(wounds, random);
-        var through = SaveNeeded is { } armour ? save.Count(d => d < armour) : wounds;
+        var save = SaveNeeded is null ? [] : Say.Throw(wounds - critical, random);
+        var through = SaveNeeded is { } armour ? save.Count(d => d < armour) + critical : wounds;
 
-        return new AttackRoll(hit, wound, save) { WoundAgain = again, Hits = hits, Wounds = wounds, Through = through };
+        var (damage, damageDice) = Weapon.RolledDamage is { } printed && RolledNumber.Parse(printed) is { } number
+            ? RollDamage(through, number, random)
+            : (Enumerable.Repeat(Weapon.Damage, through).ToList(), []);
+
+        return new AttackRoll(hit, wound, save)
+        {
+            WoundAgain = again,
+            Hits = hits,
+            Lethal = lethal,
+            Critical = critical,
+            Wounds = wounds,
+            Through = through,
+            Damage = damage,
+            DamageDice = damageDice,
+        };
     }
 
-    private static double Chance(int needed) => (7 - needed) / 6.0;
+    private static (IReadOnlyList<int> Damage, IReadOnlyList<int> Dice) RollDamage(int through, RolledNumber number, Random random)
+    {
+        List<int> damage = [];
+        List<int> dice = [];
+        for (var i = 0; i < through; i++)
+        {
+            var thrown = number.Throw(random);
+            dice.AddRange(thrown);
+            damage.Add(thrown.Sum() + number.Plus);
+        }
+        return (damage, dice);
+    }
+
 }
