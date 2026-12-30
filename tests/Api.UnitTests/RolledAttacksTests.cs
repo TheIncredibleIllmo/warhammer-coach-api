@@ -91,6 +91,18 @@ public sealed class RolledAttacksTests
     }
 
     [Fact]
+    public void The_unit_lesson_shows_what_is_printed()
+    {
+        var weapon = new Weapon("Test", 99, 0, 3, 4, 0, 0) { RolledAttacks = "D6", RolledDamage = "D3+1" };
+        var army = Army with { Units = [.. Army.Units.Select(u => u with { Weapons = [.. u.Weapons, weapon] })] };
+
+        var line = GetLesson.Build(new("unit", null, null, null), new Scene(army, new Random(1))).Must().Steps.Single(s => s.Look.Any(l => l.Value == "D3+1")).Look;
+
+        Assert.Contains(line, l => l.Value == "D6");
+        Assert.DoesNotContain(line, l => l.Label is "A" or "D" && l.Value == "0");
+    }
+
+    [Fact]
     public void Other_lessons_have_no_such_step() =>
         Assert.DoesNotContain(GetLesson.Build(new("shoot", "line-squad", "Long Rifle", "line-squad"), new Scene(Army, new Random(1))).Must().Steps, s => s.Rule == "01.05");
 }
