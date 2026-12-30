@@ -40,9 +40,7 @@ public static class RollDuel
         var close = Math.Abs(request.Guess - average) <= 1;
         var earned = close ? 15 : 5;
 
-        var player = await training.GetPlayerAsync(ct);
-        player.Xp += earned;
-        await training.SaveChangesAsync(ct);
+        await training.ChangePlayerAsync(player => Task.FromResult(player.Xp += earned), ct);
 
         return TypedResults.Ok(new Response(Steps(duel, roll), roll.Through, average, close, earned));
     }

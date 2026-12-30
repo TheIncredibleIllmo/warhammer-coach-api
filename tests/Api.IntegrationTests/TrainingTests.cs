@@ -38,6 +38,30 @@ public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task An_answer_the_card_does_not_offer_changes_nothing()
+    {
+        var before = await GetProgressAsync();
+
+        var response = await _client.PostAsJsonAsync("/api/training/answers", new AnswerCard.Request("wound-4-4", "7+"), Ct);
+        var after = await GetProgressAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal((before.Xp, before.Streak), (after.Xp, after.Streak));
+    }
+
+    [Fact]
+    public async Task Overlapping_answers_and_duels_lose_no_points()
+    {
+        var before = await GetProgressAsync();
+
+        var duels = Enumerable.Range(0, 10).Select(_ => RollAsync(Duel.All.Keys[0]));
+        var answers = Enumerable.Range(0, 10).Select(async _ => (await AnswerAsync("hit-3-open", "3+")).XpEarned);
+        var earned = await Task.WhenAll(duels.Concat(answers));
+
+        Assert.Equal(before.Xp + earned.Sum(), (await GetProgressAsync()).Xp);
+    }
+
+    [Fact]
     public async Task Player_settings_are_saved_and_invalid_ones_rejected()
     {
         var saved = await _client.PutAsJsonAsync("/api/player", new SavePlayer.Request("Ana", "custodes", 15), Ct);
@@ -88,6 +112,12 @@ public sealed class TrainingTests(ApiFixture api) : IClassFixture<ApiFixture>
     {
         var response = await _client.PostAsJsonAsync("/api/training/answers", new AnswerCard.Request(card, choice), Ct);
         return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<AnswerCard.Response>(Ct))!;
+    }
+
+    private async Task<int> RollAsync(string duel)
+    {
+        var response = await _client.PostAsJsonAsync("/api/training/duel/rolls", new RollDuel.Request(duel, 2), Ct);
+        return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<RollDuel.Response>(Ct))!.XpEarned;
     }
 
     private async Task<GetProgress.Response> GetProgressAsync() =>

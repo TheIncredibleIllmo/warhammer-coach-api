@@ -26,6 +26,16 @@ public sealed class ValidatorTests
         Assert.Equal(valid, new StartSession.Validator().Validate(new StartSession.Request(skill, size)).IsValid);
 
     [Theory]
+    [InlineData("wound-4-4", "4+", true)]
+    [InlineData("wound-4-4", "7+", false)]
+    [InlineData("wound-4-4", "", false)]
+    [InlineData("nope", "4+", true)] // passes here, and is a 404 afterwards
+    [InlineData("", "4+", false)]
+    [InlineData(null, "4+", false)]
+    public void Answer_must_be_an_option_of_the_card(string? card, string choice, bool valid) =>
+        Assert.Equal(valid, new AnswerCard.Validator().Validate(new AnswerCard.Request(card!, choice)).IsValid);
+
+    [Theory]
     [InlineData("duel", 0, true)]
     [InlineData("duel", 40, true)]
     [InlineData("duel", -1, false)]

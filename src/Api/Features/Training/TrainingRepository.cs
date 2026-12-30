@@ -7,21 +7,40 @@ public sealed record CardMemory(string CardKey, int Box, int Misses, DateTimeOff
 
 public interface ITrainingRepository
 {
-    /// <summary>Tracked: the caller changes it and then saves.</summary>
+    /// <summary>Read only. To change the player, use <see cref="ChangePlayerAsync"/>.</summary>
     Task<Player> GetPlayerAsync(CancellationToken ct);
 
-    /// <summary>Tracked. Creates the record on the first answer.</summary>
+    /// <summary>
+    /// Changes the player and saves, together with any record changed on the way. The player is locked
+    /// meanwhile, so overlapping answers and duels wait for each other and no XP is lost.
+    /// </summary>
+    Task<T> ChangePlayerAsync<T>(Func<Player, Task<T>> change, CancellationToken ct);
+
+    /// <summary>Tracked. Creates the record on the first answer. Call it inside <see cref="ChangePlayerAsync"/>.</summary>
     Task<CardRecord> GetRecordAsync(string cardKey, CancellationToken ct);
 
     Task<IReadOnlyList<CardMemory>> ListMemoriesAsync(CancellationToken ct);
-
-    Task SaveChangesAsync(CancellationToken ct);
 }
 
 public sealed class TrainingRepository(AppDbContext db) : ITrainingRepository
 {
     public Task<Player> GetPlayerAsync(CancellationToken ct) =>
-        db.Players.SingleAsync(p => p.Id == Player.LocalId, ct);
+        db.Players.AsNoTracking().SingleAsync(p => p.Id == Player.LocalId, ct);
+
+    public Task<T> ChangePlayerAsync<T>(Func<Player, Task<T>> change, CancellationToken ct) =>
+        db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear(); // after a lost connection this runs again, from fresh data
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var player = await db.Players
+                .FromSql($"""SELECT * FROM "Players" WHERE "Id" = {Player.LocalId} FOR UPDATE""")
+                .SingleAsync(ct);
+
+            var result = await change(player);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return result;
+        });
 
     public async Task<CardRecord> GetRecordAsync(string cardKey, CancellationToken ct)
     {
@@ -38,6 +57,4 @@ public sealed class TrainingRepository(AppDbContext db) : ITrainingRepository
             .Where(r => r.PlayerId == Player.LocalId)
             .Select(r => new CardMemory(r.CardKey, r.Box, r.Misses, r.DueAt))
             .ToListAsync(ct);
-
-    public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }

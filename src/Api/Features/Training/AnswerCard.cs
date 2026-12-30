@@ -16,6 +16,10 @@ public static class AnswerCard
         {
             RuleFor(r => r.CardKey).NotEmpty().MaximumLength(60);
             RuleFor(r => r.Choice).NotEmpty().MaximumLength(20);
+            RuleFor(r => r.Choice)
+                .Must((request, choice) => CardLibrary.Cards[request.CardKey].Options.Contains(choice))
+                .WithMessage("Choose one of the card's options.")
+                .When(r => CardLibrary.Cards.ContainsKey(r.CardKey ?? "")); // an unknown card is a 404
         }
     }
 
@@ -38,14 +42,13 @@ public static class AnswerCard
             if (!CardLibrary.Cards.TryGetValue(request.CardKey, out var card)) return null;
 
             var correct = request.Choice == card.Answer;
-            var player = await training.GetPlayerAsync(ct);
-            var record = await training.GetRecordAsync(card.Key, ct);
-
-            record.Answer(correct, clock.GetUtcNow());
-            var earned = player.Score(correct);
-            await training.SaveChangesAsync(ct);
-
-            return new Response(correct, card.Answer, card.Why, card.Rule, earned, player.Streak);
+            return await training.ChangePlayerAsync(async player =>
+            {
+                var record = await training.GetRecordAsync(card.Key, ct);
+                record.Answer(correct, clock.GetUtcNow());
+                var earned = player.Score(correct);
+                return new Response(correct, card.Answer, card.Why, card.Rule, earned, player.Streak);
+            }, ct);
         }
     }
 }
