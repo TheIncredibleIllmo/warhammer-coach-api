@@ -1,0 +1,74 @@
+# Build, unit and integration tests for every pull request and for main. On main it also publishes the package.
+# Registered in Azure DevOps as warhammer-coach-api-cd, and required by the ruleset of main. It runs code from pull requests,
+# so no secrets or deployment steps belong in this file. Builds of forks are switched off.
+trigger:
+  batch: true
+  branches:
+    include: [main]
+
+pr:
+  autoCancel: true
+  branches:
+    include: [main]
+
+pool:
+  name: Default # the owner's own build agent
+
+variables:
+  NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget
+
+jobs:
+  - job: Verify
+    timeoutInMinutes: 40
+    steps:
+      # The repo is public: game text and photos must never get in.
+      - script: |
+          if git ls-files | grep -iE '\.(txt|pdf|png|jpe?g|heic)$|army-notes|(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "These files must not be in a public repo." >&2
+            exit 1
+          fi
+        displayName: No private files
+
+      - task: UseDotNet@2
+        displayName: Install .NET SDK
+        inputs:
+          version: 10.0.x
+
+      - task: Cache@2
+        displayName: Cache NuGet packages
+        inputs:
+          key: 'nuget | "$(Agent.OS)" | **/*.csproj'
+          restoreKeys: 'nuget | "$(Agent.OS)"'
+          path: $(NUGET_PACKAGES)
+
+      - script: dotnet build --configuration Release
+        displayName: Build (warnings are errors)
+
+      # The build writes openapi/Api.json. The UI is typed from the committed one, so they must be the same.
+      - script: git diff --exit-code -- openapi
+        displayName: The API contract is committed
+
+      - script: dotnet test --project tests/Api.UnitTests --configuration Release --no-build --results-directory "$(Agent.TempDirectory)/trx" -- --report-xunit-trx
+        displayName: Unit tests
+        timeoutInMinutes: 5
+
+      - script: dotnet test --project tests/Api.IntegrationTests --configuration Release --no-build --results-directory "$(Agent.TempDirectory)/trx" -- --report-xunit-trx
+        displayName: Integration tests (PostgreSQL in Docker)
+        timeoutInMinutes: 10
+
+      - task: PublishTestResults@2
+        displayName: Publish test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: VSTest
+          testResultsFiles: '$(Agent.TempDirectory)/trx/*.trx'
+          failTaskOnMissingResultsFile: true
+
+      - script: dotnet publish src/Api --configuration Release --output "$(Build.ArtifactStagingDirectory)/api"
+        displayName: Package
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+
+      - publish: $(Build.ArtifactStagingDirectory)/api
+        artifact: api
+        displayName: Publish the package
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
