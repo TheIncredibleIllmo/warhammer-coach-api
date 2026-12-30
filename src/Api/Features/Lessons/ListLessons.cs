@@ -7,17 +7,31 @@ namespace Api.Features.Lessons;
 
 public static class ListLessons
 {
-    public sealed record LessonSummary(string Id, string Title, string Pitch, string? Drill, bool Done);
+    public sealed record LessonSummary(string Id, string Title, string Pitch, string? Drill, bool Done)
+    {
+        /// <summary>Set when the player stopped in the middle.</summary>
+        public Halfway? Halfway { get; init; }
+    }
+
+    /// <param name="Step">The step to go on with, from 1.</param>
+    public sealed record Halfway(int Step, int Steps);
 
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/lessons", Handle).ProducesProblem(404).WithName("listLessons").WithTags("Lessons");
 
-    private static async Task<Results<Ok<IReadOnlyList<LessonSummary>>, ProblemHttpResult>> Handle(
-        ArmyFolder folder, ITrainingRepository training, CancellationToken ct)
-    {
-        if (!(await training.GetPlayerAsync(ct)).Get(out var player, out var error)) return error.ToProblem();
+    public sealed record Services(ITrainingRepository Training, ILessonRepository Lessons);
 
+    private static async Task<Results<Ok<IReadOnlyList<LessonSummary>>, ProblemHttpResult>> Handle(
+        ArmyFolder folder, [AsParameters] Services services, CancellationToken ct)
+    {
+        if (!(await services.Training.GetPlayerAsync(ct)).Get(out var player, out var error)) return error.ToProblem();
+        var places = (await services.Lessons.ListPlacesAsync(ct)).ToDictionary(p => p.LessonId);
+
+        var army = folder.Load();
         return Result.Ok<IReadOnlyList<LessonSummary>>(
-            [.. Lesson.For(folder.Load()).Select(l => new LessonSummary(l.Id, l.Title, l.Pitch, l.Drill, player.LessonsDone.Contains(l.Id)))]).ToHttp();
+            [.. Lesson.For(army).Select(l => new LessonSummary(l.Id, l.Title, l.Pitch, l.Drill, player.LessonsDone.Contains(l.Id))
+            {
+                Halfway = places.TryGetValue(l.Id, out var place) && GetLesson.Resume(place, army) is not null ? new Halfway(place.Step + 1, place.Steps) : null,
+            })]).ToHttp();
     }
 }

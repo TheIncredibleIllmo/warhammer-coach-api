@@ -364,6 +364,111 @@
         }
       }
     },
+    "/api/lessons/{id}/place": {
+      "put": {
+        "tags": [
+          "Lessons"
+        ],
+        "operationId": "savePlace",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Unit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Weapon",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Target",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Place"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Lessons"
+        ],
+        "operationId": "forgetPlace",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/army": {
       "get": {
         "tags": [
@@ -377,6 +482,86 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetArmyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/army/units/{id}": {
+      "get": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "getUnit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetUnitResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rules/{section}": {
+      "get": {
+        "tags": [
+          "Rules"
+        ],
+        "operationId": "getRule",
+        "parameters": [
+          {
+            "name": "section",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -410,6 +595,28 @@
   },
   "components": {
     "schemas": {
+      "Ability": {
+        "required": [
+          "name",
+          "text",
+          "plain"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "plain": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "Actor": {
         "required": [
           "id",
@@ -438,6 +645,26 @@
             "items": {
               "$ref": "#/components/schemas/Stat"
             }
+          }
+        }
+      },
+      "Against": {
+        "required": [
+          "target",
+          "damage",
+          "best"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "damage": {
+            "type": "number",
+            "format": "double"
+          },
+          "best": {
+            "type": "boolean"
           }
         }
       },
@@ -512,6 +739,12 @@
           },
           "why": {
             "type": "string"
+          },
+          "help": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -685,7 +918,8 @@
           "title",
           "drill",
           "cast",
-          "steps"
+          "steps",
+          "place"
         ],
         "type": "object",
         "properties": {
@@ -722,6 +956,9 @@
                 "$ref": "#/components/schemas/Choice"
               }
             ]
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
           }
         }
       },
@@ -784,6 +1021,82 @@
           }
         }
       },
+      "GetUnitResponse": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "models",
+          "stats",
+          "weapons",
+          "swaps",
+          "core",
+          "abilities"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "models": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatLine"
+            }
+          },
+          "weapons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Profile"
+            }
+          },
+          "swaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "core": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Keyword"
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ability"
+            }
+          }
+        }
+      },
+      "Halfway": {
+        "required": [
+          "step",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "steps": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -833,6 +1146,28 @@
           }
         }
       },
+      "Keyword": {
+        "required": [
+          "name",
+          "means",
+          "rule"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "means": {
+            "type": "string"
+          },
+          "rule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LessonSummary": {
         "required": [
           "id",
@@ -860,6 +1195,16 @@
           },
           "done": {
             "type": "boolean"
+          },
+          "halfway": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Halfway"
+              }
+            ]
           }
         }
       },
@@ -886,6 +1231,50 @@
           },
           "enemy": {
             "type": "boolean"
+          }
+        }
+      },
+      "Picture": {
+        "enum": [
+          "Deployment",
+          "Coherency",
+          "Engagement",
+          "Objective",
+          "Cover",
+          "Charge",
+          null
+        ]
+      },
+      "Place": {
+        "required": [
+          "seed",
+          "step",
+          "picks",
+          "rolled"
+        ],
+        "type": "object",
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "step": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "picks": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "rolled": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -926,6 +1315,58 @@
           "code": {
             "type": "string",
             "description": "Names the problem, the same in every language."
+          }
+        }
+      },
+      "Profile": {
+        "required": [
+          "name",
+          "count",
+          "inWords",
+          "melee",
+          "stats",
+          "keywords",
+          "against",
+          "notCounted"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inWords": {
+            "type": "string"
+          },
+          "melee": {
+            "type": "boolean"
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatLine"
+            }
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Keyword"
+            }
+          },
+          "against": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Against"
+            }
+          },
+          "notCounted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -986,6 +1427,28 @@
           "applies": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "Rule": {
+        "required": [
+          "section",
+          "title",
+          "paragraphs"
+        ],
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -1067,6 +1530,25 @@
           }
         }
       },
+      "StatLine": {
+        "required": [
+          "label",
+          "value",
+          "means"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "means": {
+            "type": "string"
+          }
+        }
+      },
       "Step": {
         "required": [
           "title",
@@ -1122,6 +1604,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "picture": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Picture"
+              }
+            ]
           },
           "tip": {
             "type": [
@@ -1289,6 +1781,9 @@
     },
     {
       "name": "Army"
+    },
+    {
+      "name": "Rules"
     },
     {
       "name": "Stratagems"

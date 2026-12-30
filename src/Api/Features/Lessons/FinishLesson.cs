@@ -18,21 +18,22 @@ public static class FinishLesson
     private static async Task<Results<Ok<Response>, ProblemHttpResult>> Handle(string id, Handler handler, CancellationToken ct) =>
         (await handler.HandleAsync(id, ct)).ToHttp();
 
-    public sealed class Handler(ITrainingRepository training, ArmyFolder folder)
+    public sealed class Handler(ITrainingRepository training, ArmyFolder folder, ILessonRepository lessons)
     {
         public async Task<Result<Response>> HandleAsync(string id, CancellationToken ct)
         {
             // The same list the player sees: the lesson about their army only counts when there is one.
             if (Lesson.For(folder.Load()).All(l => l.Id != id)) return Lesson.Missing;
 
-            return await training.ChangePlayerAsync<Response>(player =>
+            return await training.ChangePlayerAsync<Response>(async player =>
             {
+                if (!(await lessons.ForgetPlaceAsync(id, ct)).Get(out _, out var error)) return error;
                 var first = !player.LessonsDone.Contains(id);
                 if (first) player.LessonsDone.Add(id);
 
                 var earned = first ? FirstTimeXp : AgainXp;
                 player.Xp += earned;
-                return Task.FromResult<Result<Response>>(new Response(earned, first));
+                return new Response(earned, first);
             }, ct);
         }
     }

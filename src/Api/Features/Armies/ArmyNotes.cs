@@ -13,11 +13,14 @@ public sealed record ArmyNotes(IReadOnlyList<Step> Steps, IReadOnlyList<Stratage
 {
     public static readonly ArmyNotes None = new([], []);
 
+    /// <summary>Abilities of datasheets in plain words, by the name on the datasheet. Upper and lower case are the same.</summary>
+    public IReadOnlyDictionary<string, string> Abilities { get; init; } = new Dictionary<string, string>();
+
     /// <summary>A step without a title, or a title that is null, is an error and not an empty title.</summary>
     private static readonly JsonSerializerOptions Strict =
         new(JsonSerializerDefaults.Web) { RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true };
 
-    private sealed record Content(IReadOnlyList<Step?>? Steps = null, IReadOnlyList<Stratagem?>? Stratagems = null);
+    private sealed record Content(IReadOnlyList<Step?>? Steps = null, IReadOnlyList<Stratagem?>? Stratagems = null, Dictionary<string, string>? Abilities = null);
 
     /// <summary>Leaves out questions that nobody could answer, because the right answer is not among the options.</summary>
     public static Result<ArmyNotes> Read(string json)
@@ -25,7 +28,10 @@ public sealed record ArmyNotes(IReadOnlyList<Step> Steps, IReadOnlyList<Stratage
         try
         {
             var notes = JsonSerializer.Deserialize<Content>(json, Strict) ?? new();
-            return new ArmyNotes([.. (notes.Steps ?? []).OfType<Step>().Select(WithoutBrokenAsk)], [.. (notes.Stratagems ?? []).OfType<Stratagem>()]);
+            return new ArmyNotes([.. (notes.Steps ?? []).OfType<Step>().Select(WithoutBrokenAsk)], [.. (notes.Stratagems ?? []).OfType<Stratagem>()])
+            {
+                Abilities = new Dictionary<string, string>(notes.Abilities ?? [], StringComparer.OrdinalIgnoreCase),
+            };
         }
         catch (JsonException e)
         {

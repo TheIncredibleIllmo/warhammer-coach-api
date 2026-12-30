@@ -67,8 +67,8 @@ public sealed class ArmyTests
     {
         var weapons = DatasheetReader.Read(Sheet)!.Weapons.ToDictionary(w => w.Name);
 
-        Assert.Equal(new Weapon("Test Gun - Fast", 24, 2, 3, 5, 1, 1) { RapidFire = 2 }, weapons["Test Gun - Fast"]);
-        Assert.Equal(new Weapon("Test Flamer", 12, 3, 0, 5, 0, 1) { Torrent = true, Blast = 2 }, weapons["Test Flamer"]);
+        Assert.Equal(new Weapon("Test Gun - Fast", 24, 2, 3, 5, 1, 1) { RapidFire = 2 }, weapons["Test Gun - Fast"] with { Abilities = [] });
+        Assert.Equal(new Weapon("Test Flamer", 12, 3, 0, 5, 0, 1) { Torrent = true, Blast = 2 }, weapons["Test Flamer"] with { Abilities = [] });
         Assert.Equal((1, 1, true), (weapons["Test Cannon"].Blast, weapons["Test Cannon"].SustainedHits, weapons["Test Cannon"].TwinLinked));
         Assert.Contains("DEVASTATING WOUNDS", weapons["Test Beam"].Later);
         Assert.Contains("attacks is rolled", weapons["Test Mortar"].Later);
