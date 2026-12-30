@@ -1,4 +1,5 @@
 using Api.Common;
+using Api.Features.Training;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Api.Features.Lessons;
@@ -7,8 +8,11 @@ namespace Api.Features.Lessons;
 public static class ForgetPlace
 {
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapDelete("/lessons/{id}/place", Handle).WithName("forgetPlace").WithTags("Lessons");
+        app.MapDelete("/lessons/{id}/place", Handle).ProducesProblem(404).WithName("forgetPlace").WithTags("Lessons");
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(string id, ILessonRepository lessons, CancellationToken ct) =>
-        (await lessons.ForgetPlaceAsync(id, ct)).ToHttp();
+    public sealed record Services(ITrainingRepository Training, ILessonRepository Lessons);
+
+    /// <summary>With the player locked: a place that is being saved right now is either deleted too, or saved after this.</summary>
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(string id, [AsParameters] Services services, CancellationToken ct) =>
+        (await services.Training.ChangePlayerAsync(_ => services.Lessons.ForgetPlaceAsync(id, ct), ct)).ToHttp();
 }

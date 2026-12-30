@@ -114,6 +114,20 @@ public sealed class PlaceTests(ApiFixture api) : IClassFixture<ApiFixture>
         await db.LessonPlaces.Where(p => p.LessonId == "stratagems").ExecuteUpdateAsync(p => p.SetProperty(x => x.Steps, x => x.Steps - 1), Ct);
 
         Assert.Equal(0, (await GetAsync("stratagems")).Place.Step);
+        var lessons = await _client.GetFromJsonAsync<List<ListLessons.LessonSummary>>("/api/lessons", Ct);
+        Assert.Null(lessons!.Single(l => l.Id == "stratagems").Halfway); // the list says the same as the lesson
+    }
+
+    [Fact]
+    public async Task Saving_and_forgetting_at_once_never_fails()
+    {
+        var lesson = await GetAsync("objective");
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 24).Select(async i => i % 2 == 0
+            ? await SaveAsync("objective", Until(lesson, 1))
+            : (await _client.DeleteAsync("/api/lessons/objective/place", Ct)).StatusCode));
+
+        Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NoContent, answer));
     }
 
     /// <summary>The place of a player who answered and rolled everything before this step.</summary>
