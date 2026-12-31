@@ -55,7 +55,10 @@ public sealed class UnitGuideTests
 
     private static readonly Army Army = ArmyListReader.Read(List, [DatasheetReader.Read(Text)!]) with
     {
-        Notes = ArmyNotes.Read("""{ "abilities": { "test shield": "Harder to hurt with big guns." } }""").Must(),
+        Notes = ArmyNotes.Read("""
+            { "abilities": { "test shield": "Harder to hurt with big guns." },
+              "examples": { "TEST SHIELD": { "text": "A big gun rolls a 4.", "dice": [{ "value": 4, "works": false, "note": "no wound" }] } } }
+            """).Must(),
     };
 
     private static GetUnit.Response Guide => UnitGuide.For(Army, "test-walker").Must();
@@ -109,6 +112,32 @@ public sealed class UnitGuideTests
         Assert.Contains("D3 mortal wounds", Guide.Core[1].Means);
         Assert.Equal(["Harder to hurt with big guns.", null], Guide.Abilities.Select(a => a.Plain));
         Assert.Contains("Not against: VEHICLE", Weapon("Test Sprayer").Keywords[1].Means);
+    }
+
+    [Fact]
+    public void Every_ability_is_explained_once_with_the_weapons_that_have_it()
+    {
+        var explained = Guide.Explained;
+
+        Assert.Equal(
+            ["Test Shield", "Test Repair (Once per battle)", "Damaged 4", "Deadly Demise D3", "BLAST 1", "HAZARDOUS"],
+            explained.Select(e => e.Name));
+        Assert.Equal(["Test Cannon - Calm", "Test Cannon - Hot"], explained[4].Weapons);
+        Assert.Equal(("24.05", null), (explained[4].Rule, explained[4].Text));
+        Assert.Contains("Test Cannon - Calm", explained[4].Example!.Text);
+        Assert.All(explained.Take(4), e => Assert.Empty(e.Weapons));
+        Assert.Equal(6, explained[3].Example!.Dice![0].Value);
+    }
+
+    [Fact]
+    public void A_note_adds_plain_words_and_an_example_to_an_ability_of_the_datasheet()
+    {
+        var (shield, repair) = (Guide.Explained[0], Guide.Explained[1]);
+
+        Assert.Equal(("Harder to hurt with big guns.", "A big gun rolls a 4."), (shield.Means, shield.Example!.Text));
+        Assert.Equal(new GetUnit.ExampleDie(4, false, "no wound"), shield.Example.Dice!.Single());
+        Assert.StartsWith("Attacks that are too strong", shield.Text);
+        Assert.Equal((null, null), (repair.Means, repair.Example));
     }
 
     [Fact]
