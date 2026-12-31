@@ -16,11 +16,17 @@ public sealed record ArmyNotes(IReadOnlyList<Step> Steps, IReadOnlyList<Stratage
     /// <summary>Abilities of datasheets in plain words, by the name on the datasheet. Upper and lower case are the same.</summary>
     public IReadOnlyDictionary<string, string> Abilities { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>One small case for an ability of a datasheet, by the same name. They are ours, not from the codex.</summary>
+    public IReadOnlyDictionary<string, GetUnit.Example> Examples { get; init; } = new Dictionary<string, GetUnit.Example>();
+
     /// <summary>A step without a title, or a title that is null, is an error and not an empty title.</summary>
     private static readonly JsonSerializerOptions Strict =
         new(JsonSerializerDefaults.Web) { RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true };
 
-    private sealed record Content(IReadOnlyList<Step?>? Steps = null, IReadOnlyList<Stratagem?>? Stratagems = null, Dictionary<string, string>? Abilities = null);
+    private sealed record Content(IReadOnlyList<Step?>? Steps = null, IReadOnlyList<Stratagem?>? Stratagems = null, Dictionary<string, string>? Abilities = null)
+    {
+        public Dictionary<string, GetUnit.Example>? Examples { get; init; }
+    }
 
     /// <summary>Leaves out questions that nobody could answer, because the right answer is not among the options.</summary>
     public static Result<ArmyNotes> Read(string json)
@@ -31,6 +37,7 @@ public sealed record ArmyNotes(IReadOnlyList<Step> Steps, IReadOnlyList<Stratage
             return new ArmyNotes([.. (notes.Steps ?? []).OfType<Step>().Select(WithoutBrokenAsk)], [.. (notes.Stratagems ?? []).OfType<Stratagem>()])
             {
                 Abilities = new Dictionary<string, string>(notes.Abilities ?? [], StringComparer.OrdinalIgnoreCase),
+                Examples = new Dictionary<string, GetUnit.Example>(notes.Examples ?? [], StringComparer.OrdinalIgnoreCase),
             };
         }
         catch (JsonException e)

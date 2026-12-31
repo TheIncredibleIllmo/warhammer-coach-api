@@ -37,6 +37,40 @@ public static class GetUnit
     /// <param name="Plain">In our own words, when there is a note about it.</param>
     public sealed record Ability(string Name, string Text, string? Plain);
 
+    /// <summary>One die of an example. <paramref name="Works"/> says whether the ability, or the roll, comes off.</summary>
+    public sealed record ExampleDie(int Value, bool Works, string Note);
+
+    public sealed record ExampleBar(string Label, double Value, bool Best);
+
+    /// <summary>What happens up to <paramref name="Mark"/> inches, and from there to <paramref name="End"/>.</summary>
+    public sealed record ExampleDistance(double Mark, double End, string Near, string Far);
+
+    /// <summary>One small case with real numbers. At most one of the three pictures is set.</summary>
+    public sealed record Example(string Text)
+    {
+        public IReadOnlyList<ExampleDie>? Dice { get; init; }
+
+        public IReadOnlyList<ExampleBar>? Bars { get; init; }
+
+        public ExampleDistance? Distance { get; init; }
+    }
+
+    /// <summary>One ability of the unit or of a weapon it carries, for somebody who has never played.</summary>
+    /// <param name="Means">In our own words, or null when there are none yet.</param>
+    public sealed record Explained(string Name, string? Means)
+    {
+        /// <summary>Section of the core rules, or null when it is not in them.</summary>
+        public string? Rule { get; init; }
+
+        /// <summary>As printed on the datasheet, in English. Null for abilities of the core rules.</summary>
+        public string? Text { get; init; }
+
+        /// <summary>The weapons that have it. Empty when the whole unit has it.</summary>
+        public required IReadOnlyList<string> Weapons { get; init; }
+
+        public Example? Example { get; init; }
+    }
+
     public sealed record Response(string Id, string Name, string Kind)
     {
         public required int Models { get; init; }
@@ -51,6 +85,9 @@ public static class GetUnit
         public required IReadOnlyList<Keyword> Core { get; init; }
 
         public required IReadOnlyList<Ability> Abilities { get; init; }
+
+        /// <summary>Every ability once: those of the datasheet, the core ones, then those of the weapons it carries.</summary>
+        public required IReadOnlyList<Explained> Explained { get; init; }
     }
 
     public static void Map(IEndpointRouteBuilder app) =>

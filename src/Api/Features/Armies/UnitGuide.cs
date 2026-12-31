@@ -36,6 +36,35 @@ public static partial class UnitGuide
             Swaps = unit.Sheet.Swaps,
             Core = [.. unit.Sheet.Core.Select(KeywordLibrary.Explain)],
             Abilities = [.. unit.Sheet.Abilities.Select(a => new GetUnit.Ability(a.Name, a.Text, army.Notes.Abilities.GetValueOrDefault(a.Name)))],
+            Explained = Explained(unit, army.Notes),
+        };
+    }
+
+    /// <summary>Weapons the unit could carry but does not are left out: this page is about what the player owns.</summary>
+    private static IReadOnlyList<GetUnit.Explained> Explained(Unit unit, ArmyNotes notes)
+    {
+        var printed = unit.Sheet.Abilities.Select(a => new GetUnit.Explained(a.Name, notes.Abilities.GetValueOrDefault(a.Name))
+        {
+            Text = a.Text,
+            Weapons = [],
+            Example = notes.Examples.GetValueOrDefault(a.Name),
+        });
+        var core = unit.Sheet.Core.Select(name => FromRules(name, []));
+        var weapons = unit.Weapons
+            .SelectMany(w => w.Abilities.Select(ability => (Ability: ability, Weapon: w)))
+            .GroupBy(x => x.Ability, x => x.Weapon, StringComparer.OrdinalIgnoreCase)
+            .Select(g => FromRules(g.Key, [.. g.DistinctBy(w => w.Name)]));
+        return [.. printed, .. core, .. weapons];
+    }
+
+    private static GetUnit.Explained FromRules(string name, IReadOnlyList<Weapon> weapons)
+    {
+        var keyword = KeywordLibrary.Explain(name);
+        return new(name, keyword.Means)
+        {
+            Rule = keyword.Rule,
+            Weapons = [.. weapons.Select(w => w.Name)],
+            Example = KeywordExamples.For(name, weapons.Count > 0 ? weapons[0] : null),
         };
     }
 
