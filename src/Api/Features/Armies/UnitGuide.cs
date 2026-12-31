@@ -36,6 +36,7 @@ public static partial class UnitGuide
             Swaps = unit.Sheet.Swaps,
             Core = [.. unit.Sheet.Core.Select(KeywordLibrary.Explain)],
             Abilities = [.. unit.Sheet.Abilities.Select(a => new GetUnit.Ability(a.Name, a.Text, army.Notes.Abilities.GetValueOrDefault(a.Name)))],
+            Explained = [],
         };
     }
 

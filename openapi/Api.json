@@ -937,6 +937,157 @@
           }
         }
       },
+      "Example": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "dice": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ExampleDie"
+            }
+          },
+          "bars": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ExampleBar"
+            }
+          },
+          "distance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExampleDistance"
+              }
+            ]
+          }
+        }
+      },
+      "ExampleBar": {
+        "required": [
+          "label",
+          "value",
+          "best"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "best": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExampleDie": {
+        "required": [
+          "value",
+          "works",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "works": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "ExampleDistance": {
+        "required": [
+          "mark",
+          "end",
+          "near",
+          "far"
+        ],
+        "type": "object",
+        "properties": {
+          "mark": {
+            "type": "number",
+            "format": "double"
+          },
+          "end": {
+            "type": "number",
+            "format": "double"
+          },
+          "near": {
+            "type": "string"
+          },
+          "far": {
+            "type": "string"
+          }
+        }
+      },
+      "Explained": {
+        "required": [
+          "name",
+          "means",
+          "weapons"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "means": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "weapons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "example": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Example"
+              }
+            ]
+          }
+        }
+      },
       "Fact": {
         "required": [
           "label",
@@ -1234,7 +1385,8 @@
           "weapons",
           "swaps",
           "core",
-          "abilities"
+          "abilities",
+          "explained"
         ],
         "type": "object",
         "properties": {
@@ -1279,6 +1431,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Ability"
+            }
+          },
+          "explained": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Explained"
             }
           }
         }
