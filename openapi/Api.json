@@ -710,6 +710,56 @@
           }
         }
       }
+    },
+    "/api/battlefield": {
+      "get": {
+        "tags": [
+          "Battlefield"
+        ],
+        "operationId": "getBattlefield",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetBattlefieldResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/battlefield/maps/{id}": {
+      "get": {
+        "tags": [
+          "Battlefield"
+        ],
+        "operationId": "getBattlefieldMap",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1309,6 +1359,34 @@
           }
         }
       },
+      "GetBattlefieldResponse": {
+        "required": [
+          "disposition",
+          "matchups",
+          "secondaries"
+        ],
+        "type": "object",
+        "properties": {
+          "disposition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "matchups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Matchup"
+            }
+          },
+          "secondaries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Secondary"
+            }
+          }
+        }
+      },
       "GetCodexResponse": {
         "required": [
           "detachments",
@@ -1748,6 +1826,45 @@
           }
         }
       },
+      "Matchup": {
+        "required": [
+          "opponent",
+          "mission",
+          "scoring",
+          "tables"
+        ],
+        "type": "object",
+        "properties": {
+          "opponent": {
+            "type": "string"
+          },
+          "mission": {
+            "type": "string"
+          },
+          "scoring": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Score"
+            }
+          },
+          "example": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Example"
+              }
+            ]
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Table"
+            }
+          }
+        }
+      },
       "Picture": {
         "enum": [
           "Deployment",
@@ -1974,6 +2091,27 @@
           }
         }
       },
+      "Reach": {
+        "required": [
+          "unit",
+          "move",
+          "moves"
+        ],
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string"
+          },
+          "move": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "moves": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Role": {
         "enum": [
           "Lead",
@@ -2053,6 +2191,57 @@
           "cardsPerSession": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "Score": {
+        "required": [
+          "when",
+          "what",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "when": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "points": {
+            "type": "string"
+          }
+        }
+      },
+      "Secondary": {
+        "required": [
+          "name",
+          "means",
+          "scoring"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "means": {
+            "type": "string"
+          },
+          "scoring": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Score"
+            }
+          },
+          "example": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Example"
+              }
+            ]
           }
         }
       },
@@ -2310,6 +2499,36 @@
           }
         }
       },
+      "Table": {
+        "required": [
+          "deployment",
+          "map",
+          "homeDistance",
+          "reach"
+        ],
+        "type": "object",
+        "properties": {
+          "deployment": {
+            "type": "string"
+          },
+          "map": {
+            "type": "string"
+          },
+          "homeDistance": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reach": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reach"
+            }
+          }
+        }
+      },
       "UnitChoice": {
         "required": [
           "id",
@@ -2389,6 +2608,9 @@
     },
     {
       "name": "Codex"
+    },
+    {
+      "name": "Battlefield"
     }
   ]
 }

@@ -82,6 +82,7 @@ public sealed partial class ArmyFolder(ILogger<ArmyFolder> log)
         {
             Notes = notes,
             Faction = faction,
+            Disposition = supplied?.Disposition,
             Detachments = supplied?.Detachments is { } names
                 ? [.. DetachmentSeparator().Split(names).Select(name => name.Trim()).Where(name => name.Length > 0)]
                 : [],
