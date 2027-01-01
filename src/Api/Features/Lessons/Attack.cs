@@ -34,6 +34,9 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
 {
     public string TargetId { get; init; } = Target.Id;
 
+    /// <summary>What the first model still has, when it was hurt before. Null when it has all its wounds.</summary>
+    public int? FirstModel { get; init; }
+
     /// <summary>The dice that decided how many attacks there are, for all weapons. Null before they are rolled, and when nothing has to be rolled.</summary>
     public IReadOnlyList<int>? Rolled { get; init; }
 
@@ -63,7 +66,7 @@ public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
     public (int Fallen, int Left) Take(IReadOnlyList<int> damage)
     {
         var fallen = 0;
-        var left = Target.Stats.Wounds;
+        var left = FirstModel ?? Target.Stats.Wounds;
         foreach (var hit in damage)
         {
             if (fallen == Target.Models) break;

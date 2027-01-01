@@ -34,10 +34,21 @@ public static class EnemyGuide
                 Lit = danger switch { Danger.Big => "T", Danger.Fast => "M", Danger.Tough => "W", _ => null },
                 Stats = UnitGuide.UnitStats(unit.Stats),
                 Answers = Answers(target, fighters),
+                Weapons = [.. unit.Weapons.Where(w => w.Count > 0).Select(Printed)],
                 Abilities = [.. unit.Sheet.Core.Concat(unit.Sheet.Abilities.Select(a => a.Name)).Distinct(StringComparer.OrdinalIgnoreCase)],
             };
         }
     }
+
+    private static EnemyWeapon Printed(Weapon weapon) => new(weapon.Name, weapon.Melee)
+    {
+        Count = weapon.Count,
+        Range = weapon.Range,
+        Attacks = weapon.RolledAttacks ?? $"{weapon.Attacks}",
+        Strength = weapon.Strength,
+        Ap = weapon.Ap,
+        Damage = weapon.RolledDamage ?? $"{weapon.Damage}",
+    };
 
     private static Danger DangerOf(Unit unit) =>
         unit.Has("CHARACTER") && (unit.Has("LEADER") || unit.Sheet.Core.Contains("Leader", StringComparer.OrdinalIgnoreCase)) ? Danger.Leader

@@ -47,6 +47,24 @@ public static class GetOpponent
         public string? Weapon { get; init; }
     }
 
+    /// <summary>One weapon of the enemy, with the numbers as they are printed: "D6" stays "D6".</summary>
+    public sealed record EnemyWeapon(string Name, bool Melee)
+    {
+        public required int Count { get; init; }
+
+        /// <summary>Inches. 0 in melee.</summary>
+        public required int Range { get; init; }
+
+        public required string Attacks { get; init; }
+
+        public required int Strength { get; init; }
+
+        /// <summary>How much it weakens a save: 2 is printed as -2.</summary>
+        public required int Ap { get; init; }
+
+        public required string Damage { get; init; }
+    }
+
     public sealed record Enemy(string Id, string Name, string Kind)
     {
         public required int Models { get; init; }
@@ -66,6 +84,8 @@ public static class GetOpponent
 
         /// <summary>Most damage first: one, or two when the second has abilities that are not counted. Empty when nobody can hurt it.</summary>
         public required IReadOnlyList<Answer> Answers { get; init; }
+
+        public required IReadOnlyList<EnemyWeapon> Weapons { get; init; }
 
         /// <summary>The names of its own abilities. None of them is counted.</summary>
         public required IReadOnlyList<string> Abilities { get; init; }

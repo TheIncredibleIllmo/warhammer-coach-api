@@ -77,6 +77,8 @@ public static class GetLesson
             scene = scene with { Attack = attack };
         }
 
+        if (lesson.WholeTurn) scene = scene with { Turn = Turn.Play(scene) };
+
         var cast = lesson.Cast(scene).Select((unit, index) => Describe(unit, index == 1 ? scene.Attack?.TargetId : null));
         return new Response(lesson.Id, lesson.Title, lesson.Drill, [.. cast], [.. lesson.Steps(scene)])
         {

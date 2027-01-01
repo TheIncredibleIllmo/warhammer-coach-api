@@ -13,6 +13,9 @@ public sealed record Scene(Army Army, Random Random)
     /// <summary>Set for the lessons about attacks, where the player may choose who attacks whom.</summary>
     public Attack? Attack { get; init; }
 
+    /// <summary>Set for the lesson that plays a whole turn.</summary>
+    public Turn? Turn { get; init; }
+
     /// <summary>The squad that counts most on an objective.</summary>
     public Unit Holder => Army.Units.OrderBy(u => u.IsBig).ThenByDescending(u => u.Control).First();
 

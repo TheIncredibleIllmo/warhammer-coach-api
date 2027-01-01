@@ -15,6 +15,9 @@ public sealed record Lesson(string Id, string Title, string Pitch, string? Drill
     /// <summary>Set when the player may choose who attacks whom: true for melee, false for shooting.</summary>
     public bool? Melee { get; init; }
 
+    /// <summary>The lesson plays a whole turn, rolled before its steps are written.</summary>
+    public bool WholeTurn { get; init; }
+
     /// <summary>In the order a beginner should take them.</summary>
     public static IReadOnlyList<Lesson> All => Lessons.Value;
 
@@ -32,12 +35,17 @@ public sealed record Lesson(string Id, string Title, string Pitch, string? Drill
         new("stratagems", T("Your first stratagems", "Tus primeras estratagemas"), T("Three tricks to start with, and when to use them.", "Tres trucos para empezar, y cuándo usarlos."), "stratagem") { Steps = StratagemLesson.Steps },
         new("army", T("Your army", "Tu ejército"), T("What only your army can do.", "Lo que solo tu ejército puede hacer."), null) { Steps = s => s.Army.Notes.Steps },
         new("first-turn", T("Your first turn", "Tu primer turno"), T("A plan for every unit in your list.", "Un plan para cada unidad de tu lista."), "opening") { Steps = FirstTurnLesson.Steps },
+        new("play-turn", T("Play one turn", "Juega un turno"), T("Move, shoot, charge, fight: one leads to the next.", "Mueve, dispara, carga, combate: una cosa lleva a la otra."), null) { Steps = PlayTurnLesson.Steps, Cast = s => [s.Turn!.Holder, s.Turn.Fighter, s.Turn.Enemy], WholeTurn = true },
     ]);
 
     public static Error Missing => Error.NotFound("lesson", T("This lesson does not exist.", "Esta lección no existe."));
 
-    /// <summary>The lesson about the player's own army only exists when there are notes about it.</summary>
-    public static IEnumerable<Lesson> For(Army army) => All.Where(l => l.Id != "army" || army.Notes.Steps.Count > 0);
+    /// <summary>
+    /// The lesson about the player's own army only exists when there are notes about it,
+    /// and the whole turn only when the army can shoot and fight.
+    /// </summary>
+    public static IEnumerable<Lesson> For(Army army) =>
+        All.Where(l => (l.Id != "army" || army.Notes.Steps.Count > 0) && (!l.WholeTurn || Turn.Fits(army)));
 
     private static IReadOnlyList<Unit> Sides(Scene scene) => [scene.Attack!.Attacker, scene.Attack.Target];
 }

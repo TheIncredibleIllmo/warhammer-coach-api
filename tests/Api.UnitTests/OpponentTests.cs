@@ -136,6 +136,19 @@ public sealed class OpponentTests
     }
 
     [Fact]
+    public void The_enemy_shows_the_weapons_it_carries_and_rolled_numbers_as_printed()
+    {
+        var far = new Weapon("Cannon", 48, 0, 4, 9, 2, 0) { RolledAttacks = "D6", RolledDamage = "D3+1" };
+        var enemy = EnemyOf(Crowd with { Weapons = [far, new("Knife", 0, 2, 4, 3, 0, 1) { Count = 10 }, new("Spare", 12, 1, 4, 4, 0, 1) { Count = 0 }] });
+
+        Assert.Equal(
+            [
+                new("Cannon", false) { Count = 1, Range = 48, Attacks = "D6", Strength = 9, Ap = 2, Damage = "D3+1" },
+                new("Knife", true) { Count = 10, Range = 0, Attacks = "2", Strength = 3, Ap = 0, Damage = "1" },
+            ], enemy.Weapons);
+    }
+
+    [Fact]
     public void Damage_that_rounds_to_nothing_is_not_called_one_wound()
     {
         var tank = new Unit("Tank", 1, new(8, 12, 2, 12, 7, 1)) { Keywords = ["VEHICLE"] };

@@ -1175,6 +1175,7 @@
           "watchOut",
           "stats",
           "answers",
+          "weapons",
           "abilities"
         ],
         "type": "object",
@@ -1220,11 +1221,60 @@
               "$ref": "#/components/schemas/Answer"
             }
           },
+          "weapons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnemyWeapon"
+            }
+          },
           "abilities": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "EnemyWeapon": {
+        "required": [
+          "name",
+          "melee",
+          "count",
+          "range",
+          "attacks",
+          "strength",
+          "ap",
+          "damage"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "melee": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "range": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attacks": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ap": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "damage": {
+            "type": "string"
           }
         }
       },
