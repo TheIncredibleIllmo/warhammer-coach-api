@@ -45,8 +45,8 @@ public sealed class TurnNumbersTests
             var rows = play.Steps.Single(s => s.Title == title).Table;
 
             Assert.Equal(Row(roll.Hits, attack.Dice, Needed(attack.HitNeeded)), rows[2].Result);
-            Assert.Equal(Row(roll.Wounds, roll.Hits, Needed(attack.WoundNeeded)), rows[3].Result);
-            Assert.Equal(Row(roll.Through, roll.Wounds, Save(attack.SaveNeeded)), rows[4].Result);
+            Assert.Equal(Row(roll.Wounds, roll.Hits - roll.Lethal, Needed(attack.WoundNeeded)), rows[3].Result);
+            Assert.Equal(Row(roll.Through, roll.Wounds - roll.Critical, Save(attack.SaveNeeded)), rows[4].Result);
         });
 
         // Nobody rolls when the roll before left nothing, so there is no number to show.
@@ -65,6 +65,24 @@ public sealed class TurnNumbersTests
             6 => spanish ? "necesitabas un 6 para salvar" : "you needed a 6 to save",
             _ => spanish ? $"necesitabas {number} o más para salvar" : $"you needed {number} or more to save",
         };
+    }
+
+    [Fact]
+    public void A_roll_that_was_skipped_shows_no_number_needed()
+    {
+        var turn = Plays(Language.English).First(p => p.Turn.Answer is not null).Turn;
+        var (attack, roll) = turn.Answer!;
+        // Every hit wounds by itself (Lethal Hits), and every wound skips the save (Devastating Wounds).
+        var skipped = roll with { Hits = 2, Lethal = 2, Wounds = 2, Critical = 2, Through = 2, Damage = [1, 1] };
+
+        var rows = Helpers.In(Language.English, () =>
+        {
+            var scene = new Scene(PracticeArmy.Army, new Random(0)) { Turn = turn with { Answer = new(attack, skipped) } };
+            return PlayTurnLesson.Steps(scene).Single(s => s.Title == "They hit back").Table;
+        });
+
+        Assert.Equal("2", rows[3].Result);
+        Assert.Equal("2", rows[4].Result);
     }
 
     [Theory]
