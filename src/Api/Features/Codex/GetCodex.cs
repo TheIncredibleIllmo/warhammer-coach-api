@@ -46,7 +46,7 @@ public static class GetCodex
 
     private static async Task<Results<Ok<Response>, ProblemHttpResult>> Handle(ArmySource source, Library library, CancellationToken ct)
     {
-        var army = await source.LoadAsync(ct);
+        var army = await source.LoadKnownAsync(ct);
         return Result.Ok(CodexReader.For(army, await library.ReadAsync(ct))).ToHttp();
     }
 }

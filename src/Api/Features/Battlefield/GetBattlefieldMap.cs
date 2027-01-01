@@ -7,7 +7,7 @@ namespace Api.Features.Battlefield;
 public static class GetBattlefieldMap
 {
     public static void Map(IEndpointRouteBuilder app) =>
-        app.MapGet("/battlefield/maps/{id}", Handle).ProducesProblem(404).WithName("getBattlefieldMap").WithTags("Battlefield");
+        app.MapGet("/battlefield/maps/{id}", Handle).Produces<Stream>(200, "image/png").ProducesProblem(404).WithName("getBattlefieldMap").WithTags("Battlefield");
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> Handle(string id, BattlefieldBook book, CancellationToken ct) =>
         (await book.MapAsync(id, ct)).Get(out var picture, out var error)

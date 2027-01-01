@@ -22,6 +22,17 @@ public sealed class LibraryPagesApiTests(ApiFixture api) : IClassFixture<ApiFixt
           • 1x Brass Shears
         """;
 
+    /// <summary>Too little for the lessons, which then use the practice army.</summary>
+    private const string SmallList = """
+        Lantern Guard (50 Points)
+
+        Brass Wick (1 Detachment Points)
+        Light the Way
+
+        Oil Carrier (50 Points)
+          • 1x Spark Launcher
+        """;
+
     private const string CarrierSheet = """
         DATASHEET: OIL CARRIER
 
@@ -150,6 +161,20 @@ public sealed class LibraryPagesApiTests(ApiFixture api) : IClassFixture<ApiFixt
     }
 
     [Fact]
+    public async Task A_list_too_small_for_the_lessons_still_gets_its_codex_and_battlefield()
+    {
+        var (codex, battlefield) = await WithLibraryAsync(
+            async client => (await client.GetFromJsonAsync<JsonElement>("/api/codex", Ct), await client.GetFromJsonAsync<JsonElement>("/api/battlefield", Ct)),
+            SmallList);
+
+        Assert.Equal("Brass Wick", codex.GetProperty("detachments")[0].GetProperty("name").GetString());
+        Assert.True(codex.GetProperty("detachments")[0].GetProperty("yours").GetBoolean());
+        Assert.Equal("Light the Way", battlefield.GetProperty("disposition").GetString());
+        var table = Assert.Single(Assert.Single(battlefield.GetProperty("matchups").EnumerateArray()).GetProperty("tables").EnumerateArray());
+        Assert.Equal("Oil Carrier", Assert.Single(table.GetProperty("reach").EnumerateArray()).GetProperty("unit").GetString());
+    }
+
+    [Fact]
     public async Task The_battlefield_map_returns_the_png_bytes()
     {
         var (status, mediaType, body) = await WithLibraryAsync(async client =>
@@ -195,7 +220,7 @@ public sealed class LibraryPagesApiTests(ApiFixture api) : IClassFixture<ApiFixt
         Assert.Empty(battlefield.GetProperty("secondaries").EnumerateArray());
     }
 
-    private async Task<T> WithLibraryAsync<T>(Func<HttpClient, Task<T>> action)
+    private async Task<T> WithLibraryAsync<T>(Func<HttpClient, Task<T>> action, string list = List)
     {
         var root = Directory.CreateTempSubdirectory();
         try
@@ -203,7 +228,7 @@ public sealed class LibraryPagesApiTests(ApiFixture api) : IClassFixture<ApiFixt
             var faction = root.CreateSubdirectory("lantern-makers");
             var lists = faction.CreateSubdirectory("army-lists");
             var sheets = faction.CreateSubdirectory("datasheets");
-            File.WriteAllText(Path.Combine(lists.FullName, "list.txt"), List);
+            File.WriteAllText(Path.Combine(lists.FullName, "list.txt"), list);
             File.WriteAllText(Path.Combine(sheets.FullName, "carrier.txt"), CarrierSheet);
             File.WriteAllText(Path.Combine(sheets.FullName, "trimmer.txt"), TrimmerSheet);
             File.WriteAllText(Path.Combine(faction.FullName, "5-codex-detachments.md"), Codex);

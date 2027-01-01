@@ -49,5 +49,5 @@ public static class GetBattlefield
         app.MapGet("/battlefield", Handle).WithName("getBattlefield").WithTags("Battlefield");
 
     private static async Task<Results<Ok<Response>, ProblemHttpResult>> Handle(ArmySource source, BattlefieldBook book, CancellationToken ct) =>
-        Result.Ok(await book.ForAsync(await source.LoadAsync(ct), ct)).ToHttp();
+        Result.Ok(await book.ForAsync(await source.LoadKnownAsync(ct), ct)).ToHttp();
 }

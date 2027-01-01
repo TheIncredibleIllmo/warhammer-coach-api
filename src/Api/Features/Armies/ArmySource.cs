@@ -19,6 +19,13 @@ public sealed class ArmySource(ArmyFiles armyFiles, AppDbContext db, ITrainingRe
         return armyFiles.Folder.Load(await armyFiles.Library.ReadAsync(ct), pasted);
     }
 
+    /// <summary>The player's list for pages that only show something: also when it is too small for the lessons.</summary>
+    public async Task<Army> LoadKnownAsync(CancellationToken ct)
+    {
+        var pasted = await PastedAsync(ct);
+        return armyFiles.Folder.LoadKnown(await armyFiles.Library.ReadAsync(ct), pasted);
+    }
+
     /// <summary>The army of the lessons, or, when the unit is not in it, every unit of the list we have a datasheet for.</summary>
     public async Task<Army> LoadWithAsync(string unit, CancellationToken ct)
     {
