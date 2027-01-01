@@ -36,8 +36,22 @@ public sealed class HelpTests
     [InlineData("move", Picture.Coherency)]
     [InlineData("move", Picture.Engagement)]
     [InlineData("move", Picture.Cover)]
+    [InlineData("move", Picture.Hidden)]
+    [InlineData("move", Picture.Walls)]
+    [InlineData("first-turn", Picture.Hidden)]
     [InlineData("charge", Picture.Charge)]
     [InlineData("objective", Picture.Objective)]
     public void Some_steps_show_the_table(string id, Picture picture) =>
         Assert.Contains(GetLesson.Build(new(id, null, null, null), new Scene(PracticeArmy.Army, new Random(1))).Must().Steps, s => s.Picture == picture);
+
+    [Theory]
+    [InlineData(Picture.Walls, "No")]
+    [InlineData(Picture.Hidden, "No")]
+    [InlineData(Picture.Cover, "5+")]
+    public void A_ruin_question_has_the_right_answer(Picture picture, string answer)
+    {
+        var steps = GetLesson.Build(new("move", null, null, null), new Scene(PracticeArmy.Army, new Random(1))).Must().Steps;
+
+        Assert.Equal(answer, Assert.Single(steps, s => s.Picture == picture).Ask?.Answer);
+    }
 }

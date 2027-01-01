@@ -62,6 +62,7 @@ public static class FirstTurnLesson
         {
             Ask = new(T($"{holder.Name} could fire a few shots at a tank, or stay hidden on the objective. What does the coach advise?", $"{holder.Name} podría hacer unos disparos a un tanque, o seguir oculta en el objetivo. ¿Qué aconseja el entrenador?"), [T("Stay hidden", "Seguir oculta"), T("Shoot", "Disparar")], T("Stay hidden", "Seguir oculta"), T("A few weak shots change little. A living squad on the objective gives points in every round.", "Unos pocos disparos débiles cambian poco. Una escuadra viva en el objetivo da puntos en cada ronda."))
             { Help = T("Weigh a few low-impact shots against staying unseen for two turns. What matters more for winning objectives?", "Compara unos pocos disparos débiles con que nadie vea a tu unidad por dos turnos. ¿Qué importa más para ganar objetivos?") },
+            Picture = Picture.Hidden,
             Tip = T("Shoot with units that can remove something, or that are seen anyway.", "Dispara con unidades que puedan eliminar algo, o que se ven de todos modos."),
         };
         yield return new(T("Before you say \"your turn\"", "Antes de decir \"te toca\""), T("Go through this list. It takes ten seconds and saves matches.", "Repasa esta lista. Toma diez segundos y salva partidas."), "07.02")

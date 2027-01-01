@@ -64,14 +64,14 @@ public static class AttackSteps
 
         yield return wound;
         var damage = roll.DamageDice.Count > 0 ? T($" Damage: {string.Join(", ", roll.Damage)}.", $" Daño: {string.Join(", ", roll.Damage)}.") : "";
-        var losses = damage + T($" Models removed: {clash.Fallen}. Models left: {clash.Left}.", $" Miniaturas retiradas: {clash.Fallen}. Miniaturas que quedan: {clash.Left}.");
+        var losses = damage + T($" Models removed: {clash.Fallen}.", $" Miniaturas retiradas: {clash.Fallen}.") + Hurt(clash) + T($" Models left: {clash.Left}.", $" Miniaturas que quedan: {clash.Left}.");
         var save = Save(attack, roll);
         var printedDamage = attack.Weapon.RolledDamage ?? $"{attack.Weapon.Damage}";
         var wounds = attack.Target.Stats.Wounds;
         var why = save.Ask is { } ask ? $" {ask.Why}" : "";
         save = save with
         {
-            Text = save.Text + why + T($" Each wound that gets through does {printedDamage} damage, and one model has {Count(wounds, "wound")}. A hurt model stays hurt.", $" Cada herida que pasa hace {printedDamage} de daño, y una miniatura tiene {Count(wounds, "herida")}. Una miniatura herida sigue herida."),
+            Text = save.Text + why + T($" Each wound that gets through does {printedDamage} damage to one model, and a model can take {wounds}. Damage left over when it falls is lost.", $" Cada herida que pasa le hace {printedDamage} de daño a una miniatura, y una miniatura aguanta {wounds}. El daño que sobra cuando cae se pierde."),
             Ask = null,
             Look =
             [
@@ -86,6 +86,17 @@ public static class AttackSteps
         yield return save.Roll is { } dice
             ? save with { Roll = dice with { Result = dice.Result + losses } }
             : save with { Tip = (save.Tip + losses).Trim() };
+    }
+
+    /// <summary>Says when a model lost health and still stands, so the damage adds up. Empty when nobody is hurt.</summary>
+    public static string Hurt(Clash clash)
+    {
+        var (fallen, left) = clash.Attack.Take(clash.Roll.Damage);
+        if (left == 0 || left == clash.Attack.Target.Stats.Wounds) return "";
+
+        return fallen > 0
+            ? T($" Another one is hurt and can still take {left}.", $" Otra está herida y todavía aguanta {left}.")
+            : T($" One is hurt and can still take {left}.", $" Una está herida y todavía aguanta {left}.");
     }
 
     /// <summary>How many weapons, and how many attacks each of them has.</summary>

@@ -20,9 +20,8 @@ public sealed class TurnAttackWordsTests
         {
             var woundCount = rolledDamage is null ? 1 : 3;
             var printedDamage = rolledDamage ?? "2";
-            var modelWounds = rolledDamage is null ? T("1 wound", "1 herida") : T("3 wounds", "3 heridas");
-            var ending = T($"Each wound that gets through does {printedDamage} damage, and one model has {modelWounds}. A hurt model stays hurt.",
-                $"Cada herida que pasa hace {printedDamage} de daño, y una miniatura tiene {modelWounds}. Una miniatura herida sigue herida.");
+            var ending = T($"Each wound that gets through does {printedDamage} damage to one model, and a model can take {woundCount}. Damage left over when it falls is lost.",
+                $"Cada herida que pasa le hace {printedDamage} de daño a una miniatura, y una miniatura aguanta {woundCount}. El daño que sobra cuando cae se pierde.");
 
             for (var seed = 0; seed < 100; seed++)
             {
