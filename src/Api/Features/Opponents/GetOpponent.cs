@@ -32,7 +32,7 @@ public static class GetOpponent
     }
 
     /// <summary>A unit of the player against this enemy, with everything in range. An average over many rolls.</summary>
-    /// <param name="Wounds">Rounded, and never more than the enemy has.</param>
+    /// <param name="Wounds">Rounded, and never more than the enemy has. 0 means less than one.</param>
     public sealed record Answer(string Unit, string Name, bool Melee)
     {
         /// <summary>Its job on the plan page.</summary>

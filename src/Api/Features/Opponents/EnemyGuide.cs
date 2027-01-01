@@ -81,7 +81,7 @@ public static class EnemyGuide
         return new(unit.Id, unit.Name, attack.Melee)
         {
             Role = attack.Role,
-            Wounds = (int)Math.Clamp(Math.Round(attack.Damage), 1, target.Wounds),
+            Wounds = (int)Math.Min(Math.Round(attack.Damage), target.Wounds),
             NotCounted = [.. weapons.SelectMany(UnitGuide.NotCounted).Where(a => UnitGuide.CanWork(a, target)).Distinct(StringComparer.OrdinalIgnoreCase)],
             Weapon = ready?.Name,
         };
@@ -89,14 +89,14 @@ public static class EnemyGuide
 
     private static string WatchOut(Danger danger) => danger switch
     {
-        Danger.Leader => T("It can join a squad. Ask your opponent which squad it is with before you attack.",
-            "Puede unirse a una escuadra. Antes de atacar, pregúntale a tu rival con qué escuadra está."),
+        Danger.Leader => T("It may lead a squad from the start of the battle. Ask your opponent which one before you attack.",
+            "Puede ir con una escuadra desde el inicio de la batalla. Antes de atacar, pregúntale a tu rival con cuál."),
         Danger.Big => T("Small guns hardly hurt it. Save your strongest weapons for it.",
             "Las armas pequeñas casi no le hacen daño. Guarda tus armas más fuertes para ella."),
         Danger.FarShot => T("It can hurt you from far away. Stay out of its sight until you are ready to attack.",
-            "Puede hacerte daño desde lejos. Mantente fuera de su vista hasta que puedas atacar."),
-        Danger.Fast => T("It can reach you sooner than you expect. Check how far it moves before you leave an objective empty.",
-            "Puede alcanzarte antes de lo que esperas. Revisa cuánto mueve antes de dejar solo un objetivo."),
+            "Puede hacerte daño desde lejos. Mantente fuera de su vista hasta que estés listo para atacar."),
+        Danger.Fast => T("It can reach you sooner than you expect. Check how far it moves before you leave an objective empty. It can also charge.",
+            "Puede alcanzarte antes de lo que esperas. Revisa cuánto mueve antes de dejar solo un objetivo. También puede cargar."),
         Danger.Crowd => T("There are many of them, so losing a few hardly slows them down. Use weapons with many attacks.",
             "Son muchos, así que perder unos pocos casi no los frena. Usa armas con muchos ataques."),
         _ => T("Attack this squad until it is gone, then choose the next one. A few models left can still hold an objective.",
@@ -109,10 +109,10 @@ public static class EnemyGuide
             "Una gran multitud que quiere alcanzarte y pelear de cerca. Redúcela antes de que cargue."),
         "necrons" => T("Tough soldiers that can get back up. Finish one squad before you attack the next.",
             "Soldados resistentes que pueden volver a levantarse. Acaba con una escuadra antes de atacar a la siguiente."),
-        "chaos-space-marines" => T("Well-armored soldiers, dangerous from far away and up close. Stay out of sight and choose your fights.",
-            "Soldados con buena armadura, peligrosos de lejos y de cerca. Mantente fuera de su vista y elige tus combates."),
-        "tyranids" => T("A fast crowd runs ahead of big monsters. Protect your objectives from the crowd, and save strong weapons for the monsters.",
-            "Una multitud rápida corre delante de grandes monstruos. Protege tus objetivos de la multitud y guarda las armas fuertes para los monstruos."),
+        "chaos-space-marines" => T("Mostly well-armored soldiers, dangerous from far away and up close. Stay out of sight and choose your fights.",
+            "Soldados en su mayoría con buena armadura, peligrosos de lejos y de cerca. Mantente fuera de su vista y elige tus combates."),
+        "tyranids" => T("A big crowd, part of it very fast, together with big monsters. Protect your objectives from the crowd, and save strong weapons for the monsters.",
+            "Una gran multitud, en parte muy rápida, junto con grandes monstruos. Protege tus objetivos de la multitud y guarda las armas fuertes para los monstruos."),
         _ => T("Look at each unit, and decide which one you attack first.", "Mira cada unidad y decide a cuál atacas primero."),
     };
 }

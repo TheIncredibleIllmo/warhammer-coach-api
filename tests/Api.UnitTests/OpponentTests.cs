@@ -136,6 +136,14 @@ public sealed class OpponentTests
     }
 
     [Fact]
+    public void Damage_that_rounds_to_nothing_is_not_called_one_wound()
+    {
+        var tank = new Unit("Tank", 1, new(8, 12, 2, 12, 7, 1)) { Keywords = ["VEHICLE"] };
+
+        Assert.Equal(0, Assert.Single(EnemyOf(tank, Squad with { Weapons = [Gun with { Count = 1, Attacks = 1, Ap = 0 }] }).Answers).Wounds);
+    }
+
+    [Fact]
     public void An_answer_never_takes_more_wounds_than_the_enemy_has() =>
         Assert.Equal(10, Assert.Single(EnemyOf(Crowd, Squad with { Weapons = [Gun with { Attacks = 90 }] }).Answers).Wounds);
 
