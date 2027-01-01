@@ -173,6 +173,17 @@ public sealed class SwapAdviceTests
     }
 
     [Fact]
+    public void A_slot_that_is_still_free_can_be_filled()
+    {
+        // Ten models have two slots, and only one of them is taken.
+        var squad = Squad([OneInFive], Carbine with { Count = 9 }, Sprayer with { Count = 1 }) with { Models = 10 };
+
+        var swaps = For(squad);
+
+        Assert.Equal([("Carbine", "Lance and 1 Carbine", 1), ("Carbine", "Sprayer", 1)], swaps.Select(s => (s.From!, s.To, s.Count)).OrderBy(s => s.Item2));
+    }
+
+    [Fact]
     public void A_swap_that_makes_nothing_better_is_left_out() =>
         Assert.Empty(For(Squad(["Any number of Guard models can each have their Drill replaced with 1 Claw."], Drill with { Count = 5 })));
 

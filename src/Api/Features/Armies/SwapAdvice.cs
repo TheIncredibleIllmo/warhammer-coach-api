@@ -46,11 +46,11 @@ public static partial class SwapAdvice
         {
             if (rule.MaxCount <= 0) continue;
 
-            foreach (var (from, to) in PossibleSwaps(rule, carried))
+            foreach (var (from, to, slots) in PossibleSwaps(rule, carried))
             {
                 if (!ValidWeapons(unit.Sheet.Weapons, from, to)) continue;
 
-                var most = from is null ? rule.MaxCount : Math.Min(rule.MaxCount, OptionCount(from, carried));
+                var most = from is null ? slots : Math.Min(slots, OptionCount(from, carried));
                 var unitPrice = rule.PriceUnknown ? null : UnitPrice(new(from, to, most), rule.Old, unitPrices);
                 if (Affordable(most, unitPrice, spare) is not { } deal) continue;
 
@@ -105,7 +105,7 @@ public static partial class SwapAdvice
         return null;
     }
 
-    private static IEnumerable<(string? From, string To)> PossibleSwaps(Rule rule, IReadOnlyDictionary<string, int> carried)
+    private static IEnumerable<(string? From, string To, int Slots)> PossibleSwaps(Rule rule, IReadOnlyDictionary<string, int> carried)
     {
         var carriedOptions = rule.Options.Where(o => OptionCount(o, carried) > 0).ToArray();
 
@@ -113,7 +113,7 @@ public static partial class SwapAdvice
         {
             if (rule.Old is not null && OptionCount(rule.Old, carried) == 0) yield break;
             foreach (var option in rule.Options)
-                yield return (rule.Old, option);
+                yield return (rule.Old, option, rule.MaxCount);
             yield break;
         }
 
@@ -121,9 +121,17 @@ public static partial class SwapAdvice
         {
             var current = carriedOptions[0];
             if (rule.Old is not null)
-                yield return (current, rule.Old);
+                yield return (current, rule.Old, rule.MaxCount);
             foreach (var option in rule.Options.Where(o => !o.Equals(current, StringComparison.OrdinalIgnoreCase)))
-                yield return (current, option);
+                yield return (current, option, rule.MaxCount);
+        }
+
+        // Slots that nobody has taken yet still hold the old weapon.
+        var free = rule.MaxCount - carriedOptions.Sum(o => OptionCount(o, carried));
+        if (free > 0 && rule.Old is not null && OptionCount(rule.Old, carried) > 0)
+        {
+            foreach (var option in rule.Options)
+                yield return (rule.Old, option, free);
         }
     }
 

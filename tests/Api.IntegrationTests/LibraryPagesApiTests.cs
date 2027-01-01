@@ -12,6 +12,8 @@ public sealed class LibraryPagesApiTests(ApiFixture api) : IClassFixture<ApiFixt
     private const string List = """
         Lantern Guard (100 Points)
 
+        Incursion (1,000 Points)
+
         Brass Wick (1 Detachment Points)
         Light the Way
 
@@ -41,6 +43,10 @@ public sealed class LibraryPagesApiTests(ApiFixture api) : IClassFixture<ApiFixt
 
         ## RANGED WEAPONS
         - Spark Launcher: Range 18" | A 2 | BS 3+ | S 4 | AP 0 | D 1
+        - Flare Lantern: Range 24" | A 4 | BS 3+ | S 6 | AP -1 | D 2
+
+        ## WARGEAR OPTIONS
+        • This model can be equipped with 1 Flare Lantern.
 
         ## KEYWORDS
         INFANTRY
@@ -96,6 +102,9 @@ public sealed class LibraryPagesApiTests(ApiFixture api) : IClassFixture<ApiFixt
 
         ## Enhancements, Brass Wick
         Copper Cap: 15
+
+        ## Oil Carrier weapon options
+        Flare Lantern: 10
         """;
 
     private const string Battlefield = """
@@ -218,6 +227,18 @@ public sealed class LibraryPagesApiTests(ApiFixture api) : IClassFixture<ApiFixt
         Assert.Equal(JsonValueKind.Null, battlefield.GetProperty("disposition").ValueKind);
         Assert.Empty(battlefield.GetProperty("matchups").EnumerateArray());
         Assert.Empty(battlefield.GetProperty("secondaries").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task A_datasheet_a_price_and_free_points_give_a_swap()
+    {
+        var swaps = await WithLibraryAsync(client => client.GetFromJsonAsync<JsonElement>("/api/army/swaps", Ct));
+
+        Assert.Equal(900, swaps.GetProperty("spare").GetInt32());
+        var swap = Assert.Single(swaps.GetProperty("swaps").EnumerateArray());
+        Assert.Equal("Oil Carrier", swap.GetProperty("unit").GetString());
+        Assert.Equal("Flare Lantern", swap.GetProperty("to").GetString());
+        Assert.Equal(10, swap.GetProperty("points").GetInt32());
     }
 
     private async Task<T> WithLibraryAsync<T>(Func<HttpClient, Task<T>> action, string list = List)
