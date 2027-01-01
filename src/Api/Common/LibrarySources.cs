@@ -84,14 +84,16 @@ public sealed class FolderSource(string root) : ILibrarySource
             == FileAttributes.Directory;
 }
 
-/// <summary>The owner's private storage account, container <c>library</c>. Signs in as the person who ran <c>az login</c>.</summary>
-public sealed class BlobSource(string account) : ILibrarySource
+/// <summary>The owner's private storage account, container <c>library</c>.</summary>
+public sealed class BlobSource(BlobContainerClient container) : ILibrarySource
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
-    private readonly BlobContainerClient _container = new(
+
+    /// <summary>Signs in as the person who ran <c>az login</c>.</summary>
+    public static BlobSource Of(string account) => new(new BlobContainerClient(
         new Uri($"https://{account}.blob.core.windows.net/library"),
         new AzureCliCredential(new AzureCliCredentialOptions { ProcessTimeout = Timeout }),
-        new BlobClientOptions { Retry = { MaxRetries = 0, NetworkTimeout = Timeout } });
+        new BlobClientOptions { Retry = { MaxRetries = 0, NetworkTimeout = Timeout } }));
 
     public async Task<Result<IReadOnlyList<LibraryFile>>> ListAsync(CancellationToken ct)
     {
@@ -100,7 +102,7 @@ public sealed class BlobSource(string account) : ILibrarySource
         try
         {
             var files = new List<LibraryFile>();
-            await foreach (var page in _container.GetBlobsAsync(new GetBlobsOptions(), timeout.Token).AsPages())
+            await foreach (var page in container.GetBlobsAsync(new GetBlobsOptions(), timeout.Token).AsPages())
             {
                 foreach (var blob in page.Values)
                     files.Add(new(blob.Name, blob.Properties.ETag.ToString() ?? ""));
@@ -122,7 +124,7 @@ public sealed class BlobSource(string account) : ILibrarySource
         timeout.CancelAfter(Timeout);
         try
         {
-            var blob = await _container.GetBlobClient(name).DownloadContentAsync(timeout.Token);
+            var blob = await container.GetBlobClient(name).DownloadContentAsync(timeout.Token);
             return blob.Value.Content.ToArray();
         }
         catch (Exception ex) when (!ct.IsCancellationRequested && IsUnreadable(ex))

@@ -32,7 +32,7 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false); // 400 in every environment
 
 builder.Services.AddSingleton<ILibrarySource>(builder.Configuration["Library:Account"] is { Length: > 0 } account
-    ? new BlobSource(account)
+    ? BlobSource.Of(account)
     : new FolderSource(builder.Configuration["Library:Folder"] ?? "")); // without either: an empty library, the practice army
 builder.Services.AddSingleton<Library>();
 builder.Services.AddSingleton<ArmyFolder>();
