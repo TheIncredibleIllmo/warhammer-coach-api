@@ -173,7 +173,7 @@ public static class PlayTurnLesson
                 new(T("Hits", "Impactos"), $"{answer.Roll.Hits}"),
                 new(T("Wounds", "Heridas"), $"{answer.Roll.Wounds}"),
                 new(T("Got through the save", "Pasaron la salvación"), $"{answer.Roll.Through}"),
-                new(T("Models you lose", "Miniaturas que pierdes"), $"{answer.Fallen}", Applies: true),
+                new(T("Models you lose", "Miniaturas que pierdes"), $"{answer.Fallen}"),
             ],
             Lost = answer.Fallen,
             Tip = answer is { Fallen: 0, Roll.Through: > 0 } ? T("You were hurt, but not enough to lose a model.", "Te hirieron, pero no alcanzó para retirar una miniatura.") : null,
@@ -192,19 +192,23 @@ public static class PlayTurnLesson
     private static Step End(Turn turn, Strip strip)
     {
         var total = T("your total", "tu total");
+        var oc = T("Objective Control (OC)", "Control de Objetivos (OC)");
         var middle = T("Middle objective", "Objetivo del centro");
         var still = turn.EnemyLeft > 0 ? T(" The enemy still stands in front of the middle one.", " El enemigo sigue frente al del centro.") : "";
         var why = turn.TookMiddle ? T("Only your models stand on it.", "Solo tus miniaturas están en él.")
             : turn.EnemyLeft > 0 ? T("The enemy stands in front of it, not on it.", "El enemigo está frente a él, no en él.")
             : T("Nobody stands on it yet.", "Todavía no hay nadie en él.");
 
-        return new(T("End of your turn", "Fin de tu turno"), T($"Now count who stands on each objective. {turn.Holder.Name} holds the near one.", $"Ahora cuenta quién está en cada objetivo. {turn.Holder.Name} mantiene el cercano.") + still, "14.02")
+        string Note(Unit unit) =>
+            unit.Control == 0 ? total : $"{Count(unit.Models, T("model", "miniatura"))} × {unit.Stats.Control}, {total}";
+
+        return new(T("End of your turn", "Fin de tu turno"), T($"Now count who stands on each objective. Add the OC of the models on an objective. The higher total controls it. {turn.Holder.Name} holds the near one.", $"Ahora cuenta quién está en cada objetivo. Suma el OC de las miniaturas que están en el objetivo. El total más alto lo controla. {turn.Holder.Name} mantiene el cercano.") + still, "14.02")
         {
             Look =
             [
-                new(T("Near objective", "Objetivo cercano"), "OC", $"{turn.Holder.Control}", total),
-                new(middle, "OC", $"{(turn.TookMiddle ? turn.Fighter.Control : 0)}", total),
-                new(middle, "OC", "0", T("total of your opponent", "total de tu rival")),
+                new(T("Near objective", "Objetivo cercano"), oc, $"{turn.Holder.Control}", Note(turn.Holder)),
+                new(middle, oc, $"{(turn.TookMiddle ? turn.Fighter.Control : 0)}", turn.TookMiddle ? Note(turn.Fighter) : total),
+                new(middle, oc, "0", T("total of your opponent", "total de tu rival")),
             ],
             Table =
             [
@@ -215,7 +219,7 @@ public static class PlayTurnLesson
             ],
             Lost = turn.Answer?.Fallen,
             Ask = new(T("Who controls the middle objective?", "¿Quién controla el objetivo del centro?"), [You, Opponent, Nobody], turn.TookMiddle ? You : Nobody, why)
-            { Help = T("Who stands on it right now? Only models on an objective count.", "¿Quién está en él ahora mismo? Solo cuentan las miniaturas que están en el objetivo.") },
+            { Help = T("Who stands on it right now? Only models on an objective count. The higher total of OC controls it.", "¿Quién está en él ahora mismo? Solo cuentan las miniaturas que están en el objetivo. El total de OC más alto lo controla.") },
             Fallen = turn.Fallen,
             Strip = TurnStrip.AfterLosses(strip, turn, turn.Fallen),
             Tip = LastWords(turn),
