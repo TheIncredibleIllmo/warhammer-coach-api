@@ -165,7 +165,8 @@ public static partial class SwapAdvice
 
         var toMelee = toProfiles.SelectMany(p => p).Select(w => w.Melee).Distinct().ToArray();
         var fromMelee = fromProfiles.SelectMany(p => p).Select(w => w.Melee).Distinct().ToArray();
-        return toMelee.Length == 1 && fromMelee.Length == 1 && toMelee[0] == fromMelee[0];
+        // The same kinds on both sides: shooting and fighting happen in different phases.
+        return toMelee.ToHashSet().SetEquals(fromMelee);
     }
 
     private static IReadOnlyList<Weapon[]>? ProfilesForSide(IReadOnlyList<Weapon> sheetWeapons, string side)

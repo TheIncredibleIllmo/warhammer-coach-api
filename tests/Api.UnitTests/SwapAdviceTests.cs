@@ -200,6 +200,20 @@ public sealed class SwapAdviceTests
     }
 
     [Fact]
+    public void A_melee_and_ranged_pair_can_replace_another_pair()
+    {
+        var squad = Squad(["This model's Claw and Carbine can be replaced with 1 Drill and 1 Lance."], Claw with { Count = 1 }, Carbine with { Count = 1 }) with { Models = 1 };
+
+        var swap = Assert.Single(For(squad));
+
+        Assert.Equal("Drill and 1 Lance", swap.To);
+    }
+
+    [Fact]
+    public void A_pair_never_replaces_a_single_weapon_of_one_kind() =>
+        Assert.Empty(For(Squad(["This model's Claw can be replaced with 1 Drill and 1 Lance."], Claw with { Count = 1 }) with { Models = 1 }));
+
+    [Fact]
     public void A_swap_that_makes_nothing_better_is_left_out() =>
         Assert.Empty(For(Squad(["Any number of Guard models can each have their Drill replaced with 1 Claw."], Drill with { Count = 5 })));
 
