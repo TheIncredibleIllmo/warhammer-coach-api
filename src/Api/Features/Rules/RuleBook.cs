@@ -1,37 +1,24 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Api.Common;
-using Api.Features.Armies;
 
 namespace Api.Features.Rules;
 
-/// <param name="Paragraphs">The words of the owner's own rulebook, in English. They are read when asked and never kept.</param>
+/// <param name="Paragraphs">The words of the owner's own rulebook, in English.</param>
 public sealed record Rule(string Section, string Title, IReadOnlyList<string> Paragraphs);
 
-/// <summary>Reads one section of the core rules from the text files on this computer. They never enter the repo.</summary>
-public sealed partial class RuleBook(IConfiguration configuration)
+/// <summary>Reads one section of the core rules from the owner's library.</summary>
+public static partial class RuleBook
 {
     public static Error Missing => Error.NotFound("rule", T("Your rules text has no such section. Look it up in your rulebook.", "Tu texto de reglas no tiene esa sección. Búscala en tu reglamento."));
 
-    public Result<Rule> Read(string section)
+    public static Result<Rule> Read(string section, LibraryTexts texts)
     {
         if (!SectionNumber().IsMatch(section)) return Missing;
 
-        var folder = Path.Combine(ArmyFolder.Folder(configuration), "core-rules");
-        if (!Directory.Exists(folder)) return Missing;
-
-        try
+        foreach (var file in texts.In("core-rules"))
         {
-            var files = Directory.EnumerateFiles(folder, "*.txt")
-                .OrderBy(Path.GetFileName, StringComparer.Ordinal);
-            foreach (var file in files)
-            {
-                if (Find(File.ReadAllText(file), section) is { } rule) return rule;
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return Missing;
+            if (Find(file.Body, section) is { } rule) return rule;
         }
 
         return Missing;

@@ -28,6 +28,12 @@ internal static class Helpers
         }
     }
 
+    /// <summary>The texts of an invented library in a folder.</summary>
+    public static LibraryTexts TextsIn(string root) => !Directory.Exists(root)
+        ? LibraryTexts.None
+        : new(Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Select(f => new LibraryText(Path.GetRelativePath(root, f).Replace('\\', '/'), File.ReadAllText(f))));
+
     /// <summary>The value, or a failed test that says why there is none.</summary>
     public static T Must<T>(this Result<T> result)
     {

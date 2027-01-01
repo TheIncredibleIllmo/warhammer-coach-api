@@ -30,9 +30,13 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 });
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false); // 400 in every environment
 
+builder.Services.AddSingleton<ILibrarySource>(builder.Configuration["Library:Account"] is { Length: > 0 } account
+    ? BlobSource.Of(account)
+    : new FolderSource(builder.Configuration["Library:Folder"] ?? "")); // without either: an empty library, the practice army
+builder.Services.AddSingleton<Library>();
 builder.Services.AddSingleton<ArmyFolder>();
+builder.Services.AddSingleton<ArmyFiles>();
 builder.Services.AddScoped<ArmySource>();
-builder.Services.AddSingleton<RuleBook>();
 builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
 builder.Services.AddScoped<ITrainingRepository, TrainingRepository>();
 builder.Services.AddScoped<StartSession.Handler>();

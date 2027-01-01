@@ -1,5 +1,5 @@
+using Api.Common;
 using Api.Features.Rules;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Api.UnitTests;
@@ -81,21 +81,13 @@ public sealed class RuleBookTests
     public void An_unknown_section_is_not_there(string section) => Assert.Null(RuleBook.Find(Text, section));
 
     [Fact]
-    public void Reads_the_files_on_this_computer_and_says_so_when_there_are_none()
+    public void Reads_the_core_rules_of_the_library_and_says_so_when_there_are_none()
     {
-        var root = Directory.CreateTempSubdirectory();
-        try
-        {
-            RuleBook book = new(new ConfigurationBuilder().AddInMemoryCollection([new("Army:Folder", root.FullName)]).Build());
-            Assert.Equal("rule", book.Read("91.02").MustFail().Code);
+        LibraryTexts texts = new([new("core-rules/tea.txt", Text), new("other/tea.md", Text.Replace("91.02", "92.02", StringComparison.Ordinal))]);
 
-            File.WriteAllText(Path.Combine(root.CreateSubdirectory("core-rules").FullName, "tea.txt"), Text);
-            Assert.Equal("Tea break", book.Read("91.02").Must().Title);
-            Assert.Equal("rule", book.Read("../91.02").MustFail().Code);
-        }
-        finally
-        {
-            root.Delete(recursive: true);
-        }
+        Assert.Equal("rule", RuleBook.Read("91.02", LibraryTexts.None).MustFail().Code);
+        Assert.Equal("Tea break", RuleBook.Read("91.02", texts).Must().Title);
+        Assert.Equal("rule", RuleBook.Read("92.02", texts).MustFail().Code);
+        Assert.Equal("rule", RuleBook.Read("../91.02", texts).MustFail().Code);
     }
 }
