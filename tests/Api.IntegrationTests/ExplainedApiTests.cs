@@ -170,7 +170,7 @@ public sealed class ExplainedApiTests(ApiFixture api) : IClassFixture<ApiFixture
             File.WriteAllText(Path.Combine(sheets.FullName, "scout.txt"), Sheet);
             File.WriteAllText(Path.Combine(faction.FullName, "army-notes.json"), notes);
 
-            await using var host = api.WithWebHostBuilder(builder => builder.UseSetting("Army:Folder", root.FullName));
+            await using var host = api.WithWebHostBuilder(builder => builder.UseSetting("Library:Folder", root.FullName));
             using var client = host.CreateClient();
             return await client.GetFromJsonAsync<JsonElement>(Units + "/clockwork-scout", Ct);
         }

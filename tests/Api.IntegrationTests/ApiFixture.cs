@@ -16,7 +16,8 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Development"); // applies the migrations at startup
         builder.UseSetting("ConnectionStrings:coachdb", _postgres.GetConnectionString());
-        builder.UseSetting("Army:Folder", "no-folder"); // the practice army, on every computer
+        builder.UseSetting("Library:Account", ""); // the practice army, on every computer
+        builder.UseSetting("Library:Folder", "");
     }
 
     public override async ValueTask DisposeAsync()

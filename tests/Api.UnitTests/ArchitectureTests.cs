@@ -36,6 +36,19 @@ public sealed class ArchitectureTests
         Assert.Empty(offenders);
     }
 
+    /// <summary>The owner's files live in the library. Everybody else asks it, and nobody writes them to a disk.</summary>
+    [Fact]
+    public void Only_the_library_touches_files()
+    {
+        var api = Path.GetFullPath(Path.Combine(Here(), "../../../src/Api"));
+        var offenders = Directory.EnumerateFiles(api, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains("/obj/") && !f.Contains("/bin/") && Path.GetFileName(f) != "LibrarySources.cs")
+            .Where(f => File.ReadLines(f).Any(l => new[] { " File.", "(File.", "Directory.", "FileStream", "StreamWriter" }.Any(l.Contains)))
+            .Select(Path.GetFileName);
+
+        Assert.Empty(offenders);
+    }
+
     [Fact]
     public void Every_endpoint_answers_through_a_result()
     {

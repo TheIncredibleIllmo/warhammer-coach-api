@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres");
@@ -12,7 +14,13 @@ var api = builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithReference(database)
     .WaitFor(database);
 
-if (ephemeral) api.WithEnvironment("Army__Folder", "no-folder");
+// The same settings file as tools/rules.py. Without it, or in a test, the app plays with the practice army.
+var settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "warhammer-coach", "library.json");
+if (!ephemeral && File.Exists(settings))
+{
+    using var library = JsonDocument.Parse(await File.ReadAllTextAsync(settings));
+    api.WithEnvironment("Library__Account", library.RootElement.GetProperty("account").GetString()!);
+}
 
 builder.AddViteApp("ui", "../../../UI")
     .WithReference(api)

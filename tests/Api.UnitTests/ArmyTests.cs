@@ -2,7 +2,6 @@ using Api.Common;
 using Api.Features.Armies;
 using Api.Features.Stratagems;
 using Api.Features.Training;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -197,8 +196,30 @@ public sealed class ArmyTests
         }
     }
 
-    private static ArmyFolder Open(string folder) =>
-        new(new ConfigurationBuilder().AddInMemoryCollection([new("Army:Folder", folder)]).Build(), NullLogger<ArmyFolder>.Instance);
+    private static Opened Open(string folder) => new(folder);
+
+    /// <summary>Reads the texts again every time, so a test can change a file in between.</summary>
+    private sealed record Opened(string Root)
+    {
+        private readonly ArmyFolder _folder = new(NullLogger<ArmyFolder>.Instance);
+
+        public Army Load(string? pasted = null) => _folder.Load(Helpers.TextsIn(Root), pasted);
+
+        public Army LoadKnown(string? pasted) => _folder.LoadKnown(Helpers.TextsIn(Root), pasted);
+    }
+
+    [Theory]
+    [InlineData("datasheets/a.txt")]
+    [InlineData("datasheets/a.md")]
+    public void A_datasheet_is_a_text_or_a_markdown_file(string file)
+    {
+        LibraryTexts texts = new([new($"test/{file}", Sheet), new("test/army-lists/list.txt", List), new("other/datasheets/b.md", "no sheet")]);
+        ArmyFolder folder = new(NullLogger<ArmyFolder>.Instance);
+
+        Assert.Single(folder.LoadKnown(texts, null).Units);
+        Assert.Single(folder.DescribeFiles(texts, all: false).Sheets);
+        Assert.Empty(folder.DescribeFiles(LibraryTexts.None, all: true).Sheets);
+    }
 
     [Fact]
     public void A_stratagem_names_the_units_that_can_use_it()
