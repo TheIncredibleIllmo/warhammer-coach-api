@@ -105,7 +105,8 @@ public static class FightLesson
         List<Step> steps = [.. AttackSteps.For(attack, scene.Random)];
         foreach (var step in steps) yield return step;
 
-        yield return steps.Any(s => s.Fallen == target.Models)
+        var wiped = steps.Any(s => s.Fallen == target.Models);
+        yield return wiped
             ? new(T("Nobody hits back", "Nadie responde"), T($"Usually whoever is left in the enemy {target.Name} now fights you. They use the same steps, even in your turn.", $"Normalmente, lo que queda de la unidad enemiga {target.Name} combate ahora contra ti. Sigue los mismos pasos, aunque sea tu turno."), "12.04")
             {
                 Ask = new(T($"Who is left in the enemy {target.Name} to hit back?", $"¿Quién queda en la unidad enemiga {target.Name} para responder?"), [T("Nobody", "Nadie"), T("The whole squad", "Toda la escuadra")], T("Nobody", "Nadie"), T("You removed every model before it could fight. That is why it pays to charge first.", "Retiraste todas las miniaturas antes de que pudieran combatir. Por eso conviene cargar primero."))
@@ -116,9 +117,12 @@ public static class FightLesson
                 Ask = new(T("May your opponent skip this fight?", "¿Puede tu rival saltarse este combate?"), YesNo, No, T("Every unit that is in combat must fight once.", "Toda unidad que está en combate debe combatir una vez."))
                 { Help = T("Fighting back is not a choice once a unit is engaged. Ask yourself whether units in combat must fight.", "Responder el combate no es opcional cuando una unidad está trabada. Pregúntate si las unidades en combate están obligadas a combatir.") },
             };
+        var consolidateQuestion = wiped
+            ? T("The enemy is gone and an objective is 2\" away. What do you do?", "El enemigo ya no está y hay un objetivo a 2\". ¿Qué haces?")
+            : T("In another fight, the enemy is gone and an objective is 2\" away. What do you do?", "En otro combate, el enemigo ya no está y hay un objetivo a 2\". ¿Qué haces?");
         yield return new(T("Consolidate", "Consolidar"), T("When everybody has fought, units may move up to 3\" again: toward an enemy that is close, or onto an objective when no enemy is within 3\".", "Cuando todos combatieron, las unidades pueden mover otra vez hasta 3\": hacia un enemigo cercano, o hasta un objetivo cuando no hay enemigos a 3\" o menos."), "12.08")
         {
-            Ask = new(T("The enemy is gone and an objective is 2\" away. What do you do?", "El enemigo ya no está y hay un objetivo a 2\". ¿Qué haces?"), [T("Step onto it", "Dar un paso hasta él"), T("Stay", "Quedarse")], T("Step onto it", "Dar un paso hasta él"), T("Those free inches win objectives. Beginners often forget them.", "Esas pulgadas gratis ganan objetivos. Los principiantes suelen olvidarlas."))
+            Ask = new(consolidateQuestion, [T("Step onto it", "Dar un paso hasta él"), T("Stay", "Quedarse")], T("Step onto it", "Dar un paso hasta él"), T("Those free inches win objectives. Beginners often forget them.", "Esas pulgadas gratis ganan objetivos. Los principiantes suelen olvidarlas."))
             { Help = T("No enemy is left, so check the second option for that 3\" move. The objective is within reach.", "No queda ningún enemigo, así que revisa la segunda opción para ese movimiento de 3\". El objetivo está al alcance.") },
             Tip = T("Careful near fresh enemies. If you step into a unit that has not fought yet, it fights you now.", "Cuidado cerca de enemigos frescos. Si te acercas a una unidad que todavía no ha combatido, combate contra ti ahora."),
         };
