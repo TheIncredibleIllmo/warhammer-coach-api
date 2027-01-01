@@ -1691,6 +1691,13 @@
               }
             ]
           },
+          "atMost": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "place": {
             "$ref": "#/components/schemas/Place"
           }
@@ -1893,6 +1900,13 @@
           },
           "steps": {
             "type": "integer",
+            "format": "int32"
+          },
+          "atMost": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }

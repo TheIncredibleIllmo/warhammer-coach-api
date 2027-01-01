@@ -14,7 +14,11 @@ public static class ListLessons
     }
 
     /// <param name="Step">The step to go on with, from 1.</param>
-    public sealed record Halfway(int Step, int Steps);
+    public sealed record Halfway(int Step, int Steps)
+    {
+        /// <summary>Show this instead of the number of steps, when it is set: the real number gives the dice away.</summary>
+        public int? AtMost { get; init; }
+    }
 
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/lessons", Handle).ProducesProblem(404).WithName("listLessons").WithTags("Lessons");
@@ -32,7 +36,9 @@ public static class ListLessons
         return Result.Ok<IReadOnlyList<LessonSummary>>(
             [.. Lesson.For(army).Select(l => new LessonSummary(l.Id, l.Title, l.Pitch, l.Drill, player.LessonsDone.Contains(l.Id))
             {
-                Halfway = places.TryGetValue(l.Id, out var place) && GetLesson.Resume(place, stage) is not null ? new Halfway(place.Step + 1, place.Steps) : null,
+                Halfway = places.TryGetValue(l.Id, out var place) && GetLesson.Resume(place, stage) is not null
+                    ? new Halfway(place.Step + 1, place.Steps) { AtMost = l.AtMost }
+                    : null,
             })]).ToHttp();
     }
 }
