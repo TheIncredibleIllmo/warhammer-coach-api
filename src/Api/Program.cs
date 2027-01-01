@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 using Api.Common;
 using Api.Data;
 using Api.Features.Armies;
+using Api.Features.Battlefield;
+using Api.Features.Codex;
 using Api.Features.Formats;
 using Api.Features.Lessons;
 using Api.Features.Players;
@@ -35,6 +37,7 @@ builder.Services.AddSingleton<ILibrarySource>(builder.Configuration["Library:Acc
     : new FolderSource(builder.Configuration["Library:Folder"] ?? "")); // without either: an empty library, the practice army
 builder.Services.AddSingleton<Library>();
 builder.Services.AddSingleton<ArmyFolder>();
+builder.Services.AddSingleton<BattlefieldBook>();
 builder.Services.AddSingleton<ArmyFiles>();
 builder.Services.AddScoped<ArmySource>();
 builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
@@ -78,6 +81,9 @@ ForgetArmyList.Map(api);
 GetPlan.Map(api);
 GetRule.Map(api);
 ListStratagems.Map(api);
+GetCodex.Map(api);
+GetBattlefield.Map(api);
+GetBattlefieldMap.Map(api);
 
 app.Run();
 

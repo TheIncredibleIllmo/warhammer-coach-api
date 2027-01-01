@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Api.Common;
 
 namespace Api.Features.Armies;
@@ -62,7 +63,9 @@ public sealed partial class ArmyFolder(ILogger<ArmyFolder> log)
     {
         var files = ReadFiles(texts, pasted is not null);
         var text = pasted ?? files.Text;
-        if (text is null || (pasted is not null && ArmyListReader.ReadList(pasted) is null)) return PracticeArmy.Army;
+        if (text is null) return PracticeArmy.Army;
+        var supplied = ArmyListReader.ReadList(text);
+        if (pasted is not null && supplied is null) return PracticeArmy.Army;
         var army = ArmyListReader.Read(text, [.. files.Sheets.Select(s => s.Unit)]);
         if (army.Units.Count == 0) return PracticeArmy.Army;
 
@@ -72,12 +75,22 @@ public sealed partial class ArmyFolder(ILogger<ArmyFolder> log)
         {
             var file = FirstList(texts, faction);
             var original = file is null ? null : ArmyListReader.ReadList(file.Body);
-            var supplied = ArmyListReader.ReadList(pasted);
             if (original is null || supplied is null || !string.Equals(original.Detachments, supplied.Detachments, StringComparison.OrdinalIgnoreCase))
                 notes = notes with { Steps = [], Stratagems = [] };
         }
-        return army with { Notes = notes };
+        return army with
+        {
+            Notes = notes,
+            Faction = faction,
+            Disposition = supplied?.Disposition,
+            Detachments = supplied?.Detachments is { } names
+                ? [.. DetachmentSeparator().Split(names).Select(name => name.Trim()).Where(name => name.Length > 0)]
+                : [],
+        };
     }
+
+    [GeneratedRegex(@" and |,", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DetachmentSeparator();
 
     /// <summary>In the player's language if there is such a file, otherwise in English. A broken file counts as no file.</summary>
     private ArmyNotes ReadNotes(LibraryTexts texts, string faction)

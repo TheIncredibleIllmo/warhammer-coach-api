@@ -39,17 +39,28 @@ public static partial class ArmyListReader
         ListedUnit? title = null;
         int? limit = null;
         string? detachments = null;
+        string? disposition = null;
+        var belowDetachments = false;
         List<ListedUnit> units = [];
-        foreach (var line in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        foreach (var line in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var detachment = Detachment().Match(line);
             if (detachment.Success && int.TryParse(detachment.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out _))
             {
                 detachments = detachment.Groups[1].Value.Trim();
+                disposition = null;
+                belowDetachments = true;
                 continue;
             }
 
-            if (ParseHeading(line) is not { } heading) continue;
+            var heading = ParseHeading(line);
+            if (belowDetachments)
+            {
+                if (heading is null && !(line.Any(char.IsUpper) && !line.Any(char.IsLower))) disposition = line;
+                belowDetachments = false;
+            }
+
+            if (heading is null) continue;
             if (title is null) title = heading;
             else if (heading.Name.Equals("Combat Patrol", StringComparison.OrdinalIgnoreCase) ||
                      heading.Name.Equals("Incursion", StringComparison.OrdinalIgnoreCase) ||
@@ -60,6 +71,7 @@ public static partial class ArmyListReader
         return title is null || units.Count == 0 ? null : new ArmyList(title.Name, title.Points, limit)
         {
             Detachments = detachments,
+            Disposition = disposition,
             Units = units,
         };
     }
