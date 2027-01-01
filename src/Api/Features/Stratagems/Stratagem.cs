@@ -49,14 +49,14 @@ public sealed record Stratagem(string Id, string Name, int Cost, string Turn, st
     [
         new("command-reroll", "Command Re-roll", 1, EitherTurn, AnyPhase, 1, "15.02")
         {
-            Does = T("Roll one die again. For a charge, both dice.", "Vuelve a tirar un dado. En una carga, los dos dados."),
+            Does = T("Roll 1 dice again. For a charge, roll both dice.", "Vuelve a tirar 1 dado. En una carga, vuelve a tirar los dos."),
             Moment = T("Your best unit rolls too low for its charge", "Tu mejor unidad saca muy poco en su carga"),
             Tip = T("The most useful one. Save it for a roll that really matters: a charge, or a save on your best unit.", "La más útil. Guárdala para una tirada que de verdad importe: una carga, o una salvación de tu mejor unidad."),
         },
         new("explosives", "Explosives", 1, YourTurn, "Shooting", 1, "15.05")
         {
-            Does = T("Six dice at an enemy you see within 8\". Each 4 or more is a wound that no armor can stop.", "Seis dados contra un enemigo que veas a 8\" o menos. Cada 4 o más es una herida que ninguna armadura detiene."),
-            Moment = T("It is your Shooting phase and tough armor stands 7\" from your squad", "Es tu fase de Disparo y hay una armadura dura a 7\" de tu escuadra"),
+            Does = T("Roll 6 dice at an enemy you see within 8\". Each 4 or more deals 1 wound that no armor can stop.", "Tira 6 dados contra un enemigo que veas a 8\" o menos. Cada 4 o más hace 1 herida que ninguna armadura detiene."),
+            Moment = T("It is your Shooting phase and a very tough enemy stands 7\" from your squad", "Es tu fase de Disparo y hay un enemigo muy resistente a 7\" de tu escuadra"),
             Tip = T("About three wounds for one point. Great against tough units. Your squad must not have advanced, and neither side may be in combat.", "Unas tres heridas por un punto. Excelente contra unidades duras. Tu escuadra no debe haber avanzado, y ninguno de los dos bandos puede estar en combate."),
             Needs = ["EXPLOSIVES", "GRENADES"],
         },
@@ -81,9 +81,9 @@ public sealed record Stratagem(string Id, string Name, int Cost, string Turn, st
         },
         new("crushing-impact", "Crushing Impact", 1, YourTurn, "Charge", 2, "15.06")
         {
-            Does = T("After a charge, a vehicle or monster rolls as many dice as its Toughness. Each 5 or more wounds them, each 1 wounds you.", "Después de una carga, un vehículo o monstruo tira tantos dados como su Resistencia. Cada 5 o más hiere al enemigo, cada 1 te hiere a ti."),
+            Does = T("After a charge, your vehicle or monster rolls dice equal to its Toughness. Each 5 or more wounds the enemy. Each 1 wounds your unit.", "Después de cargar, tu vehículo o monstruo tira tantos dados como su Resistencia. Cada 5 o más hiere al enemigo. Cada 1 hiere a tu unidad."),
             Moment = T("Your walker has just finished its charge", "Tu caminante acaba de terminar su carga"),
-            Tip = T("The tougher the machine, the more dice, up to 6 wounds. Careful when it has few wounds left.", "Cuanto más dura la máquina, más dados, hasta 6 heridas. Cuidado si le quedan pocas heridas."),
+            Tip = T("Tougher machines roll more dice, up to 6 wounds. Be careful when it has few wounds left.", "Entre más resistente la máquina, más dados tiras, hasta 6 heridas. Ten cuidado si le quedan pocas heridas."),
             Needs = ["VEHICLE", "MONSTER"],
         },
         new("rapid-ingress", "Rapid Ingress", 1, TheirTurn, "Movement", 3, "15.07")
@@ -100,14 +100,14 @@ public sealed record Stratagem(string Id, string Name, int Cost, string Turn, st
         },
         new("epic-challenge", "Epic Challenge", 1, EitherTurn, "Fight", 3, "15.03")
         {
-            Does = T("Your character's attacks can pick out the enemy character in a squad.", "Los ataques de tu personaje pueden ir directo al personaje enemigo de una escuadra."),
+            Does = T("Your character can aim its attacks at the enemy character inside a squad.", "Los ataques de tu personaje pueden ir directo al personaje enemigo de una escuadra."),
             Moment = T("Your hero is about to fight a squad that hides its leader", "Tu héroe está por combatir contra una escuadra que esconde a su líder"),
             Tip = T("Only worth it when their leader matters more than the squad.", "Solo vale la pena cuando su líder importa más que la escuadra."),
             Needs = ["CHARACTER"],
         },
         new("counteroffensive", "Counteroffensive", 2, TheirTurn, "Fight", 3, "15.12")
         {
-            Does = T("After an enemy unit has fought, one of your units fights next, before their other chargers.", "Después de que combate una unidad enemiga, la siguiente en combatir es una tuya, antes que las demás que cargaron."),
+            Does = T("After an enemy unit fights, one of your units fights next. It goes before their other chargers.", "Después de que combate una unidad enemiga, una tuya combate enseguida. Va antes que sus otras unidades que cargaron."),
             Moment = T("Two enemy units charged. The first has fought and the second is about to", "Dos unidades enemigas cargaron. La primera ya combatió y la segunda está por hacerlo"),
             Tip = T("Costs two points, so plan ahead. It can save your best unit.", "Cuesta dos puntos, así que planea con tiempo. Puede salvar a tu mejor unidad."),
         },
