@@ -35,9 +35,14 @@ public sealed record Scene(Army Army, Random Random)
             target = Opponents.SelectMany(o => o.Units.Where(u => o.TargetId(u) == targetId)).FirstOrDefault();
         }
 
-        if ((unit is null && wanted.Unit is not null) || (target is null && wanted.Target is not null))
+        if (unit is null && wanted.Unit is not null)
         {
             return Error.NotFound("unit", T("That unit is not in your army.", "Esa unidad no está en tu ejército."));
+        }
+
+        if (target is null && wanted.Target is not null)
+        {
+            return Error.NotFound("target", T("We do not know this enemy unit.", "No conocemos esta unidad enemiga."));
         }
 
         IEnumerable<Unit> candidates = unit is not null ? [unit] : !melee && Holder.Ready(melee).Any() ? [Holder] : Army.Units;

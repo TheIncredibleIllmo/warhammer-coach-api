@@ -50,6 +50,20 @@ public sealed class EnemyTargetTests
     }
 
     [Fact]
+    public void A_missing_enemy_is_named_as_the_enemy() =>
+        Assert.Equal("target", GetLesson.Build(new("shoot", "line-squad", "Long Rifle", "practice:nobody"), Stage(1)).MustFail().Code);
+
+    [Fact]
+    public void A_whole_turn_resumes_only_against_the_enemy_it_was_saved_with()
+    {
+        var lesson = GetLesson.Build(new("play-turn", null, null, null), Stage(4)).Must();
+        var saved = new LessonPlace { LessonId = "play-turn", Seed = 4, Steps = lesson.Steps.Count, Target = GetLesson.SavedTarget(lesson) };
+
+        Assert.Equal(saved.Target, GetLesson.Resume(saved, Stage(4))?.Cast[2].Id);
+        Assert.Null(GetLesson.Resume(saved, Stage(4) with { Opponents = [PracticeOpponent.Opponent with { Id = "other" }] }));
+    }
+
+    [Fact]
     public void A_saved_place_against_an_enemy_goes_on()
     {
         var steps = GetLesson.Build(new("shoot", "line-squad", "Long Rifle", "practice:tide-crew"), Stage(7)).Must().Steps.Count;

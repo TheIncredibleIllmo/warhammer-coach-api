@@ -62,10 +62,13 @@ public static class GetLesson
         var place = new Place(saved.Seed, saved.Step, saved.Picks) { Rolled = saved.Rolled };
         var wanted = new Request(saved.LessonId, saved.Unit, saved.Weapon, saved.Target);
         return Build(wanted, stage with { Random = new Random(place.Seed) }).Get(out var lesson, out _)
-            && saved.Steps == lesson.Steps.Count && place.Fits(lesson.Steps)
+            && saved.Steps == lesson.Steps.Count && place.Fits(lesson.Steps) && SavedTarget(lesson) == saved.Target
                 ? lesson with { Place = place }
                 : null;
     }
+
+    /// <summary>The target a saved place remembers: the attack's target, or the enemy of a whole turn.</summary>
+    public static string? SavedTarget(Response lesson) => lesson.Choice?.Target ?? lesson.Cast.ElementAtOrDefault(2)?.Id;
 
     /// <summary>An error when the lesson, a unit or a usable weapon does not exist.</summary>
     public static Result<Response> Build(Request request, Scene scene)
