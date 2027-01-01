@@ -63,11 +63,13 @@ public static class AttackSteps
         }
 
         yield return wound;
-        List<Row> table = [new(T("Got through the save", "Pasaron la salvación"), $"{roll.Through}")];
-        if (roll.DamageDice.Count > 0) table.Add(new(T("Damage", "Daño"), string.Join(", ", roll.Damage)));
-        table.Add(new(T("Models removed", "Miniaturas retiradas"), $"{clash.Fallen}"));
-        table.Add(new(T("Models left", "Miniaturas que quedan"), $"{clash.Left}", Applies: true));
-        yield return Save(attack, roll) with { Ask = null, Table = table, Fallen = clash.Fallen };
+        var damage = roll.DamageDice.Count > 0 ? T($" Damage: {string.Join(", ", roll.Damage)}.", $" Daño: {string.Join(", ", roll.Damage)}.") : "";
+        var losses = damage + T($" Models removed: {clash.Fallen}. Models left: {clash.Left}.", $" Miniaturas retiradas: {clash.Fallen}. Miniaturas que quedan: {clash.Left}.");
+        var save = Save(attack, roll) with { Ask = null, Fallen = clash.Fallen };
+        // With the result of the roll, so nothing is given away before it.
+        yield return save.Roll is { } dice
+            ? save with { Roll = dice with { Result = dice.Result + losses } }
+            : save with { Tip = (save.Tip + losses).Trim() };
     }
 
     /// <summary>How many weapons, and how many attacks each of them has.</summary>

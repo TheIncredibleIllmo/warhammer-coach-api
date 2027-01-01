@@ -88,11 +88,12 @@ public sealed class PlayTurnTests
         Assert.Equal(turn.Fallen, steps[^1].Fallen);
         foreach (var save in steps.Where(s => s.Title == Save))
         {
-            Assert.Contains(save.Table, r => r.When == "Models removed");
-            Assert.Contains(save.Table, r => r.When == "Models left" && r.Applies);
+            // Only after the roll: before it, the numbers would give the result away.
+            Assert.Empty(save.Table);
+            Assert.Contains("Models removed:", save.Roll?.Result ?? save.Tip);
         }
         var last = steps.LastOrDefault(s => s.Title == Save);
-        if (last is not null && turn.Fight is null) Assert.Equal($"{turn.EnemyLeft}", last.Table.Single(r => r.When == "Models left").Result);
+        if (last is not null && turn.Fight is null) Assert.Contains($"Models left: {turn.EnemyLeft}.", last.Roll?.Result ?? last.Tip);
     });
 
     [Fact]

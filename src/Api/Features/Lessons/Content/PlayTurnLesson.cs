@@ -184,9 +184,9 @@ public static class PlayTurnLesson
 
         if (turn.TookMiddle)
         {
-            return T($"Your move left a {distance}\" charge, your shots removed {shot}, and the fight removed the rest. That opened the way to the middle objective.", $"Tu movimiento dejó una carga de {distance}\", tus disparos retiraron {shot} y el combate retiró el resto. Eso abrió el camino al objetivo del centro.");
+            return T($"Your move left a charge of {distance}\", your shots removed {shot}, and the fight removed the rest. That opened the way to the middle objective.", $"Tu movimiento dejó una carga de {distance}\", tus disparos retiraron {shot} y el combate retiró el resto. Eso abrió el camino al objetivo del centro.");
         }
 
-        return T($"Your move left a {distance}\" charge, your shots removed {shot}, and the fight removed {fight.Fallen}. So only {turn.EnemyLeft} could hit back.", $"Tu movimiento dejó una carga de {distance}\", tus disparos retiraron {shot} y el combate retiró {fight.Fallen}. Por eso la respuesta vino solo de {turn.EnemyLeft}.");
+        return T($"Your move left a charge of {distance}\", your shots removed {shot}, and the fight removed {fight.Fallen}. So only {turn.EnemyLeft} could hit back.", $"Tu movimiento dejó una carga de {distance}\", tus disparos retiraron {shot} y el combate retiró {fight.Fallen}. Por eso la respuesta vino solo de {turn.EnemyLeft}.");
     }
 }
