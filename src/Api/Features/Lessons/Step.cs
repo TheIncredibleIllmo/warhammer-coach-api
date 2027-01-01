@@ -91,6 +91,9 @@ public sealed record Step(string Title, string Text, string Rule)
     /// <summary>Where everybody stands after this step. Only in the lesson that plays a whole turn.</summary>
     public Strip? Strip { get; init; }
 
+    /// <summary>What the strip shows until the player has answered and rolled: the places before this step, and the distance it is about. Null when there is nothing to answer or roll.</summary>
+    public Strip? StripBefore { get; init; }
+
     /// <summary>The coach talking: advice, or a detail worth knowing.</summary>
     public string? Tip { get; init; }
 }

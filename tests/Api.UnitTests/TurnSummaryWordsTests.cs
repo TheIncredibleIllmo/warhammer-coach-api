@@ -114,7 +114,7 @@ public sealed class TurnSummaryWordsTests
     public void Charge_says_which_model_to_reach_and_how_far_away_it_is(string language)
     {
         var spanish = language == Language.Spanish;
-        var title = spanish ? "¿Vale la pena el riesgo?" : "Is it worth the risk?";
+        var title = spanish ? "¿Qué tan probable es la carga?" : "How likely is the charge?";
         var plays = Plays(language).Where(p => p.Turn.ChargeDice.Count > 0).ToArray();
 
         Assert.NotEmpty(plays);

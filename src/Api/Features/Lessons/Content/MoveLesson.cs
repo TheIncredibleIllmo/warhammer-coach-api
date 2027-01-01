@@ -23,12 +23,12 @@ public static class MoveLesson
         };
         yield return new(T("Normal move", "Movimiento normal"), T("Measure from the front of the base, move, and measure to the front of the base again. You may walk through your own models, but not through enemies.", "Mide desde el frente de la base, mueve, y mide otra vez hasta el frente de la base. Puedes pasar a través de tus propias miniaturas, pero no de las enemigas."), "09.05")
         {
-            Look = [new(unit.Name, "M", $"{move}\"", T("for each model", "por cada miniatura"))],
+            Look = [new(unit.Name, MoveLabel, $"{move}\"", T("for each model", "por cada miniatura"))],
             Ask = new(T($"How far may each model of {unit.Name} go?", $"¿Cuánto puede mover cada miniatura de {unit.Name}?"), [.. Near(move, move + 6, move * 2, move - 2).Select(n => $"{n}\"")], $"{move}\"", T($"M is {move}\". You may stop earlier.", $"M es {move}\". Puedes detenerte antes.")) { Help = T($"Look for M beside {unit.Name}; it shows the distance for each model.", $"Busca la M junto a {unit.Name}; indica la distancia para cada miniatura.") },
         };
         yield return new(T("Advance", "Avanzar"), T("In a hurry? Roll 1 dice and add it to the Move. You roll once for the whole unit.", "¿Tienes prisa? Tira 1 dado y súmalo al Movimiento. Tiras una vez por toda la unidad."), "09.06")
         {
-            Look = [new(unit.Name, "M", $"{move}\"", T("the usual distance", "la distancia de siempre")), new(T("Your roll", "Tu tirada"), T("Dice", "Dado"), $"{die}", T("rolled just now", "recién tirado"))],
+            Look = [new(unit.Name, MoveLabel, $"{move}\"", T("the usual distance", "la distancia de siempre")), new(T("Your roll", "Tu tirada"), T("Dice", "Dado"), $"{die}", T("rolled just now", "recién tirado"))],
             Ask = new(T("How far can it move now?", "¿Cuánto mueve ahora?"), [.. Near(move + die, move, move + die + 2, move * 2 + die).Select(n => $"{n}\"")], $"{move + die}\"", T($"{move} + {die} = {move + die}\". The price: no charge this turn.", $"{move} + {die} = {move + die}\". El precio: sin carga en este turno.")) { Help = T($"Add the dice result ({die}) to {unit.Name}'s M of {move}\".", $"Suma el resultado del dado, {die}, a la M de {move}\" de {unit.Name}.") },
             Tip = T("Advance in round one to reach an objective. Later, think twice.", "Avanza en la ronda uno para llegar a un objetivo. Después, piénsalo dos veces."),
         };
@@ -46,7 +46,7 @@ public static class MoveLesson
         yield return new(T("Look at the danger", "Mira el peligro"), T("Before you stop, ask what can reach you. An enemy can move and then charge up to 12\".", "Antes de detenerte, pregúntate qué puede alcanzarte. Un enemigo puede mover y después cargar hasta 12\"."), "11.02")
         {
             Picture = Picture.Threat,
-            Look = [new(enemy.Name, "M", $"{enemy.Stats.Move}\"", T("its move", "su movimiento")) { Enemy = true }, new(T("Any charge", "Cualquier carga"), T("Up to", "Hasta"), $"{ChargeDeck.Farthest}\"", T("two sixes", "dos seises"))],
+            Look = [new(enemy.Name, MoveLabel, $"{enemy.Stats.Move}\"", T("its move", "su movimiento")) { Enemy = true }, new(T("Any charge", "Cualquier carga"), T("Up to", "Hasta"), $"{ChargeDeck.Farthest}\"", T("two sixes", "dos seises"))],
             Ask = new(T("How close is too close?", "¿Qué distancia es demasiado cerca?"), [.. Near(reach, enemy.Stats.Move, ChargeDeck.Farthest, reach + 6).Select(n => $"{n}\"")], $"{reach}\"", T($"{enemy.Stats.Move} + {ChargeDeck.Farthest} = {reach}\". Beyond that, it cannot charge you next turn.", $"{enemy.Stats.Move} + {ChargeDeck.Farthest} = {reach}\". Más allá de eso, no puede cargar contra ti el próximo turno.")) { Help = T($"Add {enemy.Name}'s M of {enemy.Stats.Move}\" to the maximum charge shown.", $"Suma la M de {enemy.Stats.Move}\" de {enemy.Name} a la carga máxima indicada.") },
         };
         yield return new(T("Block their view", "Tápales la vista"), T("If every line between two models crosses a ruin, they cannot see each other. The ruin blocks the view even when you can look through its windows. A ruin does not block view if either model stands inside it.", "Si todas las líneas entre dos miniaturas cruzan una ruina, no se ven. La ruina tapa la vista aunque puedas mirar por sus ventanas. Si una de las dos está dentro de esa ruina, no tapa la vista."), "13.10")

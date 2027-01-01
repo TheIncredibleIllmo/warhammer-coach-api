@@ -71,7 +71,7 @@ public sealed class StripTests
         Assert.Null(play.Steps[1].Strip!.Measure);
         Assert.Equal((Mark.Fighter, Mark.Enemy), Ends(play.Steps[2]));
         Assert.Equal((Mark.Holder, Mark.Enemy), Ends(play.Steps[3]));
-        if (play.Steps.FirstOrDefault(s => s.Title == "Is it worth the risk?") is { } risk) Assert.Equal((Mark.Fighter, Mark.Enemy), Ends(risk));
+        if (play.Steps.FirstOrDefault(s => s.Title == "How likely is the charge?") is { } risk) Assert.Equal((Mark.Fighter, Mark.Enemy), Ends(risk));
         Assert.Null(play.Steps[^1].Strip!.Measure);
 
         static (Mark, Mark) Ends(Step step) => (step.Strip!.Measure!.From, step.Strip.Measure.To);
