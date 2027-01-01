@@ -220,8 +220,8 @@ public static class PlayTurnLesson
                 new(T("Weapons", "Armas"), $"{attack.Weapon.Count}"),
                 new(T("Dice", "Dados"), $"{attack.Dice}"),
                 new(T("Hits", "Impactos"), RollResult(roll.Hits, attack.Dice, Needed(attack.HitNeeded))),
-                new(T("Wounds", "Heridas"), RollResult(roll.Wounds, roll.Hits, Needed(attack.WoundNeeded))),
-                new(T("Got through the save", "Pasaron la salvación"), RollResult(roll.Through, roll.Wounds, save)),
+                new(T("Wounds", "Heridas"), RollResult(roll.Wounds, roll.Hits - roll.Lethal, Needed(attack.WoundNeeded))),
+                new(T("Got through the save", "Pasaron la salvación"), RollResult(roll.Through, roll.Wounds - roll.Critical, save)),
                 .. damage,
                 new(T("Models you lose", "Miniaturas que pierdes"), $"{answer.Fallen}{(AttackSteps.Hurt(answer) is { Length: > 0 } hurt ? $".{hurt}" : "")}"),
             ],
@@ -232,7 +232,7 @@ public static class PlayTurnLesson
         };
 
         static string RollResult(int count, int previous, string needed) =>
-            previous == 0 ? $"{count}" : $"{count}. {needed}";
+            previous <= 0 ? $"{count}" : $"{count}. {needed}";
 
         static string Needed(int? number) => number switch
         {
