@@ -63,13 +63,13 @@ public static class ChargeLesson
         };
 
         var made = dice.Sum() >= distance;
-        yield return new(T("Roll the charge", "Tira la carga"), T("Take both dice.", "Toma los dos dados."), "11.02")
+        yield return new(T("Roll the charge", "Tira la carga"), T("Roll 2 dice and add them together.", "Tira 2 dados y súmalos."), "11.02")
         {
             Look = [new(T("You need", "Necesitas"), "Total", $"{distance}+", T("both dice together", "los dos dados juntos"))],
             Roll = new(true, dice, distance, made ? T($"{dice.Sum()}! The charge works.", $"¡{dice.Sum()}! La carga funciona.") : T($"{dice.Sum()}. Too short this time.", $"{dice.Sum()}. Esta vez no alcanza.")) { Together = true },
         };
         yield return made
-            ? new(T("You are in combat", "Estás en combate"), T("Every model moves closer, and into contact if it can. The unit must end within 2\" of its target, and not within 2\" of any other enemy.", "Cada miniatura se acerca, y toca al enemigo si puede. La unidad debe terminar a 2\" o menos de su blanco, y no a 2\" o menos de ningún otro enemigo."), "11.04")
+            ? new(T("You are in combat", "Estás en combate"), T("Every model moves closer, and into contact if it can. The unit must end within 2\" of its target, and not within 2\" of any other enemy.", "Cada miniatura se acerca, y toca al enemigo si puede. La unidad debe terminar a 2\" o menos de su blanco. No puede quedar a 2\" o menos de ningún otro enemigo."), "11.04")
             {
                 Ask = new(T($"What does {unit.Name} gain for charging?", $"¿Qué gana {unit.Name} por cargar?"), [T("It fights first", "Combate primero"), T("More attacks", "Más ataques"), T("Better armor", "Mejor armadura")], T("It fights first", "Combate primero"), T("Until the end of the turn it fights before units that did not charge.", "Hasta el final del turno combate antes que las unidades que no cargaron."))
                 { Help = T("Think about the order of combat when two units meet. Charging rewards you with timing, not extra stats on the datasheet.", "Piensa en el orden del combate cuando se encuentran dos unidades. Cargar te premia con golpear antes, no con mejores estadísticas.") },
@@ -106,10 +106,10 @@ public static class FightLesson
         foreach (var step in steps) yield return step;
 
         yield return steps.Any(s => s.Fallen == target.Models)
-            ? new(T("Nobody hits back", "Nadie responde"), T($"Usually whoever is left in the enemy {target.Name} now fights you, with the same steps, even though it is your turn.", $"Normalmente, lo que queda de la unidad enemiga {target.Name} combate ahora contra ti, con los mismos pasos, aunque sea tu turno."), "12.04")
+            ? new(T("Nobody hits back", "Nadie responde"), T($"Usually whoever is left in the enemy {target.Name} now fights you. They use the same steps, even in your turn.", $"Normalmente, lo que queda de la unidad enemiga {target.Name} combate ahora contra ti. Sigue los mismos pasos, aunque sea tu turno."), "12.04")
             {
                 Ask = new(T($"Who is left in the enemy {target.Name} to hit back?", $"¿Quién queda en la unidad enemiga {target.Name} para responder?"), [T("Nobody", "Nadie"), T("The whole squad", "Toda la escuadra")], T("Nobody", "Nadie"), T("You removed every model before it could fight. That is why it pays to charge first.", "Retiraste todas las miniaturas antes de que pudieran combatir. Por eso conviene cargar primero."))
-                { Help = T($"Check the Models removed line from the attack recap right before this step, and compare it with how many were in {target.Name}.", $"Revisa la línea Miniaturas retiradas en el resumen del ataque anterior y compárala con cuántas había en {target.Name}.") },
+                { Help = T($"Check the Models removed line in the attack recap right before this step. Compare it with how many were in {target.Name}.", $"Revisa la línea Miniaturas retiradas en el resumen del ataque anterior. Compárala con cuántas había en {target.Name}.") },
             }
             : new(T("They hit back", "Te responden"), T($"Whoever is left in the enemy {target.Name} now fights you, with the same steps. It does not matter that it is your turn.", $"Lo que queda de la unidad enemiga {target.Name} combate ahora contra ti, con los mismos pasos. No importa que sea tu turno."), "12.04")
             {

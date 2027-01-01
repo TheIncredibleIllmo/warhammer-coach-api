@@ -21,7 +21,7 @@ public sealed class KeywordExampleTests
         Assert.Equal((12d, 24d, "20 dice", "10 dice"), (distance.Mark, distance.End, distance.Near, distance.Far)); // 5 × (2 + 2), 5 × 2
         Assert.Equal(4.5, Of("RAPID FIRE 1", Rifle with { Range = 9 }).Distance!.Mark);
         Assert.Equal("D6+1 dice", Of("RAPID FIRE 1", Rifle with { Count = 1, RolledAttacks = "D6" }).Distance!.Near);
-        Assert.Equal("1 die", Of("RAPID FIRE 1", Rifle with { Count = 1, Attacks = 1 }).Distance!.Far);
+        Assert.Equal("1 dice", Of("RAPID FIRE 1", Rifle with { Count = 1, Attacks = 1 }).Distance!.Far);
     }
 
     [Fact]

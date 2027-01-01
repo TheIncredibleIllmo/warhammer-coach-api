@@ -31,7 +31,7 @@ public static class AttackSteps
         yield return Save(attack, roll);
         if (roll.Through == 0)
         {
-            yield return Stop(T("Every wound was saved. Good armor does that. A weapon with better AP would help here.", "Todas las heridas se salvaron. Eso hace una buena armadura. Aquí ayudaría un arma con mejor AP."), "05.04");
+            yield return Stop(T("Your opponent saved every wound. Good armor does that. A weapon with better AP would help here.", "Tu rival salvó todas las heridas. Eso hace una buena armadura. Aquí ayudaría un arma con mejor AP."), "05.04");
             yield break;
         }
 
@@ -43,9 +43,9 @@ public static class AttackSteps
     private static string DescribeRoll(RolledNumber number)
     {
         var die = number.Sides == 3
-            ? T("A D3 is a six-sided die, halved and rounded up, so it gives 1 to 3.", "Un D3 es un dado de seis caras dividido entre dos y redondeado hacia arriba, así que da de 1 a 3.")
-            : T("A D6 is a normal six-sided die.", "Un D6 es un dado normal de seis caras.");
-        if (number.Dice > 1) die += T($" {number.Dice}D{number.Sides} means {number.Dice} of them, added up.", $" {number.Dice}D{number.Sides} significa {number.Dice} de ellos, sumados.");
+            ? T("For a D3, roll 1 six-sided dice, divide by 2, and round up. You get 1, 2 or 3.", "Para un D3, tira 1 dado de seis caras, divide entre 2 y redondea hacia arriba. Sacas 1, 2 o 3.")
+            : T("A D6 is a normal six-sided dice.", "Un D6 es un dado normal de seis caras.");
+        if (number.Dice > 1) die += T($" {number.Dice}D{number.Sides} means you roll {number.Dice} of them and add them up.", $" {number.Dice}D{number.Sides} significa que tiras {number.Dice} y los sumas.");
         if (number.Plus > 0) die += T($" Then add {number.Plus}.", $" Luego suma {number.Plus}.");
         return die;
     }
@@ -59,14 +59,14 @@ public static class AttackSteps
         var total = results.Sum(r => r.Total);
 
         var die = DescribeRoll(number);
-        if (weapon.Count > 1) die += T(" Each weapon rolls for itself.", " Cada arma tira por su cuenta.");
+        if (weapon.Count > 1) die += T(" Roll once for each weapon.", " Tira una vez por cada arma.");
 
         var single = number.Dice == 1 && number.Plus == 0;
         var sums = string.Join("; ", results.Select(r => single ? r.Sum : $"{r.Sum} = {r.Total}"));
         var all = T($"{Count(total, "attack")}{(weapon.Count > 1 ? " in all" : "")}{(weapon.Blast > 0 ? ", before Blast" : "")}.", $"{Count(total, "ataque")}{(weapon.Count > 1 ? " en total" : "")}{(weapon.Blast > 0 ? ", antes de Blast" : "")}.");
 
         return new Step(T("How many attacks?", "¿Cuántos ataques?"),
-            T($"This weapon has no fixed number of attacks: you roll for it. {die}", $"Esta arma no tiene un número fijo de ataques: se decide con una tirada. {die}"), "01.05")
+            T($"This weapon has no fixed number of attacks: you roll for it. {die}", $"Esta arma no tiene un número fijo de ataques: tú tiras para saber cuántos hace. {die}"), "01.05")
         {
             Look =
             [
@@ -106,10 +106,10 @@ public static class AttackSteps
             ? rolledSum + (blast > 0 ? T($" + {weapon.Count} × {blast} for Blast", $" + {weapon.Count} × {blast} por Blast") : "")
             : blast > 0 ? T($"{weapon.Count} × ({weapon.Attacks} + {blast} for Blast)", $"{weapon.Count} × ({weapon.Attacks} + {blast} por Blast)") : $"{weapon.Count} × {weapon.Attacks}";
         var text = rolled is not null
-            ? T($"One die is one attack. Add the attacks rolled for each weapon.{(weapon.Blast > 0 ? " Add extra dice from Blast." : "")}", $"Un dado es un ataque. Suma los ataques obtenidos por cada arma.{(weapon.Blast > 0 ? " Suma los dados extra de Blast." : "")}")
-            : T("One die is one attack. Multiply the number of weapons by their Attacks.", "Un dado es un ataque. Multiplica el número de armas por sus Ataques.");
+            ? T($"Each dice is one attack. Add up the attacks rolled for each weapon.{(weapon.Blast > 0 ? " Then add the extra dice from Blast." : "")}", $"Cada dado es un ataque. Suma los ataques obtenidos por cada arma.{(weapon.Blast > 0 ? " Luego suma los dados extra de Blast." : "")}")
+            : T("Each dice is one attack. Multiply the number of weapons by their Attacks (A).", "Cada dado es un ataque. Multiplica el número de armas por sus Ataques (A).");
         var help = rolled is not null
-            ? T($"Add the attacks obtained for each weapon above.{(weapon.Blast > 0 ? " Add the extra dice from Blast for each weapon." : "")}", $"Suma los ataques obtenidos por cada arma arriba.{(weapon.Blast > 0 ? " Suma los dados extra de Blast por cada arma." : "")}")
+            ? T($"Add the attacks rolled for each weapon above.{(weapon.Blast > 0 ? " Add the extra dice from Blast for each weapon." : "")}", $"Suma los ataques obtenidos por cada arma arriba.{(weapon.Blast > 0 ? " Suma los dados extra de Blast por cada arma." : "")}")
             : T($"One {weapon.Name} rolls as many dice as its Attacks (A). Multiply Weapons by A.{(weapon.Blast > 0 ? " Add the extra dice from Blast to A first." : "")}", $"Cada {weapon.Name} tira tantos dados como sus Ataques (A). Multiplica Armas por A.{(weapon.Blast > 0 ? " Suma primero los dados extra de Blast a A." : "")}");
         var options = rolled is not null && number is not null
             ? Near(attack.Dice, weapon.Count * (number.Dice + number.Plus + blast), weapon.Count * (number.Dice * number.Sides + number.Plus + blast))
@@ -119,9 +119,9 @@ public static class AttackSteps
         {
             Look = look,
             Ask = new(T("How many dice do you roll?", "¿Cuántos dados tiras?"),
-                options, $"{attack.Dice}", T($"{sum} = {(attack.Dice == 1 ? "1 die" : $"{attack.Dice} dice")}.", $"{sum} = {Count(attack.Dice, "dado")}."))
+                options, $"{attack.Dice}", T($"{sum} = {Count(attack.Dice, "attack")}. Roll once per attack.", $"{sum} = {Count(attack.Dice, "ataque")}. Tira una vez por ataque."))
             { Help = help },
-            Tip = weapon.RapidFire > 0 ? T($"Rapid Fire gives {weapon.RapidFire} more per weapon within half range. This target is farther away than that.", $"Rapid Fire da {weapon.RapidFire} más por arma a la mitad del alcance o menos. Este blanco está más lejos que eso.") : null,
+            Tip = weapon.RapidFire > 0 ? T($"Rapid Fire gives {weapon.RapidFire} extra attack{(weapon.RapidFire == 1 ? "" : "s")} per weapon at half range or closer. This target is farther away.", $"Rapid Fire da {Count(weapon.RapidFire, "ataque")} extra por arma a la mitad del alcance o menos. Este blanco está más lejos.") : null,
         };
     }
 
@@ -130,7 +130,7 @@ public static class AttackSteps
         var weapon = attack.Weapon;
         if (attack.HitNeeded is not { } needed)
         {
-            return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"{weapon.Name} has [TORRENT]. It fills the area, so nobody aims: {(attack.Dice == 1 ? "your attack hits" : $"all {attack.Dice} attacks hit")}. Skip this roll.", $"{weapon.Name} tiene [TORRENT]. Llena toda la zona, así que nadie apunta: {(attack.Dice == 1 ? "tu ataque impacta" : $"los {attack.Dice} ataques impactan")}. Sáltate esta tirada.") + (weapon.Lethal ? T(" Lethal Hits needs a 6 to hit, but Torrent does not roll to hit.", " Lethal Hits necesita un 6 para impactar, pero Torrent no tira para impactar.") : ""), "24.37")
+            return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"{weapon.Name} has [TORRENT]. It fills the area, so you do not aim: {(attack.Dice == 1 ? "your attack hits" : $"all {attack.Dice} attacks hit")}. Skip this roll.", $"{weapon.Name} tiene [TORRENT]. Llena toda la zona, así que no apuntas: {(attack.Dice == 1 ? "tu ataque impacta" : $"los {attack.Dice} ataques impactan")}. Sáltate esta tirada.") + (weapon.Lethal ? T(" Lethal Hits needs a 6 to hit, but Torrent does not roll to hit.", " Lethal Hits necesita un 6 para impactar, pero Torrent no tira para impactar.") : ""), "24.37")
             {
                 Look = [new(weapon.Name, T("Skill", "Habilidad"), T("none", "ninguna"), T("no roll to hit", "sin tirada para impactar"))],
             };
@@ -138,17 +138,17 @@ public static class AttackSteps
 
         var skill = weapon.Melee ? T("Weapon Skill (WS)", "Habilidad de Armas (WS)") : T("Ballistic Skill (BS)", "Habilidad de Proyectiles (BS)");
         var sixes = roll.Hit.Count(d => d == 6);
-        var extra = weapon.SustainedHits > 0 && sixes > 0 ? T($" Each 6 adds {weapon.SustainedHits} more, because of Sustained Hits.", $" Cada 6 suma {weapon.SustainedHits} más, por Sustained Hits.") : "";
+        var extra = weapon.SustainedHits > 0 && sixes > 0 ? T($" Sustained Hits: each 6 adds {Count(weapon.SustainedHits, "extra hit")}.", $" Sustained Hits: cada 6 suma {Count(weapon.SustainedHits, "impacto")} extra.") : "";
         var lethal = roll.Lethal > 0 ? T($" Lethal Hits: {Count(roll.Lethal, "wound")} without a roll.", $" Lethal Hits: {Count(roll.Lethal, "herida")} sin tirar.") : "";
         var explain = weapon.Lethal ? T(" With Lethal Hits, each 6 wounds by itself: no wound roll for it.", " Con Lethal Hits, cada 6 hiere por sí solo: no se tira para herir.") : "";
-        if (weapon.Lethal && weapon.SustainedHits > 0) explain += T(" The extra hits still roll.", " Los impactos extra sí tiran.");
+        if (weapon.Lethal && weapon.SustainedHits > 0) explain += T(" You still roll to wound for the extra hits.", " Sí tiras para herir con los impactos extra.");
 
-        return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"Do you hit at all? Look at the {skill} of your weapon. Every die that shows this number or more is a hit.", $"¿Llegas a impactar? Mira la {skill} de tu arma. Cada dado que saque ese número o más es un impacto.") + explain, "05.01")
+        return new Step(T("Roll 1 of 3: to hit", "Tirada 1 de 3: impactar"), T($"You have {Count(attack.Dice, "attack")}. Roll once per attack to see if you hit. Look at your weapon's {skill}. That number or higher is a hit.", $"Tienes {Count(attack.Dice, "ataque")}. Tira una vez por ataque para ver si impactas. Mira la {skill} de tu arma. Ese número o uno mayor cuenta como impacto.") + explain, "05.01")
         {
-            Look = [new(weapon.Name, skill, $"{needed}+", T("the lowest die that hits", "el dado más bajo que impacta"))],
+            Look = [new(weapon.Name, skill, $"{needed}+", T("the lowest dice that hits", "el dado más bajo que impacta"))],
             Ask = new(T("Which dice hit?", "¿Qué dados impactan?"), Dice.Targets, $"{needed}+",
                 T($"The {skill} is {needed}+, so {needed} or more hits. A 1 always misses and a 6 always hits.", $"La {skill} es {needed}+, así que {needed} o más impacta. Un 1 siempre falla y un 6 siempre impacta."))
-            { Help = T($"Read the {skill} line above for {weapon.Name}. The plus sign means that number or higher on the die counts as a hit.", $"Lee la línea de {skill} arriba para {weapon.Name}. El signo más significa que ese número o uno mayor en el dado cuenta como impacto.") },
+            { Help = T($"Read the {skill} line above for {weapon.Name}. The plus sign means that number or higher on the dice counts as a hit.", $"Lee la línea de {skill} arriba para {weapon.Name}. El signo más significa que ese número o uno mayor en el dado cuenta como impacto.") },
             Roll = new(true, roll.Hit, needed, T($"{Count(roll.Hits, "hit")}.{extra}{lethal} The dice that missed are out.", $"{Count(roll.Hits, "impacto")}.{extra}{lethal} Los dados que fallaron quedan fuera.")),
         };
     }
@@ -166,8 +166,8 @@ public static class AttackSteps
         }
 
         var text = roll.Lethal > 0
-            ? T($"{Count(roll.Lethal, "wound")} already, from Lethal Hits. Roll for {(remaining == 1 ? "the other hit" : $"the other {remaining} hits")} and compare Strength with Toughness.", $"Ya hay {Count(roll.Lethal, "herida")} por Lethal Hits. Tira por {(remaining == 1 ? "el otro impacto" : $"los otros {remaining} impactos")} y compara la Fuerza con la Resistencia.")
-            : T($"You hit. But does it hurt? Roll your {Count(roll.Hits, "hit")} again and compare Strength with Toughness.", $"Impactaste. ¿Pero duele? Vuelve a tirar por {Count(roll.Hits, "impacto")} y compara la Fuerza con la Resistencia.");
+            ? T($"{Count(roll.Lethal, "wound")} already, from Lethal Hits. You have {Count(remaining, "hit")} left to check. Roll once per hit. Compare Strength with Toughness.", $"Ya tienes {Count(roll.Lethal, "herida")} por Lethal Hits. Te falta revisar {Count(remaining, "impacto")}. Tira una vez por impacto. Compara la Fuerza con la Resistencia.")
+            : T($"You scored {Count(roll.Hits, "hit")}. Roll once per hit to see if you wound. Compare your Strength with the target's Toughness.", $"Lograste {Count(roll.Hits, "impacto")}. Tira una vez por impacto para ver si hieres. Compara tu Fuerza con la Resistencia del blanco.");
         if (attack.Weapon.Devastating) text += T(" With Devastating Wounds, each 6 skips the save. Its damage comes last, and removes one model at most.", " Con Devastating Wounds, cada 6 se salta la salvación. Su daño va al final y retira una miniatura como máximo.");
 
         var counted = roll.Lethal > 0 ? T(", counting Lethal Hits", ", contando Lethal Hits") : "";
@@ -225,8 +225,8 @@ public static class AttackSteps
         ];
         if (stats.Invulnerable is { } ward) look.Add(new(attack.Target.Name, "Invulnerable", $"{ward}+", T("a second save that ignores AP", "una segunda salvación que ignora el AP")) { Enemy = true });
 
-        var worn = armour > 6 ? T($"AP {Ap(ap)} turns the {stats.Save}+ armor into {armour}+, which no die can reach.", $"AP {Ap(ap)} convierte la armadura de {stats.Save}+ en {armour}+, y ningún dado llega a eso.") : T($"Armor {stats.Save}+ with AP {Ap(ap)} needs {armour}+.", $"Armadura {stats.Save}+ con AP {Ap(ap)} necesita {armour}+.");
-        var better = stats.Invulnerable is { } other ? T($" The invulnerable save stays {other}+. They use the better one.", $" La salvación invulnerable se queda en {other}+. Usan la mejor.") : "";
+        var worn = armour > 6 ? T($"AP {Ap(ap)} turns the {stats.Save}+ armor into {armour}+, which no dice can reach.", $"AP {Ap(ap)} convierte la armadura de {stats.Save}+ en {armour}+, y ningún dado llega a eso.") : T($"Armor {stats.Save}+ with AP {Ap(ap)} needs {armour}+.", $"Armadura {stats.Save}+ con AP {Ap(ap)} necesita {armour}+.");
+        var better = stats.Invulnerable is { } other ? T($" The invulnerable save stays {other}+. Your opponent uses the better one.", $" La salvación invulnerable se queda en {other}+. Tu rival usa la mejor.") : "";
         var answer = attack.SaveNeeded is { } needed ? $"{needed}+" : Dice.NoSave;
 
         var remaining = roll.Wounds - roll.Critical;
@@ -238,20 +238,20 @@ public static class AttackSteps
             };
         }
 
-        var text = T($"The dice change hands. Your opponent rolls one die for each of your {Count(roll.Wounds, "wound")} and tries to stop it.", $"Los dados cambian de manos. Tu rival tira un dado por cada una de tus heridas ({roll.Wounds}) e intenta detenerlas.");
+        var text = T($"You caused {Count(roll.Wounds, "wound")}. Your opponent makes 1 save roll per wound.", $"Causaste {Count(roll.Wounds, "herida")}. Tu rival hace 1 tirada de salvación por herida.");
         if (roll.Critical > 0)
         {
             text = T($"{Count(roll.Critical, "wound")} {(roll.Critical == 1 ? "skips" : "skip")} the save because of Devastating Wounds.", $"{Count(roll.Critical, "herida")} {(roll.Critical == 1 ? "se salta" : "se saltan")} la salvación por Devastating Wounds.")
                 + (attack.SaveNeeded is null
                     ? T(" The rest have no save either.", " Las demás tampoco tienen salvación.")
-                    : T($" Your opponent rolls one die for {(remaining == 1 ? "the other one" : $"each of the other {remaining}")}.", $" Tu rival tira un dado por {(remaining == 1 ? "la otra" : $"cada una de las otras {remaining}")}."));
+                    : T($" Your opponent makes 1 save roll for {(remaining == 1 ? "the other wound" : $"each of the other {remaining} wounds")}.", $" Tu rival hace 1 tirada de salvación por {(remaining == 1 ? "la otra herida" : $"cada una de las otras {remaining} heridas")}."));
         }
 
         var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), text, "05.04")
         {
             Look = look,
             Ask = new(T("What does your opponent need?", "¿Qué necesita tu rival?"), Dice.SaveTargets, answer, worn + better)
-            { Help = T($"Make their Save (SV) of {stats.Save}+ worse by the number in AP ({Ap(ap)}), so the target goes up. Over 6+ means no normal save.{(stats.Invulnerable is not null ? " Compare with Invulnerable, which ignores AP, and keep the lower number." : "")}", $"Empeora su Salvación (SV) de {stats.Save}+ según el número de AP ({Ap(ap)}), subiendo el número que necesitan. Más de 6+ es sin salvación normal.{(stats.Invulnerable is not null ? " Compárala con Invulnerable, que ignora el AP, y elige la menor." : "")}") },
+            { Help = T($"Make their Save (SV) of {stats.Save}+ worse by the number in AP ({Ap(ap)}), so the number they need goes up. Over 6+ means no normal save.{(stats.Invulnerable is not null ? " Compare with Invulnerable, which ignores AP, and keep the lower number." : "")}", $"Empeora su Salvación (SV) de {stats.Save}+ según el número de AP ({Ap(ap)}), subiendo el número que necesitan. Más de 6+ es sin salvación normal.{(stats.Invulnerable is not null ? " Compárala con Invulnerable, que ignora el AP, y elige la menor." : "")}") },
         };
 
         return attack.SaveNeeded is { } target
@@ -270,7 +270,7 @@ public static class AttackSteps
         var result = single ? T($"Damage: {list}.", $"Daño: {list}.") : T($"{sums}. Damage: {list}.", $"{sums}. Daño: {list}.");
 
         return new Step(T("How much damage?", "¿Cuánto daño?"),
-            T($"This weapon has no fixed damage: every attack that got through rolls its own. {DescribeRoll(number)}", $"Esta arma no tiene un daño fijo: cada ataque que pasó tira el suyo. {DescribeRoll(number)}"), "05.04")
+            T($"This weapon has no fixed damage: roll once for each wound that got through. {DescribeRoll(number)}", $"Esta arma no tiene un daño fijo: tira una vez por cada herida que pasó. {DescribeRoll(number)}"), "05.04")
         {
             Look =
             [

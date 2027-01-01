@@ -102,7 +102,7 @@ public sealed class UnitGuideTests
         Assert.Equal(["8\"", "9", "3+", "10", "6+", "4"], Guide.Stats.Select(s => s.Value));
         Assert.All(Guide.Weapons.SelectMany(w => w.Stats).Concat(Guide.Stats), s => Assert.NotEmpty(s.Means));
         Assert.All(Guide.Weapons, w => Assert.NotEmpty(w.InWords));
-        Assert.StartsWith("It rolls 5 dice.", Weapon("Test Claw").InWords);
+        Assert.StartsWith("Roll 5 dice.", Weapon("Test Claw").InWords);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class UnitGuideTests
         Assert.Equal([("Damaged 4", null), ("Deadly Demise D3", "24.08")], Guide.Core.Select(c => (c.Name, c.Rule)));
         Assert.Contains("D3 mortal wounds", Guide.Core[1].Means);
         Assert.Equal(["Harder to hurt with big guns.", null], Guide.Abilities.Select(a => a.Plain));
-        Assert.Contains("Not against: VEHICLE", Weapon("Test Sprayer").Keywords[1].Means);
+        Assert.Contains("This ability doesn't work against VEHICLE.", Weapon("Test Sprayer").Keywords[1].Means);
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public sealed class UnitGuideTests
     [InlineData("RAPID FIRE 2", "24.30", "2 more dice")]
     [InlineData("ANTI-FLY 2+", "24.03", "critical wound")]
     [InlineData("Feel No Pain 5+", "24.12", "On 5+")]
-    [InlineData("BLAST", "24.05", "1 more die ")]
+    [InlineData("BLAST", "24.05", "1 more dice ")]
     [InlineData("MADE UP", null, "no explanation yet")]
     public void Explains_a_printed_ability(string printed, string? rule, string means)
     {

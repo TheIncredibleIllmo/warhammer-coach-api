@@ -14,7 +14,7 @@ public static class HitDeck
     {
         var needed = Needed(skill, cover);
         var why = cover
-            ? T($"Cover makes Ballistic Skill one worse, so {skill}+ becomes {needed}+.", $"La cobertura empeora en uno la Habilidad de Proyectiles, así que {skill}+ pasa a {needed}+.")
+            ? T($"Cover adds 1 to the number you need, so {skill}+ becomes {needed}+.", $"La cobertura suma 1 al número que necesitas, así que {skill}+ pasa a {needed}+.")
             : T($"Nothing changes the shot, so you need the Ballistic Skill itself: {needed}+.", $"Nada cambia el disparo, así que necesitas la Habilidad de Proyectiles tal cual: {needed}+.");
 
         return new Card(

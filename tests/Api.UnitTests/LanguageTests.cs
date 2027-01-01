@@ -117,6 +117,11 @@ public sealed class LanguageTests
         Assert.Empty(left);
     }
 
+    /// <summary>The owner's rule: "dice", also for one. See docs/wording.md in the shared repo.</summary>
+    [Fact]
+    public void The_player_never_reads_die() =>
+        Assert.Empty(In(Language.English, Texts).Where(t => Regex.IsMatch(t, @"\bdie\b", RegexOptions.IgnoreCase)).Distinct());
+
     [Fact]
     public void Skills_and_stratagems_keep_their_ids()
     {

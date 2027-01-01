@@ -67,7 +67,7 @@ public static class ArmyPlan
             GetPlan.Role.Lead => T("Put it with a squad: the squad gets better, and it is not alone. Do not send it off by itself.", "Ponlo con una escuadra: la escuadra mejora y él no queda solo. No lo mandes por su cuenta."),
             GetPlan.Role.Carry => T("Put a slow or fragile squad inside and drive it to an objective. Keep it behind terrain until you need it.", "Pon dentro una escuadra lenta o frágil y llévala a un objetivo. Mantenlo detrás del terreno hasta que lo necesites."),
             GetPlan.Role.Hunt => T("Save it for the toughest enemy, not for small squads. Your opponent will want it gone, so show it only when it can attack.", "Guárdala para el enemigo más resistente, no para escuadras pequeñas. Tu rival querrá eliminarla, así que muéstrala solo cuando pueda atacar."),
-            GetPlan.Role.Hold => T("Move it onto an objective early and stay there, in cover if you can. Leave the chasing to others.", "Muévela pronto a un objetivo y quédate ahí, en cobertura si puedes. Deja que otras persigan."),
+            GetPlan.Role.Hold => T("Move it onto an objective early and stay there, in cover if you can. Leave the chasing to others.", "Muévela pronto a un objetivo y quédate ahí, en cobertura si puedes. Deja que otras unidades persigan al rival."),
             GetPlan.Role.Fight => T("Keep it out of sight while it gets closer, then charge. In the open it gets shot before it can fight.", "Mantenla fuera de la vista mientras se acerca, y luego carga. Al descubierto, le disparan antes de que pueda combatir."),
             _ => T("Find a place in cover with a good view, and shoot every turn. Keep other units between it and enemies who want to fight.", "Busca un lugar en cobertura con buena vista y dispara cada turno. Mantén otras unidades entre ella y los enemigos que quieren combatir."),
         };
@@ -100,8 +100,8 @@ public static class ArmyPlan
         var helpful = units.Where(a => !a.Unit.Has("CHARACTER") && a.Unit.Control > 0).OrderByDescending(a => a.Unit.Control).ToArray();
         var count = helpful.Length;
         var answer = count == 1
-            ? T("You have 1 unit that can hold one. Characters are not counted: they belong with a squad.", "Tienes 1 unidad que puede mantener uno. Los personajes no cuentan aquí: van con una escuadra.")
-            : T($"You have {count} units that can hold one. Characters are not counted: they belong with a squad.", $"Tienes {count} unidades que pueden mantener uno. Los personajes no cuentan aquí: van con una escuadra.");
+            ? T("You have 1 unit that can hold an objective. Characters are not counted: they belong with a squad.", "Tienes 1 unidad que puede mantener un objetivo. Los personajes no cuentan aquí: van con una escuadra.")
+            : T($"You have {count} units that can hold an objective. Characters are not counted: they belong with a squad.", $"Tienes {count} unidades que pueden mantener un objetivo. Los personajes no cuentan aquí: van con una escuadra.");
         if (count < 3) answer += T(" With fewer than 3, choose the closest objectives and keep every unit alive.", " Con menos de 3, elige los objetivos más cercanos y conserva viva cada unidad.");
         return new(T("Can you hold several objectives?", "¿Puedes mantener varios objetivos?"), count >= 3, answer)
         {
