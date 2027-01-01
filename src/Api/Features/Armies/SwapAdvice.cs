@@ -50,8 +50,9 @@ public static partial class SwapAdvice
             {
                 if (!ValidWeapons(unit.Sheet.Weapons, from, to)) continue;
 
-                var unitPrice = rule.PriceUnknown ? null : UnitPrice(new(from, to, rule.MaxCount), rule.Old, unitPrices);
-                if (Affordable(rule.MaxCount, unitPrice, spare) is not { } deal) continue;
+                var most = from is null ? rule.MaxCount : Math.Min(rule.MaxCount, OptionCount(from, carried));
+                var unitPrice = rule.PriceUnknown ? null : UnitPrice(new(from, to, most), rule.Old, unitPrices);
+                if (Affordable(most, unitPrice, spare) is not { } deal) continue;
 
                 if (BuildCandidate(unit, new(from, to, deal.Count), deal.Points) is { } candidate)
                     yield return candidate;
@@ -219,7 +220,7 @@ public static partial class SwapAdvice
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        var swap = new GetSwaps.Swap(unit.Id, unit.Name, choice.From, choice.To, choice.Count)
+        var swap = new GetSwaps.Swap(unit.Id, unit.Name, choice.From is null ? null : Said(choice.From), Said(choice.To), choice.Count)
         {
             Points = points,
             Changes = changes,
@@ -242,6 +243,9 @@ public static partial class SwapAdvice
 
     private static double SideDamage(IReadOnlyList<Weapon[]> profiles, int count, UnitGuide.Target target) =>
         profiles.Sum(group => group.Max(w => UnitGuide.Damage(w with { Count = count }, target)));
+
+    /// <summary>Weapon names stay as printed, only the word between two of them is translated.</summary>
+    private static string Said(string weapons) => weapons.Replace(" and 1 ", T(" and 1 ", " y 1 "), StringComparison.Ordinal);
 
     private static string Describe(IReadOnlyList<GetSwaps.Change> changes)
     {

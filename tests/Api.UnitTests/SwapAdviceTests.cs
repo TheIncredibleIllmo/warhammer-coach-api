@@ -155,6 +155,24 @@ public sealed class SwapAdviceTests
     }
 
     [Fact]
+    public void It_never_changes_more_weapons_than_the_unit_carries()
+    {
+        // Five models, but only three of them carry the weapon.
+        var swap = Assert.Single(For(Squad([AnyNumber], Claw with { Count = 3 }), 100));
+
+        Assert.Equal((3, 15), (swap.Count, swap.Points));
+    }
+
+    [Fact]
+    public void Two_weapons_are_joined_in_the_language_of_the_player()
+    {
+        var squad = Squad([OneInFive], Carbine with { Count = 5 });
+
+        Assert.Contains("Lance y 1 Carbine", Helpers.In(Language.Spanish, () => For(squad)).Select(s => s.To));
+        Assert.Contains("Lance and 1 Carbine", For(squad).Select(s => s.To));
+    }
+
+    [Fact]
     public void A_swap_that_makes_nothing_better_is_left_out() =>
         Assert.Empty(For(Squad(["Any number of Guard models can each have their Drill replaced with 1 Claw."], Drill with { Count = 5 })));
 

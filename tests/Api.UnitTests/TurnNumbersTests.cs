@@ -47,24 +47,51 @@ public sealed class TurnNumbersTests
             Assert.Equal(Row(roll.Hits, attack.Dice, Needed(attack.HitNeeded)), rows[2].Result);
             Assert.Equal(Row(roll.Wounds, roll.Hits, Needed(attack.WoundNeeded)), rows[3].Result);
             Assert.Equal(Row(roll.Through, roll.Wounds, Save(attack.SaveNeeded)), rows[4].Result);
+
+            // The losses add up only with the damage and what one model can take.
+            var damage = rows.Where(r => r.When == (spanish ? "Daño" : "Damage")).ToArray();
+            Assert.Equal(roll.Through > 0 ? 1 : 0, damage.Length);
+            Assert.All(damage, r => Assert.EndsWith(spanish ? $"aguanta {attack.Target.Stats.Wounds}" : $"can take {attack.Target.Stats.Wounds}", r.Result));
+            Assert.StartsWith($"{play.Turn.Answer.Fallen}", rows[^1].Result);
+
+            // The summary of the turn says what it cost.
+            var summary = play.Steps[^1].Table.Single(r => r.When == title).Result;
+            Assert.Contains(play.Turn.Answer.Fallen == 0 ? (spanish ? "nadie" : "nobody") : $"{play.Turn.Answer.Fallen}", summary);
         });
 
         // Nobody rolls when the roll before left nothing, so there is no number to show.
-        static string Row(int count, int rolled, string needed) => rolled == 0 ? $"{count}" : $"{count}, {needed}";
+        static string Row(int count, int rolled, string needed) => rolled == 0 ? $"{count}" : $"{count}. {needed}";
 
         string Needed(int? number) => number switch
         {
-            null => spanish ? "sin tirar" : "no roll needed",
-            6 => spanish ? "necesitaban un 6" : "they needed a 6",
-            _ => spanish ? $"necesitaban {number} o más" : $"they needed {number} or more",
+            null => spanish ? "Sin tirar" : "No roll needed",
+            6 => spanish ? "Cada dado necesitaba un 6" : "Each dice needed a 6",
+            _ => spanish ? $"Cada dado necesitaba {number} o más" : $"Each dice needed {number} or more",
         };
 
         string Save(int? number) => number switch
         {
-            null => spanish ? "no podías salvar" : "you could not save",
-            6 => spanish ? "necesitabas un 6 para salvar" : "you needed a 6 to save",
-            _ => spanish ? $"necesitabas {number} o más para salvar" : $"you needed {number} or more to save",
+            null => spanish ? "No podías salvar" : "You could not save",
+            6 => spanish ? "Cada salvación necesitaba un 6" : "Each save needed a 6",
+            _ => spanish ? $"Cada salvación necesitaba {number} o más" : $"Each save needed {number} or more",
         };
+    }
+
+    [Fact]
+    public void A_model_that_lost_health_is_named_so_the_damage_adds_up()
+    {
+        var turn = Plays(Language.English).First(p => p.Turn.Answer is not null).Turn;
+        string Hurt(int models, int wounds, params int[] damage)
+        {
+            var target = turn.Enemy with { Models = models, Stats = turn.Enemy.Stats with { Wounds = wounds } };
+            return AttackSteps.Hurt(new(turn.Shooting.Attack with { Target = target, FirstModel = null }, turn.Shooting.Roll with { Damage = damage }));
+        }
+
+        Assert.Equal(" Another one is hurt and can still take 1.", Hurt(2, 3, 2, 2, 2));
+        Assert.Equal(" One is hurt and can still take 2.", Hurt(2, 3, 1));
+        Assert.Equal("", Hurt(2, 3, 3));
+        Assert.Equal("", Hurt(1, 3, 2, 2));
+        Assert.Equal("", Hurt(2, 3));
     }
 
     [Theory]
