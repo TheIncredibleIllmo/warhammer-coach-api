@@ -770,6 +770,69 @@
           }
         }
       }
+    },
+    "/api/opponents": {
+      "get": {
+        "tags": [
+          "Opponents"
+        ],
+        "operationId": "listOpponents",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpponentSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opponents/{id}": {
+      "get": {
+        "tags": [
+          "Opponents"
+        ],
+        "operationId": "getOpponent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetOpponentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -844,6 +907,47 @@
           },
           "best": {
             "type": "boolean"
+          }
+        }
+      },
+      "Answer": {
+        "required": [
+          "unit",
+          "name",
+          "melee",
+          "role",
+          "wounds",
+          "notCounted"
+        ],
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "melee": {
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "wounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notCounted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "weapon": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -976,6 +1080,16 @@
           }
         }
       },
+      "Danger": {
+        "enum": [
+          "Leader",
+          "Big",
+          "FarShot",
+          "Fast",
+          "Crowd",
+          "Tough"
+        ]
+      },
       "Detachment": {
         "required": [
           "name",
@@ -1046,6 +1160,70 @@
             "items": {
               "type": "integer",
               "format": "int32"
+            }
+          }
+        }
+      },
+      "Enemy": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "models",
+          "wounds",
+          "danger",
+          "watchOut",
+          "stats",
+          "answers",
+          "abilities"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "models": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "danger": {
+            "$ref": "#/components/schemas/Danger"
+          },
+          "watchOut": {
+            "type": "string"
+          },
+          "lit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatLine"
+            }
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -1468,6 +1646,36 @@
           }
         }
       },
+      "GetOpponentResponse": {
+        "required": [
+          "id",
+          "name",
+          "plays",
+          "isReal",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plays": {
+            "type": "string"
+          },
+          "isReal": {
+            "type": "boolean"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Enemy"
+            }
+          }
+        }
+      },
       "GetPlanResponse": {
         "required": [
           "name",
@@ -1872,6 +2080,60 @@
             "items": {
               "$ref": "#/components/schemas/Table"
             }
+          }
+        }
+      },
+      "OpponentSummary": {
+        "required": [
+          "id",
+          "name",
+          "plays",
+          "isReal",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plays": {
+            "type": "string"
+          },
+          "isReal": {
+            "type": "boolean"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpponentUnit"
+            }
+          }
+        }
+      },
+      "OpponentUnit": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "models"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "models": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2625,6 +2887,9 @@
     },
     {
       "name": "Battlefield"
+    },
+    {
+      "name": "Opponents"
     }
   ]
 }

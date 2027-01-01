@@ -26,7 +26,8 @@ public static class SavePlace
         public async Task<Result<Done>> HandleAsync(Request request, CancellationToken ct)
         {
             var wanted = new GetLesson.Request(request.Id, request.Unit, request.Weapon, request.Target);
-            if (!GetLesson.Build(wanted, new Scene(await source.LoadAsync(ct), new Random(request.Place.Seed))).Get(out var lesson, out var error))
+            var scene = new Scene(await source.LoadAsync(ct), new Random(request.Place.Seed)) { Opponents = await source.LoadOpponentsAsync(ct) };
+            if (!GetLesson.Build(wanted, scene).Get(out var lesson, out var error))
                 return error;
 
             if (!request.Place.Fits(lesson.Steps))

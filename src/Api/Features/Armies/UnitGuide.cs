@@ -9,14 +9,17 @@ public static partial class UnitGuide
 {
     public static Error Missing => Error.NotFound("unit", T("Your army has no such unit.", "Tu ejército no tiene esa unidad."));
 
-    private static readonly Stats Vehicle = new(0, 10, 3, 12, 0, 0);
-
     /// <summary>A typical enemy unit to measure damage against.</summary>
-    public sealed record Target(string Name, int Models, Stats Stats);
+    public sealed record Target(string Name, int Models, Stats Stats)
+    {
+        public IReadOnlyList<string> Keywords { get; init; } = [];
 
-    public static Target LightInfantry => new(T("Light infantry: T3 SV5+ W1, 10 models", "Infantería ligera: T3 SV5+ W1, 10 miniaturas"), 10, new(0, 3, 5, 1, 0, 0));
-    public static Target ArmoredSquad => new(T("Armored squad: T4 SV3+ W2, 5 models", "Escuadra blindada: T4 SV3+ W2, 5 miniaturas"), 5, new(0, 4, 3, 2, 0, 0));
-    public static Target BigVehicle => new(T("Big vehicle: T10 SV3+ W12, 1 model", "Vehículo grande: T10 SV3+ W12, 1 miniatura"), 1, Vehicle);
+        internal int Wounds => Models * Stats.Wounds;
+    }
+
+    public static Target LightInfantry => new(T("Light infantry: T3 SV5+ W1, 10 models", "Infantería ligera: T3 SV5+ W1, 10 miniaturas"), 10, new(0, 3, 5, 1, 0, 0)) { Keywords = ["INFANTRY"] };
+    public static Target ArmoredSquad => new(T("Armored squad: T4 SV3+ W2, 5 models", "Escuadra blindada: T4 SV3+ W2, 5 miniaturas"), 5, new(0, 4, 3, 2, 0, 0)) { Keywords = ["INFANTRY"] };
+    public static Target BigVehicle => new(T("Big vehicle: T10 SV3+ W12, 1 model", "Vehículo grande: T10 SV3+ W12, 1 miniatura"), 1, new(0, 10, 3, 12, 0, 0)) { Keywords = ["VEHICLE"] };
 
     private static readonly string[] Omitted = ["ANTI", "DEVASTATING WOUNDS", "LETHAL HITS", "LANCE", "HEAVY", "CLEAVE", "RAPID FIRE", "MELTA"];
 
@@ -68,7 +71,7 @@ public static partial class UnitGuide
         };
     }
 
-    private static IReadOnlyList<GetUnit.StatLine> UnitStats(Stats stats)
+    internal static IReadOnlyList<GetUnit.StatLine> UnitStats(Stats stats)
     {
         List<GetUnit.StatLine> result =
         [
@@ -113,14 +116,22 @@ public static partial class UnitGuide
             Stats = stats,
             Keywords = [.. weapon.Abilities.Select(KeywordLibrary.Explain)],
             Against = Against(weapon),
-            NotCounted = [.. weapon.Abilities.Where(a => !(a.Equals("LETHAL HITS", StringComparison.OrdinalIgnoreCase) && weapon.Lethal)
-                && !(a.Equals("DEVASTATING WOUNDS", StringComparison.OrdinalIgnoreCase) && weapon.Devastating)
-                && Omitted.Any(o => a.Equals(o, StringComparison.OrdinalIgnoreCase)
-                || a.StartsWith(o + " ", StringComparison.OrdinalIgnoreCase)
-                || a.StartsWith(o + ":", StringComparison.OrdinalIgnoreCase)
-                || (o == "ANTI" && a.Replace('‑', '-').StartsWith("ANTI-", StringComparison.OrdinalIgnoreCase))))],
+            NotCounted = [.. NotCounted(weapon)],
         };
     }
+
+    internal static IEnumerable<string> NotCounted(Weapon weapon) =>
+        weapon.Abilities.Where(a => !(a.Equals("LETHAL HITS", StringComparison.OrdinalIgnoreCase) && weapon.Lethal)
+            && !(a.Equals("DEVASTATING WOUNDS", StringComparison.OrdinalIgnoreCase) && weapon.Devastating)
+            && Omitted.Any(o => a.Equals(o, StringComparison.OrdinalIgnoreCase)
+            || a.StartsWith(o + " ", StringComparison.OrdinalIgnoreCase)
+            || a.StartsWith(o + ":", StringComparison.OrdinalIgnoreCase)
+            || (o == "ANTI" && a.Replace('‑', '-').StartsWith("ANTI-", StringComparison.OrdinalIgnoreCase))));
+
+    /// <summary>False for an ability that names other targets: "ANTI-FLY 2+" or "X: MONSTER/VEHICLE" against infantry.</summary>
+    internal static bool CanWork(string ability, Target target) =>
+        AntiKeyword().Match(ability) is { Success: true } anti ? target.Keywords.Contains(anti.Groups["keyword"].Value, StringComparer.OrdinalIgnoreCase)
+        : !ability.Contains(':') || Allows(ability, target);
 
     private static IReadOnlyList<GetUnit.Against> Against(Weapon weapon)
     {
@@ -128,7 +139,7 @@ public static partial class UnitGuide
         {
             LightInfantry,
             ArmoredSquad,
-            new(T("Heavy infantry: T5 SV2+ INV4+ W3, 5 models", "Infantería pesada: T5 SV2+ INV4+ W3, 5 miniaturas"), 5, new(0, 5, 2, 3, 0, 0, 4)),
+            new(T("Heavy infantry: T5 SV2+ INV4+ W3, 5 models", "Infantería pesada: T5 SV2+ INV4+ W3, 5 miniaturas"), 5, new(0, 5, 2, 3, 0, 0, 4)) { Keywords = ["INFANTRY"] },
             BigVehicle,
         };
         var damage = targets.Select(t => Math.Round(Damage(weapon, t), 1)).ToArray();
@@ -140,27 +151,27 @@ public static partial class UnitGuide
     internal static double Damage(Weapon weapon, Target target)
     {
         if (!Readable(weapon)) return 0;
-        if (weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, target.Stats)) return 0;
+        if (weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, target)) return 0;
         var attacks = weapon.RolledAttacks is { } rolledAttacks ? RolledNumber.Parse(rolledAttacks)!.Average : weapon.Attacks;
         var harm = weapon.RolledDamage is { } rolledDamage ? RolledNumber.Parse(rolledDamage)!.Outcomes : new Dictionary<int, double> { [weapon.Damage] = 1 };
         var dice = (attacks + weapon.Blast * (target.Models / 5)) * Math.Max(1, weapon.Count);
-        var effective = weapon with { SustainedHits = weapon.SustainedHits + ExtraHits(weapon, target.Stats) };
+        var effective = weapon with { SustainedHits = weapon.SustainedHits + ExtraHits(weapon, target) };
         return dice * Odds.Through(effective, target.Stats)
             * harm.Sum(o => Math.Min(o.Key, target.Stats.Wounds) * o.Value);
     }
 
     /// <summary>Sustained Hits that only work against some targets. The plain kind is already in the weapon.</summary>
-    private static int ExtraHits(Weapon weapon, Stats target) =>
+    private static int ExtraHits(Weapon weapon, Target target) =>
         weapon.Abilities.Select(a => LimitedHits().Match(a)).FirstOrDefault(m => m.Success) is { } limited && Allows(limited.Value, target)
             ? int.Parse(limited.Groups["hits"].Value, CultureInfo.InvariantCulture)
             : 0;
 
-    /// <summary>"X: MONSTER/VEHICLE" is only for those, "X: NON-MONSTER/VEHICLE" for all others. Of our targets, one is a vehicle.</summary>
-    private static bool Allows(string ability, Stats target)
+    /// <summary>"X: MONSTER/VEHICLE" is only for those, "X: NON-MONSTER/VEHICLE" for all others.</summary>
+    private static bool Allows(string ability, Target target)
     {
         var words = ability[(ability.IndexOf(':') + 1)..].Trim();
         var not = words.StartsWith("NON-", StringComparison.Ordinal);
-        var named = (not ? words[4..] : words).Split('/').Contains(target == Vehicle ? "VEHICLE" : "INFANTRY");
+        var named = (not ? words[4..] : words).Split('/').Any(target.Keywords.Contains);
         return named != not;
     }
 
@@ -168,6 +179,9 @@ public static partial class UnitGuide
 
     private static bool Readable(Weapon weapon) =>
         Readable(weapon.RolledAttacks) && Readable(weapon.RolledDamage) && (weapon.Torrent || weapon.Skill is >= 2 and <= 6);
+
+    [GeneratedRegex(@"^ANTI[-‑](?<keyword>.+?) \d\+$", RegexOptions.IgnoreCase)]
+    private static partial Regex AntiKeyword();
 
     [GeneratedRegex(@"^SUSTAINED HITS (?<hits>\d): .+$")]
     private static partial Regex LimitedHits();

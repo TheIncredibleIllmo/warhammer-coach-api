@@ -32,6 +32,8 @@ public sealed record AttackRoll(IReadOnlyList<int> Hit, IReadOnlyList<int> Wound
 /// <summary>One weapon profile of one unit against one other unit. No cover and no special abilities of units.</summary>
 public sealed record Attack(Unit Attacker, Weapon Weapon, Unit Target)
 {
+    public string TargetId { get; init; } = Target.Id;
+
     /// <summary>The dice that decided how many attacks there are, for all weapons. Null before they are rolled, and when nothing has to be rolled.</summary>
     public IReadOnlyList<int>? Rolled { get; init; }
 

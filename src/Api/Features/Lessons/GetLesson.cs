@@ -41,25 +41,27 @@ public static class GetLesson
         {
             var army = await source.LoadAsync(ct);
             var saved = (await lessons.ListPlacesAsync(ct)).FirstOrDefault(p => p.LessonId == request.Id);
+            var stage = new Scene(army, new Random(0)) { Opponents = await source.LoadOpponentsAsync(ct) };
             if (saved is not null &&
                 ((request.Unit is null && request.Weapon is null && request.Target is null) ||
                  (request.Unit == saved.Unit && request.Weapon == saved.Weapon && request.Target == saved.Target)))
             {
-                if (Resume(saved, army) is { } lesson) return lesson;
+                if (Resume(saved, stage) is { } lesson) return lesson;
             }
 
             var seed = Random.Shared.Next();
-            if (!Build(request, new Scene(army, new Random(seed))).Get(out var fresh, out var error)) return error;
+            if (!Build(request, stage with { Random = new Random(seed) }).Get(out var fresh, out var error)) return error;
             return fresh with { Place = Place.Start(seed) };
         }
     }
 
     /// <summary>The lesson as the player left it. Null when it has changed since, so they start again.</summary>
-    public static Response? Resume(LessonPlace saved, Army army)
+    /// <param name="stage">Its dice do not count: the saved seed rolls them again.</param>
+    public static Response? Resume(LessonPlace saved, Scene stage)
     {
         var place = new Place(saved.Seed, saved.Step, saved.Picks) { Rolled = saved.Rolled };
         var wanted = new Request(saved.LessonId, saved.Unit, saved.Weapon, saved.Target);
-        return Build(wanted, new Scene(army, new Random(place.Seed))).Get(out var lesson, out _)
+        return Build(wanted, stage with { Random = new Random(place.Seed) }).Get(out var lesson, out _)
             && saved.Steps == lesson.Steps.Count && place.Fits(lesson.Steps)
                 ? lesson with { Place = place }
                 : null;
@@ -75,19 +77,20 @@ public static class GetLesson
             scene = scene with { Attack = attack };
         }
 
-        return new Response(lesson.Id, lesson.Title, lesson.Drill, [.. lesson.Cast(scene).Select(Describe)], [.. lesson.Steps(scene)])
+        var cast = lesson.Cast(scene).Select((unit, index) => Describe(unit, index == 1 ? scene.Attack?.TargetId : null));
+        return new Response(lesson.Id, lesson.Title, lesson.Drill, [.. cast], [.. lesson.Steps(scene)])
         {
             Place = Place.Start(0),
-            Choice = scene.Attack is { } chosen ? new(chosen.Weapon.Melee, chosen.Attacker.Id, chosen.Weapon.Name, chosen.Target.Id) : null,
+            Choice = scene.Attack is { } chosen ? new(chosen.Weapon.Melee, chosen.Attacker.Id, chosen.Weapon.Name, chosen.TargetId) : null,
         };
     }
 
-    private static Actor Describe(Unit unit)
+    private static Actor Describe(Unit unit, string? id)
     {
         var stats = unit.Stats;
         List<Stat> numbers = [new("M", $"{stats.Move}\""), new("T", $"{stats.Toughness}"), new("SV", $"{stats.Save}+")];
         if (stats.Invulnerable is { } ward) numbers.Add(new("INV", $"{ward}+"));
-        return new(unit.Id, unit.Name, unit.Kind, unit.Models,
+        return new(id ?? unit.Id, unit.Name, unit.Kind, unit.Models,
             [.. numbers, new("W", $"{stats.Wounds}"), new("LD", $"{stats.Leadership}+"), new("OC", $"{stats.Control}")]);
     }
 }

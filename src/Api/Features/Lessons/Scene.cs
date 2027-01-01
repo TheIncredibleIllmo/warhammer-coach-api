@@ -1,11 +1,15 @@
 using Api.Common;
 using Api.Features.Armies;
+using Api.Features.Opponents;
 
 namespace Api.Features.Lessons;
 
 /// <summary>The units a lesson is played with, chosen by what they are good at.</summary>
 public sealed record Scene(Army Army, Random Random)
 {
+    /// <summary>Armies whose units may be attacked too, named by <see cref="Opponent.TargetId"/>.</summary>
+    public IReadOnlyList<Opponent> Opponents { get; init; } = [];
+
     /// <summary>Set for the lessons about attacks, where the player may choose who attacks whom.</summary>
     public Attack? Attack { get; init; }
 
@@ -21,7 +25,13 @@ public sealed record Scene(Army Army, Random Random)
     /// </summary>
     public Result<Attack> Choose(bool melee, GetLesson.Request wanted)
     {
-        var (unit, target) = (Army.Find(wanted.Unit), Army.Find(wanted.Target));
+        var unit = Army.Find(wanted.Unit);
+        var target = Army.Find(wanted.Target);
+        if (target is null && wanted.Target is { } targetId)
+        {
+            target = Opponents.SelectMany(o => o.Units.Where(u => o.TargetId(u) == targetId)).FirstOrDefault();
+        }
+
         if ((unit is null && wanted.Unit is not null) || (target is null && wanted.Target is not null))
         {
             return Error.NotFound("unit", T("That unit is not in your army.", "Esa unidad no está en tu ejército."));
@@ -31,7 +41,12 @@ public sealed record Scene(Army Army, Random Random)
         if (Best(melee, candidates) is not { } attack) return NoWeapon;
 
         var weapon = wanted.Weapon is null ? attack.Weapon : attack.Attacker.Ready(melee).FirstOrDefault(w => w.Name == wanted.Weapon);
-        return weapon is null ? NoWeapon : attack with { Weapon = weapon, Target = target ?? attack.Target };
+        return weapon is null ? NoWeapon : attack with
+        {
+            Weapon = weapon,
+            Target = target ?? attack.Target,
+            TargetId = wanted.Target ?? attack.TargetId,
+        };
     }
 
     private static Error NoWeapon =>
