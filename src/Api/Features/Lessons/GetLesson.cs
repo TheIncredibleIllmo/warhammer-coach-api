@@ -22,6 +22,9 @@ public static class GetLesson
     {
         public Choice? Choice { get; init; }
 
+        /// <summary>Show this instead of the number of steps, when it is set: the real number gives the dice away.</summary>
+        public int? AtMost { get; init; }
+
         /// <summary>Where the player stopped, or the start of the lesson.</summary>
         public required Place Place { get; init; }
     }
@@ -87,6 +90,7 @@ public static class GetLesson
         return new Response(lesson.Id, lesson.Title, lesson.Drill, [.. cast], [.. lesson.Steps(scene)])
         {
             Place = Place.Start(0),
+            AtMost = lesson.AtMost,
             Choice = scene.Attack is { } chosen ? new(chosen.Weapon.Melee, chosen.Attacker.Id, chosen.Weapon.Name, chosen.TargetId) : null,
         };
     }
