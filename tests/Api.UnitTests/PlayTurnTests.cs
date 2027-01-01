@@ -132,7 +132,7 @@ public sealed class PlayTurnTests
 
         Assert.Equal(["Movement", "Shooting", "Charge", "Fight"], last.Table.Select(r => r.When));
         Assert.Equal($"{turn.Gap}\" → {turn.Distance}\" to the enemy", last.Table[0].Result);
-        Assert.Equal($"{turn.Enemy.Models} → {turn.Shooting.Left} models", last.Table[1].Result);
+        Assert.Equal($"{turn.Enemy.Models} → {turn.Shooting.Left} {(turn.Shooting.Left == 1 ? "model" : "models")}", last.Table[1].Result);
     });
 
     [Fact]
