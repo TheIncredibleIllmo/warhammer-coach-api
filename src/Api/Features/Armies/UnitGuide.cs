@@ -72,16 +72,16 @@ public static partial class UnitGuide
     {
         List<GetUnit.StatLine> result =
         [
-            new("M", $"{stats.Move}\"", T("How far it moves.", "Cuánto se mueve.")),
-            new("T", $"{stats.Toughness}", T("How hard it is to wound.", "Qué tan difícil es herirla.")),
+            new("M", $"{stats.Move}\"", T("How far the unit moves.", "Cuánto se mueve la unidad.")),
+            new("T", $"{stats.Toughness}", T("How hard it is to wound this unit.", "Qué tan difícil es herir a esta unidad.")),
             new("SV", $"{stats.Save}+", T("The roll to stop a wound.", "La tirada para detener una herida.")),
         ];
         if (stats.Invulnerable is { } invulnerable)
-            result.Add(new("INV", $"{invulnerable}+", T("A save that ignores AP.", "Una salvación que ignora el AP.")));
+            result.Add(new("INV", $"{invulnerable}+", T("A save that ignores AP.", "Una salvación a la que no le afecta el AP.")));
         result.AddRange([
             new("W", $"{stats.Wounds}", T("Wounds each model can lose.", "Heridas que puede perder cada miniatura.")),
-            new("LD", $"{stats.Leadership}+", T("The roll to keep its nerve.", "La tirada para mantener la calma.")),
-            new("OC", $"{stats.Control}", T("Its share of control over an objective.", "Su parte del control de un objetivo.")),
+            new("LD", $"{stats.Leadership}+", T("The roll the unit needs to keep its nerve.", "Lo que necesitas tirar para que la unidad no se acobarde.")),
+            new("OC", $"{stats.Control}", T("How much each model helps you hold an objective.", "Cuánto te ayuda cada miniatura a controlar un objetivo.")),
         ]);
         return result;
     }
@@ -93,19 +93,19 @@ public static partial class UnitGuide
         stats.Add(new("A", weapon.RolledAttacks ?? $"{weapon.Attacks}", T("Attack dice per weapon.", "Dados de ataque por arma.")));
         if (!weapon.Torrent) stats.Add(new(weapon.Melee ? "WS" : "BS", $"{weapon.Skill}+", T("The roll needed to hit.", "La tirada necesaria para impactar.")));
         stats.AddRange([
-            new("S", $"{weapon.Strength}", T("How easily it wounds.", "Qué tan fácil hiere.")),
-            new("AP", weapon.Ap == 0 ? "0" : $"-{weapon.Ap}", T("How much it worsens armor saves.", "Cuánto empeora las salvaciones de armadura.")),
-            new("D", weapon.RolledDamage ?? $"{weapon.Damage}", T("Wounds lost per attack that gets through.", "Heridas perdidas por ataque que pasa.")),
+            new("S", $"{weapon.Strength}", T("How easily this weapon wounds.", "Qué tan fácil es herir con esta arma.")),
+            new("AP", weapon.Ap == 0 ? "0" : $"-{weapon.Ap}", T("How much harder it makes armor saves.", "Cuánto dificulta las salvaciones de armadura.")),
+            new("D", weapon.RolledDamage ?? $"{weapon.Damage}", T("Wounds the target loses per attack that deals damage.", "Heridas que pierde el blanco por cada ataque que hace daño.")),
         ]);
         var attacks = weapon.RolledAttacks ?? $"{weapon.Attacks}";
         var dice = weapon switch
         {
-            { Count: > 1, RolledAttacks: null, Attacks: 1 } => T($"{weapon.Count} of them roll 1 die each.", $"{weapon.Count} de ellas tiran 1 dado cada una."),
-            { Count: > 1 } => T($"{weapon.Count} of them roll {attacks} dice each.", $"{weapon.Count} de ellas tiran {attacks} dados cada una."),
-            { RolledAttacks: null, Attacks: 1 } => T("It rolls 1 die.", "Tira 1 dado."),
-            _ => T($"It rolls {attacks} dice.", $"Tira {attacks} dados."),
+            { Count: > 1, RolledAttacks: null, Attacks: 1 } => T($"Roll 1 dice for each of the {weapon.Count} weapons.", $"Tira 1 dado por cada una de las {weapon.Count} armas."),
+            { Count: > 1 } => T($"Roll {attacks} dice for each of the {weapon.Count} weapons.", $"Tira {attacks} dados por cada una de las {weapon.Count} armas."),
+            { RolledAttacks: null, Attacks: 1 } => T("Roll 1 dice.", "Tira 1 dado."),
+            _ => T($"Roll {attacks} dice.", $"Tira {attacks} dados."),
         };
-        var hits = weapon.Torrent ? T("Every attack hits", "Cada ataque impacta") : T($"A {weapon.Skill} or more hits", $"Un {weapon.Skill} o más impacta");
+        var hits = weapon.Torrent ? T("Every attack hits", "Cada ataque impacta") : T($"You hit on a {weapon.Skill} or more", $"Impactas si sacas {weapon.Skill} o más");
         var words = weapon.Melee ? T($"{dice} {hits}.", $"{dice} {hits}.") : T($"{dice} {hits}, up to {weapon.Range}\" away.", $"{dice} {hits}, hasta a {weapon.Range}\".");
         return new GetUnit.Profile(weapon.Name, weapon.Count, words)
         {

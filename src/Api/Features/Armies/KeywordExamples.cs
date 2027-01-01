@@ -44,17 +44,17 @@ public static class KeywordExamples
             "DEVASTATING WOUNDS" or "TWIN-LINKED" or "LANCE" when weapon.Strength > 0 => WoundRoll(name, weapon),
             "HEAVY" or "IGNORES COVER" => HitModifier(name, weapon),
             "TORRENT" => Torrent(weapon),
-            "HAZARDOUS" => new(T($"After attacking with {gun}, roll once for each one you used. A 1 or 2 costs 1 mortal wound, or 3 if every model in your unit is a monster or vehicle.",
-                                  $"Después de atacar con {gun}, tira una vez por cada arma que usaste. Con 1 o 2 sufres 1 herida mortal, o 3 si todas las miniaturas de tu unidad son monstruos o vehículos."))
+            "HAZARDOUS" => new(T($"After attacking with {gun}, roll 1 dice per weapon of this type you used. A 1 or 2 costs your unit 1 mortal wound. Your unit takes 3 instead if every model in it is a monster or vehicle.",
+                                  $"Después de atacar con {gun}, tira 1 dado por cada arma de ese tipo que usaste. Si sacas un 1 o un 2, tu unidad sufre 1 herida mortal. Sufre 3 en su lugar si todas sus miniaturas son monstruos o vehículos."))
             {
-                Dice = [new(1, false, T("Fails hazard roll", "Falla por riesgo")), new(3, true, T("Passes hazard roll", "Supera el riesgo"))],
+                Dice = [new(1, false, T("Takes mortal wounds", "Sufre heridas mortales")), new(3, true, T("No mortal wounds", "Sin heridas mortales"))],
             },
             "ASSAULT" => new(T($"If your unit advanced, shoot only with Assault weapons like {gun}.",
                                 $"Si tu unidad avanzó, dispara solo con armas Assault como {gun}.")),
-            "CLOSE-QUARTERS" or "PISTOL" => new(T($"While your unit is in combat, shoot {gun} only at the unit it is fighting and only if your unit did not advance.",
-                                                   $"Si tu unidad está trabada en combate, dispara {gun} solo contra la unidad con la que combate y solo si tu unidad no avanzó.")),
-            "ONE SHOT" => new(T($"You can shoot {gun} once in the battle, so save it for a target that matters.",
-                                 $"Puedes disparar {gun} una vez en toda la partida, así que guárdala para un blanco que importe.")),
+            "CLOSE-QUARTERS" or "PISTOL" => new(T($"You can shoot {gun} in combat only if your unit didn't advance. Shoot only at the unit it is fighting.",
+                                                   $"Solo puedes disparar {gun} en combate si tu unidad no avanzó. Dispara solo contra la unidad con la que está trabada.")),
+            "ONE SHOT" => new(T($"Save {gun} for a target that matters. You can fire this weapon once in the whole battle.",
+                                 $"Guarda {gun} para un blanco que importe. Puedes disparar esta arma una sola vez en toda la partida.")),
             "PRECISION" => new(T($"When you attack with {gun}, you can pick a character you can see in the target unit.",
                                   $"Cuando ataques con {gun}, puedes elegir a un personaje visible en la unidad enemiga.")),
             "PSYCHIC" => new(T($"When you attack with {gun}, you can ignore anything that changes its hit roll.",
@@ -84,10 +84,10 @@ public static class KeywordExamples
 
         var half = weapon.Range / 2.0;
         return new(rapid
-            ? T($"The picture shows how many dice to roll for {weapon.Name}. Check whether the target is within {half}\" before you roll.",
-                $"La imagen muestra cuántos dados tirar con {weapon.Name}. Antes de tirar, fíjate si el blanco está a {half}\" o menos.")
-            : T($"The picture shows damage per attack with {weapon.Name}. Use the higher damage within {half}\".",
-                $"La imagen muestra el daño por ataque con {weapon.Name}. Usa el daño mayor a {half}\" o menos."))
+            ? T($"Check the distance to the target before rolling for {weapon.Name}. If the target is at {half}\" or closer, use the larger number of dice shown.",
+                $"Mide la distancia al blanco antes de tirar con {weapon.Name}. Si está a {half}\" o menos, usa la cantidad mayor de dados que muestra la imagen.")
+            : T($"Check the distance to the target when using {weapon.Name}. If the target is at {half}\" or closer, use the higher damage shown for each attack.",
+                $"Mide la distancia al blanco cuando uses {weapon.Name}. Si está a {half}\" o menos, usa el daño mayor que muestra la imagen para cada ataque."))
         {
             Distance = new(half, weapon.Range, Label(bonus), Label(0)),
         };
@@ -101,7 +101,7 @@ public static class KeywordExamples
             ? T($"The bars show the attacks for {weapon.Name}.", $"Las barras muestran los ataques de {weapon.Name}.")
             : T($"The bars show the average attacks for {weapon.Name}.", $"Las barras muestran el promedio de ataques de {weapon.Name}.");
         var instruction = name == "CLEAVE"
-            ? T("Put all its attacks into one unit to gain dice for every 5 models in it.", "Dirige todos sus ataques a una sola unidad para ganar dados por cada 5 miniaturas que tenga.")
+            ? T("Aim all this weapon's attacks at the same unit. You get extra dice for each group of 5 models in that unit.", "Dirige todos los ataques de esta arma a la misma unidad. Ganas dados extra por cada grupo de 5 miniaturas de esa unidad.")
             : T("Count every 5 models in the target to see how many extra dice to roll.", "Cuenta cada grupo de 5 miniaturas en el blanco para saber cuántos dados extra tirar.");
         return new($"{description} {instruction}")
         {
@@ -114,24 +114,24 @@ public static class KeywordExamples
     private static Example? Torrent(Weapon weapon)
     {
         if (AverageAttacks(weapon) is not { } attacks) return null;
-        return new(T($"The bars compare average hits for the same attacks at 3+ and with {weapon.Name}. Count every attack with {weapon.Name} as a hit.",
-                     $"Las barras comparan el promedio de impactos con la misma cantidad de ataques a 3+ y con {weapon.Name}. Cuenta cada ataque de {weapon.Name} como un impacto."))
+        return new(T($"With {weapon.Name}, every attack hits. The bars compare it with a weapon that needs a 3 or more to hit, so it misses sometimes.",
+                     $"Con {weapon.Name}, todos los ataques impactan. Las barras la comparan con un arma que necesita 3 o más para impactar, así que a veces falla."))
         {
-            Bars = [new(T("Hit roll of 3+", "Impacta con 3+"), attacks * 4 / 6, false), new("Torrent", attacks, true)],
+            Bars = [new(T("Hits on 3+", "Impacta con 3+"), attacks * 4 / 6, false), new("Torrent", attacks, true)],
         };
     }
 
     private static Example? HitRoll(Weapon weapon, int? bonus)
     {
         if (weapon.Torrent)
-            return new(T($"{weapon.Name} hits automatically, so skip the hit roll.", $"{weapon.Name} impacta automáticamente, así que omite la tirada para impactar."));
+            return new(T($"Every attack with {weapon.Name} hits. Skip the hit roll.", $"Todos los ataques con {weapon.Name} impactan. Sáltate la tirada para impactar."));
         if (weapon.Skill is < 2 or > 6) return null;
 
         var text = bonus is null
-            ? T($"A 6 with {weapon.Name} wounds on its own. Skip the wound roll for that hit.",
-                $"Un 6 con {weapon.Name} hiere por sí solo. Omite la tirada para herir de ese impacto.")
-            : T($"A 6 with {weapon.Name} adds {bonus} to your hits. Count the original hit too.",
-                $"Un 6 con {weapon.Name} suma {bonus} a tus impactos. Cuenta también el impacto original.");
+            ? T($"Roll a 6 to hit with {weapon.Name} and that hit wounds automatically. Skip the wound roll for that hit.",
+                $"Si sacas un 6 al tirar para impactar con {weapon.Name}, ese impacto hiere sin tirar. Sáltate la tirada para herir de ese impacto.")
+            : T($"If you roll a 6 to hit with {weapon.Name}, count that hit. Then add {bonus} to your total hits.",
+                $"Si sacas un 6 al tirar para impactar con {weapon.Name}, cuenta ese impacto. Luego suma {bonus} al total de impactos.");
         var critical = new ExampleDie(6, true, bonus is null ? T("Wounds without rolling", "Hiere sin tirar")
             : T($"{1L + bonus.Value} total hits", $"{1L + bonus.Value} impactos totales"));
         var miss = new ExampleDie(weapon.Skill - 1, false, T("No hit", "Sin impacto"));
@@ -147,28 +147,28 @@ public static class KeywordExamples
         var miss = new ExampleDie(3, false, T("No wound", "No hiere"));
         var wound = new ExampleDie(4, true, T("Normal wound", "Herida normal"));
         if (name == "TWIN-LINKED")
-            return new(T($"Against {target}, a 3 with {weapon.Name} misses the wound roll. Reroll it and a 4 wounds.",
-                         $"Contra {target}, un 3 con {weapon.Name} falla al herir. Vuelve a tirar y con un 4 hieres."))
+            return new(T($"Against {target}, a 3 on the wound roll with {weapon.Name} fails. If you roll again and get a 4, you wound.",
+                         $"Contra {target}, un 3 falla al tirar para herir con {weapon.Name}. Si vuelves a tirar y sacas un 4, hieres."))
             { Dice = [miss, wound] };
         if (name == "LANCE")
-            return new(T($"Against {target}, a 3 with {weapon.Name} wounds only if your unit charged this turn. Add 1 to the wound roll when it charged.",
-                         $"Contra {target}, un 3 con {weapon.Name} hiere solo si tu unidad cargó este turno. Si cargó, suma 1 a la tirada para herir."))
+            return new(T($"If your unit charged this turn, add 1 to the wound roll with {weapon.Name}. Against {target}, a 3 wounds only with that bonus.",
+                         $"Si tu unidad cargó este turno, suma 1 a la tirada para herir con {weapon.Name}. Contra {target}, un 3 solo hiere con esa ventaja."))
             {
                 Dice = [miss, new(3, true, T("Wounds after charging", "Hiere tras cargar"))],
             };
 
         if (weapon.RolledDamage is { } rolled && RolledNumber.Parse(rolled) is null) return null;
         var damage = weapon.RolledDamage ?? weapon.Damage.ToString(CultureInfo.InvariantCulture);
-        return new(T($"Against {target}, {weapon.Name} wounds on a 4 or better. On a 6, skip the save and deal its damage as mortal wounds.",
-                     $"Contra {target}, {weapon.Name} hiere con 4 o más. Con un 6, omite la salvación y aplica su daño como heridas mortales."))
+        return new(T($"Against {target}, {weapon.Name} wounds on a 4 or more. On a 6, the target skips its save. Deal the weapon's damage as mortal wounds for that attack.",
+                     $"Contra {target}, {weapon.Name} hiere con un 4 o más. Con un 6, el blanco no tira salvación. Aplica el daño del arma como heridas mortales para ese ataque."))
         {
             Dice = [new(6, true, MortalWounds(damage)), wound, miss],
         };
     }
 
     private static Example Anti(Weapon weapon, string target, int threshold) => new(T(
-        $"Against {target}, count a wound roll of {threshold} or more with {weapon.Name} as a critical wound, whatever the target's Toughness.",
-        $"Contra {target}, cuenta una tirada para herir de {threshold} o más con {weapon.Name} como herida crítica, sea cual sea la Resistencia del blanco."))
+        $"Check your wound roll with {weapon.Name} against {target}. On a {threshold} or more, you score a critical wound, whatever the target's Toughness.",
+        $"Revisa tu tirada para herir con {weapon.Name} contra {target}. Si sacas {threshold} o más, logras una herida crítica sin importar la Resistencia del blanco."))
     {
         Dice = [new(threshold - 1, false, T("No critical wound", "Sin herida crítica")), new(threshold, true, T("Critical wound", "Herida crítica"))],
     };
@@ -178,15 +178,15 @@ public static class KeywordExamples
         if (weapon.Torrent || weapon.Skill is < 2 or > 6) return null;
         var skill = weapon.Skill;
         if (name == "HEAVY")
-            return new(T($"Add 1 to hit with {weapon.Name} if your unit is out of combat, wasn't set up this turn, and no model moved more than 3\". A 1 still misses.",
-                         $"Suma 1 para impactar con {weapon.Name} si tu unidad está fuera de combate, no se colocó este turno y ninguna miniatura se movió más de 3\". Un 1 siempre falla."))
+            return new(T($"Your unit must be out of combat and must not have been set up this turn. If none of its models moved more than 3\", add 1 to the hit roll with {weapon.Name}. A 1 still misses.",
+                         $"Tu unidad debe estar fuera de combate y no debe haberse colocado este turno. Si ninguna miniatura se movió más de 3\", suma 1 a la tirada para impactar con {weapon.Name}. Un 1 siempre falla."))
             {
                 Dice = skill == 2 ? null : [new(skill - 1, false, T("Miss without bonus", "Falla sin bonificación")),
                                             new(skill - 1, true, T("Hit with bonus", "Impacta con bonificación"))],
             };
 
-        return new(T($"Cover makes the hit harder for other weapons. Use the printed {skill}+ for {weapon.Name} even when the target is in cover.",
-                     $"La cobertura dificulta el impacto con otras armas. Usa el {skill}+ impreso de {weapon.Name} aunque el blanco esté en cobertura."))
+        return new(T($"Cover makes it harder for other weapons to hit. With {weapon.Name}, you still hit on the listed {skill}+ when the target has cover.",
+                     $"Con otras armas cuesta más impactar a un blanco en cobertura. Con {weapon.Name}, impactas con el {skill}+ indicado aunque el blanco tenga cobertura."))
         {
             Dice = skill == 6 ? null : [new(skill, false, T("Miss in cover", "Falla con cobertura")),
                                         new(skill, true, T("Hit ignoring cover", "Impacta sin cobertura"))],
@@ -199,20 +199,20 @@ public static class KeywordExamples
         "LONE OPERATIVE" when value.Length == 0 => LoneOperative(12),
         "LONE OPERATIVE" when Inches(value) > 0 => LoneOperative(Inches(value)),
         "DEADLY DEMISE" when Positive(value) > 0 || RolledNumber.Parse(value) is not null => new(T(
-            "When this unit is destroyed, roll one die. On a 6, deal the shown mortal wounds to every unit within 6\", including yours.",
-            "Cuando destruyan esta unidad, tira un dado. Con un 6, aplica las heridas mortales indicadas a todas las unidades a 6\" o menos, incluidas las tuyas."))
+            "When this unit is destroyed, roll 1 dice. On a 6, every unit within 6\", including yours, takes the mortal wounds shown below.",
+            "Cuando destruyan esta unidad, tira 1 dado. Si sacas un 6, cada unidad a 6\" o menos sufre las heridas mortales indicadas, incluidas las tuyas."))
         {
             Dice = [new(6, true, MortalWounds(value)), new(5, false, T("No explosion", "No explota"))],
         },
         "FEEL NO PAIN" when Threshold(value) is >= 2 and <= 6 => FeelNoPain(Threshold(value)),
         "SCOUTS" when Inches(value) > 0 => new(T($"Before the first turn, you can move this unit up to {Inches(value)}\".",
                                                     $"Antes del primer turno, puedes mover esta unidad hasta {Inches(value)}\".")),
-        "FIRING DECK" when Positive(value) > 0 => new(T($"Choose up to {value} models inside to shoot from the transport. Their units can't shoot on their own that turn.",
-                                                        $"Elige hasta {value} miniaturas para disparar desde el transporte. Sus unidades no pueden disparar por su cuenta ese turno.")),
-        "STEALTH" when value.Length == 0 => new(T("When the enemy shoots at this unit, worsen the enemy's BS by 1.",
-                                                  "Cuando el rival dispare contra esta unidad, empeora su BS en 1.")),
-        "LEADER" when value.Length == 0 => new(T("Before the battle, you can attach this character to a squad so they fight as one unit.",
-                                                  "Antes de la partida, puedes unir este personaje a una escuadra para que combatan como una sola unidad.")),
+        "FIRING DECK" when Positive(value) > 0 => new(T($"Pick who shoots from inside the transport, up to {value} in all. Their units can't shoot on their own that turn.",
+                                                        $"Elige quién dispara desde adentro del transporte, hasta {value} en total. Sus unidades no pueden disparar por su cuenta ese turno.")),
+        "STEALTH" when value.Length == 0 => new(T("When an enemy shoots at this unit, it needs a higher roll to hit. For example, a BS of 3+ becomes 4+.",
+                                                  "Cuando un enemigo le dispara a esta unidad, necesita una tirada más alta para impactar. Por ejemplo, un BS de 3+ pasa a 4+.")),
+        "LEADER" when value.Length == 0 => new(T("Before the battle, you can have this character join a squad. The character and the squad then fight as one unit.",
+                                                  "Antes de la partida, puedes unir este personaje a una escuadra. El personaje y la escuadra pelean como una sola unidad.")),
         "FIGHTS FIRST" when value.Length == 0 => new(T("In the Fight phase, fight with this unit before units without Fights First.",
                                                         "En la fase de Combate, pelea con esta unidad antes que las unidades sin Fights First.")),
         _ => null,
@@ -221,8 +221,8 @@ public static class KeywordExamples
     private static Example SetupDistance(string name) => new(name == "DEEP STRIKE"
         ? T("When this unit arrives from reserve, place it more than 8\" from every enemy unit.",
             "Cuando esta unidad llegue de la reserva, colócala a más de 8\" de cada unidad enemiga.")
-        : T("Before the battle, place this unit more than 8\" from enemy units and the enemy deployment zone.",
-            "Antes de la partida, coloca esta unidad a más de 8\" de las unidades enemigas y de la zona de despliegue del rival."))
+        : T("Place this unit before the battle. Stay more than 8\" from enemy units and the enemy deployment zone.",
+            "Coloca esta unidad antes de la partida. Déjala a más de 8\" de las unidades enemigas y de la zona de despliegue rival."))
     {
         Distance = new(8, 24, T("Too close to place", "Demasiado cerca"), T("Can place here", "Puedes colocarla aquí")),
     };
@@ -235,8 +235,8 @@ public static class KeywordExamples
     };
 
     private static Example FeelNoPain(int threshold) => new(T(
-        $"When this unit would lose a wound, roll one die. On {threshold}+ it keeps the wound.",
-        $"Cuando esta unidad vaya a perder una herida, tira un dado. Con {threshold}+ conserva la herida."))
+        $"When this unit is about to lose a wound, roll 1 dice. On a {threshold} or more, the unit keeps that wound.",
+        $"Cuando esta unidad esté por perder una herida, tira 1 dado. Si sacas {threshold} o más, la unidad conserva esa herida."))
     {
         Dice = [new(threshold, true, T("Keeps the wound", "Conserva la herida")), new(threshold - 1, false, T("Loses the wound", "Pierde la herida"))],
     };
@@ -253,7 +253,7 @@ public static class KeywordExamples
         return attacks * Math.Max(1, weapon.Count);
     }
 
-    private static string DieCount(string amount) => amount == "1" ? T("1 die", "1 dado") : T($"{amount} dice", $"{amount} dados");
+    private static string DieCount(string amount) => amount == "1" ? T("1 dice", "1 dado") : T($"{amount} dice", $"{amount} dados");
 
     private static string MortalWounds(string amount) => amount == "1" ? T("1 mortal wound", "1 herida mortal")
         : T($"{amount} mortal wounds", $"{amount} heridas mortales");
