@@ -24,6 +24,9 @@ public sealed record Clash(Attack Attack, AttackRoll Roll)
 /// </summary>
 public sealed record Turn(Unit Holder, Unit Fighter, Unit Enemy)
 {
+    /// <summary>The enemy's id as its army names it, the same as an attack target.</summary>
+    public required string EnemyId { get; init; }
+
     /// <summary>Models the enemy squad had when the battle began. Earlier rounds cost it some.</summary>
     public required int Squad { get; init; }
 
@@ -68,11 +71,12 @@ public sealed record Turn(Unit Holder, Unit Fighter, Unit Enemy)
     {
         var (random, holder, fighter) = (scene.Random, scene.Holder, scene.Fighter);
         var enemies = Enemies(scene.Opponents);
-        var squad = enemies[random.Next(enemies.Count)];
+        var (enemyId, squad) = enemies[random.Next(enemies.Count)];
         var (gun, blade) = (Weapon(holder, false)!, Weapon(fighter, true)!);
         var enemy = squad with { Models = Worn(squad, gun, blade) };
         var turn = new Turn(holder, fighter, enemy)
         {
+            EnemyId = enemyId,
             Squad = squad.Models,
             Walk = Math.Max(1, holder.Stats.Move - random.Next(2, 4)), // so the models at the back get inside too
             Distance = random.Next(4, 10),
@@ -109,10 +113,11 @@ public sealed record Turn(Unit Holder, Unit Fighter, Unit Enemy)
     }
 
     /// <summary>Squads on foot that can hit back. The invented ones when no army has any.</summary>
-    private static IReadOnlyList<Unit> Enemies(IReadOnlyList<Opponent> opponents)
+    private static IReadOnlyList<(string Id, Unit Unit)> Enemies(IReadOnlyList<Opponent> opponents)
     {
-        Unit[] squads = [.. opponents.SelectMany(o => o.Units).Where(Suits)];
-        return squads.Length > 0 ? squads : [.. PracticeOpponent.Opponent.Units.Where(Suits)];
+        var squads = opponents.SelectMany(o => o.Units.Select(u => (Id: o.TargetId(u), Unit: u))).Where(e => Suits(e.Unit)).ToArray();
+        var practice = PracticeOpponent.Opponent;
+        return squads.Length > 0 ? squads : [.. practice.Units.Where(Suits).Select(u => (Id: practice.TargetId(u), Unit: u))];
 
         static bool Suits(Unit unit) => unit.Has("INFANTRY") && !unit.Has("CHARACTER") && Weapon(unit, true) is not null;
     }
