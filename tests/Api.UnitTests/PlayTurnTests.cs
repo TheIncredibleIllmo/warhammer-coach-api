@@ -117,6 +117,48 @@ public sealed class PlayTurnTests
     }
 
     [Fact]
+    public void The_last_words_never_claim_what_did_not_happen() => Assert.All(Plays, play =>
+    {
+        var (turn, tip) = (play.Turn, play.Steps[^1].Tip!);
+
+        if (turn.Answer is not null) Assert.Equal(turn.Fallen > 0, tip.Contains("only"));
+        if (turn.Answer is not null && turn.Fallen == 0) Assert.Contains($"all {turn.EnemyLeft}", tip);
+    });
+
+    [Fact]
+    public void The_last_step_shows_the_turn_in_one_table() => Assert.All(Plays, play =>
+    {
+        var (turn, last) = (play.Turn, play.Steps[^1]);
+
+        Assert.Equal(["Movement", "Shooting", "Charge", "Fight"], last.Table.Select(r => r.When));
+        Assert.Equal($"{turn.Gap}\" → {turn.Distance}\" to the enemy", last.Table[0].Result);
+        Assert.Equal($"{turn.Enemy.Models} → {turn.Shooting.Left} models", last.Table[1].Result);
+    });
+
+    [Fact]
+    public void Your_own_losses_count_from_the_moment_they_hit_back() => Assert.All(Plays, play =>
+    {
+        var (turn, steps) = play;
+
+        Assert.Equal(turn.Answer?.Fallen ?? 0, steps.Max(s => s.Lost ?? 0));
+        if (turn.Answer is null) return;
+        var back = steps.Single(s => s.Title == "They hit back");
+        Assert.Equal(turn.Answer.Fallen, back.Lost);
+        Assert.Equal(turn.Answer.Roll.Through > 0 && turn.Answer.Fallen == 0, back.Tip is not null);
+    });
+
+    [Fact]
+    public void It_says_how_big_the_enemy_squad_was()
+    {
+        Assert.All(Plays, play => Assert.Equal(play.Turn.Enemy.Models < play.Turn.Squad, FirstLook(play.Turn).StartsWith($"left of {play.Turn.Squad},")));
+        var whole = Plays.First().Turn;
+        Assert.StartsWith("in the open", FirstLook(whole with { Squad = whole.Enemy.Models }));
+
+        static string FirstLook(Turn turn) =>
+            PlayTurnLesson.Steps(new Scene(PracticeArmy.Army, new Random(1)) { Turn = turn }).First().Look[2].Means;
+    }
+
+    [Fact]
     public void Both_languages_have_the_same_turn()
     {
         for (var seed = 0; seed < 60; seed++)

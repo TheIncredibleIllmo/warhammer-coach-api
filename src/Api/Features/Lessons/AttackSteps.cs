@@ -288,7 +288,7 @@ public static class AttackSteps
                     : T($" Your opponent makes 1 save roll for {(remaining == 1 ? "the other wound" : $"each of the other {remaining} wounds")}.", $" Tu rival hace 1 tirada de salvación por {(remaining == 1 ? "la otra herida" : $"cada una de las otras {remaining} heridas")}."));
         }
 
-        var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), text, "05.04")
+        var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), text, "05.03")
         {
             Look = look,
             Ask = new(T("What does your opponent need?", "¿Qué necesita tu rival?"), Dice.SaveTargets, answer, worn + better)

@@ -82,8 +82,14 @@ public sealed record Step(string Title, string Text, string Rule)
     /// <summary>How many models of the target are gone after this step.</summary>
     public int? Fallen { get; init; }
 
+    /// <summary>How many models of the player's last unit on stage are gone after this step. Only in the lesson that plays a whole turn.</summary>
+    public int? Lost { get; init; }
+
     /// <summary>One of our own drawings of the table, by name. The app knows how to draw it.</summary>
     public Picture? Picture { get; init; }
+
+    /// <summary>Where everybody stands after this step. Only in the lesson that plays a whole turn.</summary>
+    public Strip? Strip { get; init; }
 
     /// <summary>The coach talking: advice, or a detail worth knowing.</summary>
     public string? Tip { get; init; }

@@ -2094,6 +2094,15 @@
           }
         }
       },
+      "Mark": {
+        "enum": [
+          "Holder",
+          "Fighter",
+          "Enemy",
+          "NearObjective",
+          "MiddleObjective"
+        ]
+      },
       "Matchup": {
         "required": [
           "opponent",
@@ -2130,6 +2139,26 @@
             "items": {
               "$ref": "#/components/schemas/Table"
             }
+          }
+        }
+      },
+      "Measure": {
+        "required": [
+          "from",
+          "to",
+          "inches"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/Mark"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Mark"
+          },
+          "inches": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2625,6 +2654,36 @@
           }
         }
       },
+      "Spot": {
+        "required": [
+          "mark",
+          "name",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "mark": {
+            "$ref": "#/components/schemas/Mark"
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "gone": {
+            "type": "boolean"
+          }
+        }
+      },
       "Stat": {
         "required": [
           "label",
@@ -2715,6 +2774,13 @@
             ],
             "format": "int32"
           },
+          "lost": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "picture": {
             "oneOf": [
               {
@@ -2722,6 +2788,16 @@
               },
               {
                 "$ref": "#/components/schemas/Picture"
+              }
+            ]
+          },
+          "strip": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Strip"
               }
             ]
           },
@@ -2824,6 +2900,35 @@
       "Stream": {
         "type": "string",
         "format": "binary"
+      },
+      "Strip": {
+        "required": [
+          "length",
+          "spots"
+        ],
+        "type": "object",
+        "properties": {
+          "length": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "spots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Spot"
+            }
+          },
+          "measure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Measure"
+              }
+            ]
+          }
+        }
       },
       "Table": {
         "required": [

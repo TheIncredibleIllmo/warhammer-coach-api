@@ -42,6 +42,21 @@ public sealed class TurnTests
         Assert.True(turns.Select(t => t.Enemy.Name).Distinct().Count() > 1);
     }
 
+    /// <summary>A plan that never works teaches nothing, and one that always works neither.</summary>
+    [Fact]
+    public void The_plan_works_often_enough_and_not_always()
+    {
+        var turns = Turns.ToArray();
+
+        Assert.InRange(turns.Count(t => t.TookMiddle) * 100 / turns.Length, 15, 50);
+        Assert.InRange(turns.Count(t => t.Answer is not null) * 100 / turns.Length, 15, 60);
+        Assert.All(turns, t => Assert.InRange(t.Enemy.Models, 2, t.Squad));
+    }
+
+    [Fact]
+    public void Every_model_of_the_holder_reaches_the_objective() =>
+        Assert.All(Turns, turn => Assert.True(turn.Walk <= turn.Holder.Stats.Move - 2));
+
     [Fact]
     public void A_hurt_model_stays_hurt()
     {
@@ -74,7 +89,7 @@ public sealed class TurnTests
 
     [Fact]
     public void Without_an_enemy_army_the_invented_one_stands_in() =>
-        Assert.Contains(Turn.Play(new Scene(Army, new Random(1))).Enemy, PracticeOpponent.Opponent.Units);
+        Assert.Contains(Turn.Play(new Scene(Army, new Random(1))).Enemy.Name, PracticeOpponent.Opponent.Units.Select(u => u.Name));
 
     [Fact]
     public void Printed_numbers_come_before_rolled_ones()

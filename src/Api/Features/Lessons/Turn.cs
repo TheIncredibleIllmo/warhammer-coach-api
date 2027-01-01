@@ -24,6 +24,9 @@ public sealed record Clash(Attack Attack, AttackRoll Roll)
 /// </summary>
 public sealed record Turn(Unit Holder, Unit Fighter, Unit Enemy)
 {
+    /// <summary>Models the enemy squad had when the battle began. Earlier rounds cost it some.</summary>
+    public required int Squad { get; init; }
+
     /// <summary>Inches from the holder to the near objective. A normal move is enough.</summary>
     public required int Walk { get; init; }
 
@@ -65,24 +68,38 @@ public sealed record Turn(Unit Holder, Unit Fighter, Unit Enemy)
     {
         var (random, holder, fighter) = (scene.Random, scene.Holder, scene.Fighter);
         var enemies = Enemies(scene.Opponents);
-        var enemy = enemies[random.Next(enemies.Count)];
+        var squad = enemies[random.Next(enemies.Count)];
+        var (gun, blade) = (Weapon(holder, false)!, Weapon(fighter, true)!);
+        var enemy = squad with { Models = Worn(squad, gun, blade) };
         var turn = new Turn(holder, fighter, enemy)
         {
-            Walk = Math.Max(1, holder.Stats.Move - random.Next(0, 3)),
+            Squad = squad.Models,
+            Walk = Math.Max(1, holder.Stats.Move - random.Next(2, 4)), // so the models at the back get inside too
             Distance = random.Next(4, 10),
-            Shooting = Roll(new(holder, Weapon(holder, false)!, enemy), random),
+            Shooting = Roll(new(holder, gun, enemy), random),
         };
         if (turn.EnemyLeft == 0) return turn;
 
         turn = turn with { ChargeDice = Say.Throw(2, random) };
         if (!turn.Charged) return turn;
 
-        turn = turn with { Fight = Roll(turn.Shooting.After(fighter, Weapon(fighter, true)!), random) };
+        turn = turn with { Fight = Roll(turn.Shooting.After(fighter, blade), random) };
         if (turn.EnemyLeft == 0) return turn;
 
         var weapon = Weapon(enemy, true)!;
         var answer = new Attack(enemy with { Models = turn.EnemyLeft }, weapon with { Count = Math.Min(weapon.Count, turn.EnemyLeft) }, fighter);
         return turn with { Answer = Roll(answer, random) };
+    }
+
+    /// <summary>
+    /// What earlier rounds left of the squad: about as many models as both attacks remove on average, and at least two.
+    /// Against a full squad the plan of the lesson would almost never work.
+    /// </summary>
+    private static int Worn(Unit squad, Weapon gun, Weapon blade)
+    {
+        var target = new UnitGuide.Target(squad.Name, squad.Models, squad.Stats) { Keywords = squad.Keywords };
+        var wounds = UnitGuide.Damage(gun, target) + UnitGuide.Damage(blade, target);
+        return Math.Min(squad.Models, Math.Max(2, (int)Math.Round(wounds / squad.Stats.Wounds)));
     }
 
     private static Clash Roll(Attack attack, Random random)
