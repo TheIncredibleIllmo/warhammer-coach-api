@@ -82,7 +82,7 @@ public static class PlayTurnLesson
     }
 
     private static Step MoveUp(Turn turn, Strip strip) =>
-        new(T("Move up", "Acércate"), T($"{turn.Fighter.Name} moves straight toward the enemy, as far as a normal move goes. That keeps the charge open.", $"{turn.Fighter.Name} se mueve directo hacia el enemigo, todo lo que da un movimiento normal. Así todavía puede cargar."), "09.05")
+        new(T("Move up", "Acércate"), T($"{turn.Fighter.Name} moves straight toward the enemy, as far as a normal move goes. This way you can still charge this turn.", $"{turn.Fighter.Name} se mueve directo hacia el enemigo, todo lo que da un movimiento normal. Así todavía puedes cargar este turno."), "09.05")
         {
             Look = [ToEnemy(turn, T("before the move", "antes de mover")), NormalMove(turn.Fighter)],
             Ask = new(T("How far away is the enemy now?", "¿A qué distancia queda el enemigo?"), [.. Near(turn.Distance, turn.Distance - 2, turn.Distance + 2, turn.Gap).Select(n => $"{n}\"")], $"{turn.Distance}\"", $"{turn.Gap}\" - {turn.Fighter.Stats.Move}\" = {turn.Distance}\"")
@@ -135,7 +135,7 @@ public static class PlayTurnLesson
     {
         var distance = turn.Distance;
         var odds = ChargeDeck.Odds(distance);
-        return new(T("Is it worth the risk?", "¿Vale la pena el riesgo?"), T($"Charge phase. The closest enemy model still stands, so {turn.Fighter.Name} must cover {distance}\". Two dice decide.", $"Fase de Carga. La miniatura enemiga más cercana sigue en pie, así que {turn.Fighter.Name} debe cubrir {distance}\". Deciden dos dados."), "11.02")
+        return new(T("Is it worth the risk?", "¿Vale la pena el riesgo?"), T($"Charge phase. To charge, {turn.Fighter.Name} must reach the closest enemy model. It is {distance}\" away. Two dice decide.", $"Fase de Carga. Para cargar, {turn.Fighter.Name} debe llegar a la miniatura enemiga más cercana. Está a {distance}\" de distancia. Deciden dos dados."), "11.02")
         {
             Picture = Picture.Charge,
             Table = [.. new[] { 5, 7, 9, 11 }.Append(distance).Distinct().Order().Select(n => new Row(T($"{n} or more", $"{n} o más"), T($"about {ChargeDeck.Odds(n)} of 100", $"unas {ChargeDeck.Odds(n)} de 100"), n == distance))],
@@ -173,7 +173,7 @@ public static class PlayTurnLesson
                 new(T("Hits", "Impactos"), $"{answer.Roll.Hits}"),
                 new(T("Wounds", "Heridas"), $"{answer.Roll.Wounds}"),
                 new(T("Got through the save", "Pasaron la salvación"), $"{answer.Roll.Through}"),
-                new(T("Models you lose", "Miniaturas que pierdes"), $"{answer.Fallen}", Applies: true),
+                new(T("Models you lose", "Miniaturas que pierdes"), $"{answer.Fallen}"),
             ],
             Lost = answer.Fallen,
             Tip = answer is { Fallen: 0, Roll.Through: > 0 } ? T("You were hurt, but not enough to lose a model.", "Te hirieron, pero no alcanzó para retirar una miniatura.") : null,
@@ -192,30 +192,35 @@ public static class PlayTurnLesson
     private static Step End(Turn turn, Strip strip)
     {
         var total = T("your total", "tu total");
+        var oc = T("Objective Control (OC)", "Control de Objetivos (OC)");
         var middle = T("Middle objective", "Objetivo del centro");
         var still = turn.EnemyLeft > 0 ? T(" The enemy still stands in front of the middle one.", " El enemigo sigue frente al del centro.") : "";
         var why = turn.TookMiddle ? T("Only your models stand on it.", "Solo tus miniaturas están en él.")
             : turn.EnemyLeft > 0 ? T("The enemy stands in front of it, not on it.", "El enemigo está frente a él, no en él.")
             : T("Nobody stands on it yet.", "Todavía no hay nadie en él.");
 
-        return new(T("End of your turn", "Fin de tu turno"), T($"Now count who stands on each objective. {turn.Holder.Name} holds the near one.", $"Ahora cuenta quién está en cada objetivo. {turn.Holder.Name} mantiene el cercano.") + still, "14.02")
+        string Note(Unit unit) =>
+            unit.Control == 0 ? total : $"{Count(unit.Models, T("model", "miniatura"))} × {unit.Stats.Control}, {total}";
+
+        var shotLeft = Count(turn.Shooting.Left, T("model", "miniatura"));
+        return new(T("End of your turn", "Fin de tu turno"), T($"Now count who stands on each objective. Add the OC of the models on an objective. The higher total controls it. {turn.Holder.Name} holds the near one.", $"Ahora cuenta quién está en cada objetivo. Suma el OC de las miniaturas que están en el objetivo. El total más alto lo controla. {turn.Holder.Name} mantiene el cercano.") + still, "14.02")
         {
             Look =
             [
-                new(T("Near objective", "Objetivo cercano"), "OC", $"{turn.Holder.Control}", total),
-                new(middle, "OC", $"{(turn.TookMiddle ? turn.Fighter.Control : 0)}", total),
-                new(middle, "OC", "0", T("total of your opponent", "total de tu rival")),
+                new(T("Near objective", "Objetivo cercano"), oc, $"{turn.Holder.Control}", Note(turn.Holder)),
+                new(middle, oc, $"{(turn.TookMiddle ? turn.Fighter.Control : 0)}", turn.TookMiddle ? Note(turn.Fighter) : total),
+                new(middle, oc, "0", T("total of your opponent", "total de tu rival")),
             ],
             Table =
             [
                 new(T("Movement", "Movimiento"), T($"{turn.Gap}\" → {turn.Distance}\" to the enemy", $"{turn.Gap}\" → {turn.Distance}\" hasta el enemigo")),
-                new(T("Shooting", "Disparo"), T($"{turn.Enemy.Models} → {turn.Shooting.Left} models", $"{turn.Enemy.Models} → {turn.Shooting.Left} miniaturas")),
+                new(T("Shooting", "Disparo"), $"{turn.Enemy.Models} → {shotLeft}"),
                 new(T("Charge", "Carga"), turn.ChargeDice.Count == 0 ? T("nobody left to charge", "no quedó a quién cargar") : T($"needed {turn.Distance}, rolled {turn.ChargeDice.Sum()}", $"necesitabas {turn.Distance}, sacaste {turn.ChargeDice.Sum()}")),
-                new(T("Fight", "Combate"), turn.Fight is { } fight ? T($"{turn.Shooting.Left} → {fight.Left} models", $"{turn.Shooting.Left} → {fight.Left} miniaturas") : T("no fight", "no hubo")),
+                new(T("Fight", "Combate"), turn.Fight is { } fight ? $"{turn.Shooting.Left} → {Count(fight.Left, T("model", "miniatura"))}" : T("no fight", "no hubo")),
             ],
             Lost = turn.Answer?.Fallen,
             Ask = new(T("Who controls the middle objective?", "¿Quién controla el objetivo del centro?"), [You, Opponent, Nobody], turn.TookMiddle ? You : Nobody, why)
-            { Help = T("Who stands on it right now? Only models on an objective count.", "¿Quién está en él ahora mismo? Solo cuentan las miniaturas que están en el objetivo.") },
+            { Help = T("Who stands on it right now? Only models on an objective count. The higher total of OC controls it.", "¿Quién está en él ahora mismo? Solo cuentan las miniaturas que están en el objetivo. El total de OC más alto lo controla.") },
             Fallen = turn.Fallen,
             Strip = TurnStrip.AfterLosses(strip, turn, turn.Fallen),
             Tip = LastWords(turn),
@@ -224,29 +229,48 @@ public static class PlayTurnLesson
 
     private static string LastWords(Turn turn)
     {
-        var distance = turn.Distance;
-        var shot = Count(turn.Shooting.Fallen, T("model", "miniatura"));
         if (turn.ChargeDice.Count == 0)
         {
-            return T($"Your shots removed all {turn.Enemy.Models} models, so nobody was left to fight. Next turn, move toward the middle objective.", $"Tus disparos retiraron las {turn.Enemy.Models} miniaturas, así que no quedó nadie con quien combatir. El próximo turno, acércate al objetivo del centro.");
+            var removed = turn.Enemy.Models == 1
+                ? T("Your shots removed the only enemy model.", "Tus disparos retiraron la única miniatura enemiga.")
+                : T($"Your shots removed all {turn.Enemy.Models} models.", $"Tus disparos retiraron las {turn.Enemy.Models} miniaturas.");
+            return removed + T(" Nobody was left to fight. Next turn, move toward the middle objective.", " No quedó nadie con quien combatir. El próximo turno, acércate al objetivo del centro.");
         }
+
+        var model = T("model", "miniatura");
+        var shot = turn.Shooting.Fallen == 0
+            ? T("your shots removed nobody", "tus disparos no retiraron a nadie")
+            : T($"your shots removed {Count(turn.Shooting.Fallen, model)}", $"tus disparos retiraron {Count(turn.Shooting.Fallen, model)}");
+        var opening = T($"Your move left a charge of {turn.Distance}\", and {shot}.", $"Tu movimiento dejó una carga de {turn.Distance}\" y {shot}.");
 
         if (turn.Fight is not { } fight)
         {
             var sum = turn.ChargeDice.Sum();
-            return T($"Your move left a charge of {distance}\", your shots removed {shot}, and your roll of {sum} was too short. Before you charge, think about where the unit stands if it fails.", $"Tu movimiento dejó una carga de {distance}\", tus disparos retiraron {shot} y tu tirada de {sum} no alcanzó. Antes de cargar, piensa dónde queda la unidad si falla.");
+            return opening + T($" Your roll of {sum} was too short. Before you charge, think about where the unit stands if it fails.", $" Tu tirada de {sum} no alcanzó. Antes de cargar, piensa dónde queda la unidad si falla.");
         }
 
         if (turn.Fallen == 0)
         {
-            return T($"Nobody was removed this turn, so all {turn.EnemyLeft} could hit back. More dice or a stronger weapon would help.", $"No retiraste a nadie en este turno, así que pudieron responder las {turn.EnemyLeft}. Ayudarían más dados o un arma más fuerte.");
+            var hitBack = turn.EnemyLeft == 1
+                ? T("the enemy model could hit back", "la miniatura enemiga pudo responder")
+                : T($"all {turn.EnemyLeft} could hit back", $"pudieron responder las {turn.EnemyLeft}");
+            return opening + T($" The fight removed nobody, so {hitBack}. More dice or a stronger weapon would help.", $" El combate no retiró a nadie, así que {hitBack}. Ayudarían más dados o un arma más fuerte.");
         }
 
         if (turn.TookMiddle)
         {
-            return T($"Your move left a charge of {distance}\", your shots removed {shot}, and the fight removed the rest. That opened the way to the middle objective.", $"Tu movimiento dejó una carga de {distance}\", tus disparos retiraron {shot} y el combate retiró el resto. Eso abrió el camino al objetivo del centro.");
+            var removed = turn.Shooting.Fallen > 0
+                ? T("The fight removed the rest.", "El combate retiró el resto.")
+                : turn.Enemy.Models == 1
+                    ? T("One enemy model stood in your way. The fight removed it.", "Una miniatura enemiga te cerraba el paso. El combate la retiró.")
+                    : T("The fight removed all of them.", "El combate los retiró a todos.");
+            return opening + " " + removed + T(" That opened the way to the middle objective.", " Eso abrió el camino al objetivo del centro.");
         }
 
-        return T($"Your move left a charge of {distance}\", your shots removed {shot}, and the fight removed {fight.Fallen}. So only {turn.EnemyLeft} could hit back.", $"Tu movimiento dejó una carga de {distance}\", tus disparos retiraron {shot} y el combate retiró {fight.Fallen}. Por eso la respuesta vino solo de {turn.EnemyLeft}.");
+        var fightLosses = Count(fight.Fallen, model);
+        var fought = fight.Fallen == 0
+            ? T("The fight removed nobody.", "El combate no retiró a nadie.")
+            : T($"The fight removed {fightLosses}.", $"El combate retiró {fightLosses}.");
+        return opening + " " + fought + T($" So only {turn.EnemyLeft} could hit back.", $" Por eso la respuesta vino solo de {turn.EnemyLeft}.");
     }
 }

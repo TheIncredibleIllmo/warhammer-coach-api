@@ -65,7 +65,23 @@ public static class AttackSteps
         yield return wound;
         var damage = roll.DamageDice.Count > 0 ? T($" Damage: {string.Join(", ", roll.Damage)}.", $" Daño: {string.Join(", ", roll.Damage)}.") : "";
         var losses = damage + T($" Models removed: {clash.Fallen}. Models left: {clash.Left}.", $" Miniaturas retiradas: {clash.Fallen}. Miniaturas que quedan: {clash.Left}.");
-        var save = Save(attack, roll) with { Ask = null, Fallen = clash.Fallen };
+        var save = Save(attack, roll);
+        var printedDamage = attack.Weapon.RolledDamage ?? $"{attack.Weapon.Damage}";
+        var wounds = attack.Target.Stats.Wounds;
+        var why = save.Ask is { } ask ? $" {ask.Why}" : "";
+        save = save with
+        {
+            Text = save.Text + why + T($" Each wound that gets through does {printedDamage} damage, and one model has {Count(wounds, "wound")}. A hurt model stays hurt.", $" Cada herida que pasa hace {printedDamage} de daño, y una miniatura tiene {Count(wounds, "herida")}. Una miniatura herida sigue herida."),
+            Ask = null,
+            Look =
+            [
+                .. save.Look,
+                new(attack.Weapon.Name, T("Damage (D)", "Daño (D)"), printedDamage, T("taken off for each one", "se resta por cada una")),
+                new(attack.Target.Name, T("Wounds (W)", "Heridas (W)"), $"{wounds}", T("what one model can take", "lo que aguanta una miniatura")) { Enemy = true },
+            ],
+            Table = [.. save.Table.Select(row => row with { Applies = false })],
+            Fallen = clash.Fallen,
+        };
         // With the result of the roll, so nothing is given away before it.
         yield return save.Roll is { } dice
             ? save with { Roll = dice with { Result = dice.Result + losses } }
@@ -213,9 +229,12 @@ public static class AttackSteps
 
         var counted = roll.Lethal > 0 ? T(", counting Lethal Hits", ", contando Lethal Hits") : "";
         var critical = roll.Critical > 0 ? T($" Devastating Wounds: {(roll.Critical == 1 ? "1 skips" : $"{roll.Critical} skip")} the save.", $" Devastating Wounds: {(roll.Critical == 1 ? "1 se salta" : $"{roll.Critical} se saltan")} la salvación.") : "";
-        var next = roll.Critical > 0 && roll.Critical == roll.Wounds
-            ? T(" None can be saved.", " Ninguna se puede salvar.")
-            : T(" Now your opponent gets a chance to stop them.", " Ahora tu rival puede intentar detenerlas.");
+        var next = roll.Wounds switch
+        {
+            0 => "",
+            _ when roll.Critical == roll.Wounds => T(" None can be saved.", " Ninguna se puede salvar."),
+            _ => T(" Now your opponent gets a chance to stop them.", " Ahora tu rival puede intentar detenerlas."),
+        };
 
         return new Step(T("Roll 2 of 3: to wound", "Tirada 2 de 3: herir"), text, "05.02")
         {
@@ -268,24 +287,26 @@ public static class AttackSteps
 
         var worn = armour > 6 ? T($"AP {Ap(ap)} turns the {stats.Save}+ armor into {armour}+, which no dice can reach.", $"AP {Ap(ap)} convierte la armadura de {stats.Save}+ en {armour}+, y ningún dado llega a eso.") : T($"Armor {stats.Save}+ with AP {Ap(ap)} needs {armour}+.", $"Armadura {stats.Save}+ con AP {Ap(ap)} necesita {armour}+.");
         var better = stats.Invulnerable is { } other ? T($" The invulnerable save stays {other}+. Your opponent uses the better one.", $" La salvación invulnerable se queda en {other}+. Tu rival usa la mejor.") : "";
-        var answer = attack.SaveNeeded is { } needed ? $"{needed}+" : Dice.NoSave;
+        var saveNeeded = attack.SaveNeeded;
+        var answer = saveNeeded is { } needed ? $"{needed}+" : Dice.NoSave;
 
+        var canSave = saveNeeded is not null;
+        var text = canSave
+            ? T($"You caused {Count(roll.Wounds, "wound")}. Your opponent makes 1 save roll per wound.", $"Causaste {Count(roll.Wounds, "herida")}. Tu rival hace 1 tirada de salvación por herida.")
+            : T($"You caused {Count(roll.Wounds, "wound")}. Your opponent cannot save {(roll.Wounds == 1 ? "it" : "them")}.", $"Causaste {Count(roll.Wounds, "herida")}. Tu rival no puede salvar{(roll.Wounds == 1 ? "la" : "las")}.");
         var remaining = roll.Wounds - roll.Critical;
         if (remaining == 0)
         {
-            return new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), T("Every wound was a 6, and Devastating Wounds skips the save for those.", "Todas las heridas fueron un 6, y con Devastating Wounds esas se saltan la salvación."), "05.04")
+            return new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), canSave ? T("Every wound was a 6, and Devastating Wounds skips the save for those.", "Todas las heridas fueron un 6, y con Devastating Wounds esas se saltan la salvación.") : text, "05.04")
             {
                 Tip = T("So nobody rolls to save this time.", "Así que esta vez nadie tira para salvar."),
             };
         }
 
-        var text = T($"You caused {Count(roll.Wounds, "wound")}. Your opponent makes 1 save roll per wound.", $"Causaste {Count(roll.Wounds, "herida")}. Tu rival hace 1 tirada de salvación por herida.");
-        if (roll.Critical > 0)
+        if (canSave && roll.Critical > 0)
         {
             text = T($"{Count(roll.Critical, "wound")} {(roll.Critical == 1 ? "skips" : "skip")} the save because of Devastating Wounds.", $"{Count(roll.Critical, "herida")} {(roll.Critical == 1 ? "se salta" : "se saltan")} la salvación por Devastating Wounds.")
-                + (attack.SaveNeeded is null
-                    ? T(" The rest have no save either.", " Las demás tampoco tienen salvación.")
-                    : T($" Your opponent makes 1 save roll for {(remaining == 1 ? "the other wound" : $"each of the other {remaining} wounds")}.", $" Tu rival hace 1 tirada de salvación por {(remaining == 1 ? "la otra herida" : $"cada una de las otras {remaining} heridas")}."));
+                + T($" Your opponent makes 1 save roll for {(remaining == 1 ? "the other wound" : $"each of the other {remaining} wounds")}.", $" Tu rival hace 1 tirada de salvación por {(remaining == 1 ? "la otra herida" : $"cada una de las otras {remaining} heridas")}.");
         }
 
         var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), text, "05.03")
@@ -295,9 +316,14 @@ public static class AttackSteps
             { Help = T($"Make their Save (SV) of {stats.Save}+ worse by the number in AP ({Ap(ap)}), so the number they need goes up. Over 6+ means no normal save.{(stats.Invulnerable is not null ? " Compare with Invulnerable, which ignores AP, and keep the lower number." : "")}", $"Empeora su Salvación (SV) de {stats.Save}+ según el número de AP ({Ap(ap)}), subiendo el número que necesitan. Más de 6+ es sin salvación normal.{(stats.Invulnerable is not null ? " Compárala con Invulnerable, que ignora el AP, y elige la menor." : "")}") },
         };
 
-        return attack.SaveNeeded is { } target
+        return saveNeeded is { } target
             ? step with { Roll = new(false, roll.Save, target, T($"{Count(roll.Wounds - roll.Through, "wound")} stopped, {roll.Through} got through.", $"Heridas detenidas: {roll.Wounds - roll.Through}. Heridas que pasaron: {roll.Through}.")) }
-            : step with { Tip = T($"No roll this time: all {roll.Wounds} get through.", $"Esta vez no hay tirada: pasan las {roll.Wounds}.") };
+            : step with
+            {
+                Tip = roll.Wounds == 1
+                    ? T("No roll this time: the wound gets through.", "Esta vez no hay tirada: pasa la herida.")
+                    : T($"No roll this time: all {roll.Wounds} get through.", $"Esta vez no hay tirada: pasan las {roll.Wounds}."),
+            };
     }
 
     private static Step RollDamage(Attack attack, AttackRoll roll)
