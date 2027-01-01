@@ -34,7 +34,7 @@ public static class FirstTurnLesson
         };
         if (waiting.Count > 0)
         {
-            yield return new(T("Who can arrive later?", "¿Quién puede llegar después?"), T("Units with Deep Strike may wait in reserve and land almost anywhere, more than 8\" from every enemy. Normally from round two.", "Las unidades con Deep Strike pueden esperar en reserva y llegar casi a cualquier lugar, a más de 8\" de todos los enemigos. Normalmente desde la ronda dos."), "24.09")
+            yield return new(T("Who can arrive later?", "¿Quién puede llegar después?"), T("Units with Deep Strike may wait in reserve and land almost anywhere, more than 8\" from every enemy. Normally from round two.", "Las unidades con Deep Strike pueden esperar en reserva. Llegan casi a cualquier lugar, a más de 8\" de todo enemigo. Normalmente desde la ronda dos."), "24.09")
             {
                 Picture = Picture.Arrival,
                 Look = [new(T("You can keep back", "Puedes reservar"), T("Units", "Unidades"), $"{waiting.Count}", string.Join(", ", waiting.Select(u => u.Name)))],
@@ -44,14 +44,14 @@ public static class FirstTurnLesson
             };
         }
 
-        yield return new(T("Move onto the objective", "Muévete al objetivo"), T($"The nearest objective is {gap}\" away and {holder.Name} moves {move}\". An advance adds one die.", $"El objetivo más cercano está a {gap}\" y {holder.Name} mueve {move}\". Avanzar suma un dado."), "09.06")
+        yield return new(T("Move onto the objective", "Muévete al objetivo"), T($"The nearest objective is {gap}\" away and {holder.Name} moves {move}\". An advance adds 1 dice.", $"El objetivo más cercano está a {gap}\" y {holder.Name} mueve {move}\". Avanzar suma 1 dado."), "09.06")
         {
             Look = [new(holder.Name, "M", $"{move}\"", T("a normal move", "un movimiento normal")), new(T("The objective", "El objetivo"), T("Distance", "Distancia"), $"{gap}\"", T("from your front model", "desde tu miniatura de adelante"))],
-            Ask = new(T("What must the die show?", "¿Qué debe sacar el dado?"), [T("2 or more", "2 o más"), T("3 or more", "3 o más"), "6"], T("3 or more", "3 o más"), T($"{gap} - {move} = 3. That works about {odds} times out of 100.", $"{gap} - {move} = 3. Funciona unas {odds} veces de 100."))
-            { Help = T($"Subtract {holder.Name}'s Move ({move}\") from the Distance ({gap}\"). That remainder is the lowest die roll that reaches the objective.", $"Resta el Movimiento de {holder.Name} ({move}\") a la Distancia ({gap}\"). Lo que falta es el dado más bajo que llega al objetivo.") },
+            Ask = new(T("What must the dice show?", "¿Qué debe sacar el dado?"), [T("2 or more", "2 o más"), T("3 or more", "3 o más"), "6"], T("3 or more", "3 o más"), T($"{gap} - {move} = 3. That works about {odds} times out of 100.", $"{gap} - {move} = 3. Funciona unas {odds} veces de 100."))
+            { Help = T($"Subtract {holder.Name}'s Move ({move}\") from the Distance ({gap}\"). That remainder is the lowest dice roll that reaches the objective.", $"Resta el Movimiento de {holder.Name} ({move}\") a la Distancia ({gap}\"). Lo que falta es el resultado más bajo que llega al objetivo.") },
             Tip = T("Round one is the best time to advance. There is rarely anything to charge.", "La ronda uno es el mejor momento para avanzar. Casi nunca hay algo contra qué cargar."),
         };
-        yield return new(T("Stay out of reach", "Mantente fuera de su alcance"), T($"Ask of every unit: what could charge it next turn? Your own fastest unit is {fast.Name}. Expect something like it on the other side.", $"Pregunta por cada unidad: ¿qué podría cargar contra ella el próximo turno? Tu unidad más rápida es {fast.Name}. Espera algo parecido del otro lado."), "11.02")
+        yield return new(T("Stay out of reach", "Mantente fuera de su alcance"), T($"Ask of every unit: what could charge it next turn? Your own fastest unit is {fast.Name}. Expect something like it on the other side.", $"Pregúntate por cada unidad: ¿qué podría cargar contra ella el próximo turno? Tu unidad más rápida es {fast.Name}. Espera algo parecido del otro lado."), "11.02")
         {
             Look = [new(fast.Name, "M", $"{fast.Stats.Move}\"", T("its move", "su movimiento")), new(T("Any charge", "Cualquier carga"), T("Up to", "Hasta"), $"{ChargeDeck.Farthest}\"", T("two sixes", "dos seises"))],
             Ask = new(T("How far away is really safe?", "¿A qué distancia estás de verdad a salvo?"), [.. Near(reach + 1, ChargeDeck.Farthest, fast.Stats.Move + 6).Select(n => $"{n}\"")], $"{reach + 1}\"",
@@ -61,14 +61,14 @@ public static class FirstTurnLesson
         yield return new(T("Shoot, or stay hidden?", "¿Disparar, o seguir oculta?"), T("Infantry in terrain that does not shoot stays hidden: only enemies within 15\" can see it. Shooting gives it away, for this turn and the next.", "La infantería en terreno que no dispara sigue oculta: solo la ven los enemigos a 15\" o menos. Disparar la delata, en este turno y en el siguiente."), "13.09")
         {
             Ask = new(T($"{holder.Name} could fire a few shots at a tank, or stay hidden on the objective. What does the coach advise?", $"{holder.Name} podría hacer unos disparos a un tanque, o seguir oculta en el objetivo. ¿Qué aconseja el entrenador?"), [T("Stay hidden", "Seguir oculta"), T("Shoot", "Disparar")], T("Stay hidden", "Seguir oculta"), T("A few weak shots change little. A living squad on the objective gives points in every round.", "Unos pocos disparos débiles cambian poco. Una escuadra viva en el objetivo da puntos en cada ronda."))
-            { Help = T("Weigh a few low-impact shots against staying unseen for two turns. What matters more for winning objectives?", "Pesa unos pocos disparos débiles frente a seguir sin ser visto por dos turnos. ¿Qué importa más para ganar objetivos?") },
+            { Help = T("Weigh a few low-impact shots against staying unseen for two turns. What matters more for winning objectives?", "Compara unos pocos disparos débiles con que nadie vea a tu unidad por dos turnos. ¿Qué importa más para ganar objetivos?") },
             Tip = T("Shoot with units that can remove something, or that are seen anyway.", "Dispara con unidades que puedan eliminar algo, o que se ven de todos modos."),
         };
         yield return new(T("Before you say \"your turn\"", "Antes de decir \"te toca\""), T("Go through this list. It takes ten seconds and saves matches.", "Repasa esta lista. Toma diez segundos y salva partidas."), "07.02")
         {
             Table =
             [
-                new(T("Every unit moved?", "¿Moviste todas las unidades?"), T("You cannot go back", "No puedes volver atrás")), new(T("Squads together?", "¿Escuadras juntas?"), T("A mate within 2\", all within 9\"", "Una compañera a 2\" o menos, todas dentro de 9\"")),
+                new(T("Every unit moved?", "¿Moviste todas las unidades?"), T("You cannot go back", "No puedes volver atrás")), new(T("Squads together?", "¿Escuadras juntas?"), T("A squadmate within 2\", all within 9\"", "Una compañera a 2\" o menos, todas dentro de 9\"")),
                 new(T("Infantry inside terrain?", "¿Infantería dentro del terreno?"), T("Not just behind it", "No solo detrás")), new(T("A Command Point left?", "¿Te queda un Punto de Mando?"), T("For their turn", "Para el turno de tu rival")),
                 new(T("Best unit safe?", "¿A salvo tu mejor unidad?"), T("Count their Move plus 12\"", "Cuenta su Movimiento más 12\"")),
             ],
