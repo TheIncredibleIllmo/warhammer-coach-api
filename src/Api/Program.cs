@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Api.Common;
 using Api.Data;
 using Api.Features.Armies;
+using Api.Features.Codex;
 using Api.Features.Formats;
 using Api.Features.Lessons;
 using Api.Features.Players;
@@ -78,6 +79,7 @@ ForgetArmyList.Map(api);
 GetPlan.Map(api);
 GetRule.Map(api);
 ListStratagems.Map(api);
+GetCodex.Map(api);
 
 app.Run();
 

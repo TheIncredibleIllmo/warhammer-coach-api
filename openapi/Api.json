@@ -690,6 +690,26 @@
           }
         }
       }
+    },
+    "/api/codex": {
+      "get": {
+        "tags": [
+          "Codex"
+        ],
+        "operationId": "getCodex",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCodexResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -896,6 +916,39 @@
           }
         }
       },
+      "Detachment": {
+        "required": [
+          "name",
+          "yours",
+          "rule",
+          "enhancements",
+          "stratagems"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "yours": {
+            "type": "boolean"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/Explained"
+          },
+          "enhancements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Enhancement"
+            }
+          },
+          "stratagems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintedStratagem"
+            }
+          }
+        }
+      },
       "DiceRoll": {
         "required": [
           "yours",
@@ -934,6 +987,25 @@
               "type": "integer",
               "format": "int32"
             }
+          }
+        }
+      },
+      "Enhancement": {
+        "required": [
+          "explained",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "explained": {
+            "$ref": "#/components/schemas/Explained"
+          },
+          "points": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -1233,6 +1305,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UnitChoice"
+            }
+          }
+        }
+      },
+      "GetCodexResponse": {
+        "required": [
+          "detachments",
+          "armyRules"
+        ],
+        "type": "object",
+        "properties": {
+          "detachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Detachment"
+            }
+          },
+          "armyRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Section"
             }
           }
         }
@@ -1703,6 +1796,51 @@
           }
         }
       },
+      "PrintedStratagem": {
+        "required": [
+          "name",
+          "cost",
+          "certain",
+          "when",
+          "target",
+          "effect"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "cost": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "certain": {
+            "type": "boolean"
+          },
+          "when": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "advice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StratagemAdvice"
+              }
+            ]
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1915,6 +2053,21 @@
           "cardsPerSession": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "Section": {
+        "required": [
+          "name",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
           }
         }
       },
@@ -2233,6 +2386,9 @@
     },
     {
       "name": "Stratagems"
+    },
+    {
+      "name": "Codex"
     }
   ]
 }

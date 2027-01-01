@@ -79,6 +79,12 @@ public sealed record Army(string Name, bool IsYours, IReadOnlyList<Unit> Units)
 {
     public ArmyNotes Notes { get; init; } = ArmyNotes.None;
 
+    /// <summary>The folder of the library the army comes from. Null for the practice army.</summary>
+    public string? Faction { get; init; }
+
+    /// <summary>The names in the list, in its order.</summary>
+    public IReadOnlyList<string> Detachments { get; init; } = [];
+
     public Unit? Find(string? id) => Units.FirstOrDefault(u => u.Id == id);
 
     public IReadOnlyList<Unit> With(params string[] keywords) => [.. Units.Where(u => keywords.Any(u.Has))];
