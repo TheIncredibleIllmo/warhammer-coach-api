@@ -6,6 +6,7 @@ using Api.Features.Battlefield;
 using Api.Features.Codex;
 using Api.Features.Formats;
 using Api.Features.Lessons;
+using Api.Features.Opponents;
 using Api.Features.Players;
 using Api.Features.Rules;
 using Api.Features.Stratagems;
@@ -84,6 +85,8 @@ ListStratagems.Map(api);
 GetCodex.Map(api);
 GetBattlefield.Map(api);
 GetBattlefieldMap.Map(api);
+ListOpponents.Map(api);
+GetOpponent.Map(api);
 
 app.Run();
 

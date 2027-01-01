@@ -1,5 +1,6 @@
 using Api.Common;
 using Api.Data;
+using Api.Features.Opponents;
 using Api.Features.Training;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +35,10 @@ public sealed class ArmySource(ArmyFiles armyFiles, AppDbContext db, ITrainingRe
         var army = armyFiles.Folder.Load(texts, pasted);
         return army.Find(unit) is null ? armyFiles.Folder.LoadKnown(texts, pasted) : army;
     }
+
+    /// <summary>The armies to play against. Always at least one.</summary>
+    public async Task<IReadOnlyList<Opponent>> LoadOpponentsAsync(CancellationToken ct) =>
+        OpponentFolder.Load(await armyFiles.Library.ReadAsync(ct));
 
     public async Task<GetArmyList.Response> DescribeAsync(CancellationToken ct)
     {

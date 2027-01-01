@@ -8,7 +8,7 @@ namespace Api.Features.Lessons;
 
 public static class SavePlace
 {
-    /// <summary>Unit, weapon and target only count in the lessons about attacks, as in <see cref="GetLesson"/>.</summary>
+    /// <summary>Unit, weapon and target only count in the lessons about attacks, as in <see cref="GetLesson"/>. The whole turn keeps its enemy as the target.</summary>
     public sealed record Request(string Id, string? Unit, string? Weapon, string? Target, [FromBody] Place Place);
 
     public static void Map(IEndpointRouteBuilder app) =>
@@ -26,7 +26,8 @@ public static class SavePlace
         public async Task<Result<Done>> HandleAsync(Request request, CancellationToken ct)
         {
             var wanted = new GetLesson.Request(request.Id, request.Unit, request.Weapon, request.Target);
-            if (!GetLesson.Build(wanted, new Scene(await source.LoadAsync(ct), new Random(request.Place.Seed))).Get(out var lesson, out var error))
+            var scene = new Scene(await source.LoadAsync(ct), new Random(request.Place.Seed)) { Opponents = await source.LoadOpponentsAsync(ct) };
+            if (!GetLesson.Build(wanted, scene).Get(out var lesson, out var error))
                 return error;
 
             if (!request.Place.Fits(lesson.Steps))
@@ -43,7 +44,7 @@ public static class SavePlace
                 Rolled = [.. request.Place.Rolled],
                 Unit = lesson.Choice?.Unit,
                 Weapon = lesson.Choice?.Weapon,
-                Target = lesson.Choice?.Target,
+                Target = GetLesson.SavedTarget(lesson),
             }, ct);
         }
     }

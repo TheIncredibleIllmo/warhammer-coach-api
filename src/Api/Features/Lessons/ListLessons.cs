@@ -28,10 +28,11 @@ public static class ListLessons
         var places = (await services.Lessons.ListPlacesAsync(ct)).ToDictionary(p => p.LessonId);
 
         var army = await source.LoadAsync(ct);
+        var stage = new Scene(army, new Random(0)) { Opponents = await source.LoadOpponentsAsync(ct) };
         return Result.Ok<IReadOnlyList<LessonSummary>>(
             [.. Lesson.For(army).Select(l => new LessonSummary(l.Id, l.Title, l.Pitch, l.Drill, player.LessonsDone.Contains(l.Id))
             {
-                Halfway = places.TryGetValue(l.Id, out var place) && GetLesson.Resume(place, army) is not null ? new Halfway(place.Step + 1, place.Steps) : null,
+                Halfway = places.TryGetValue(l.Id, out var place) && GetLesson.Resume(place, stage) is not null ? new Halfway(place.Step + 1, place.Steps) : null,
             })]).ToHttp();
     }
 }

@@ -40,6 +40,56 @@ public static class AttackSteps
         yield return Recap(attack, roll);
     }
 
+    /// <summary>The three rolls of an attack that is already rolled, without questions. Ends where the attack ends.</summary>
+    public static IEnumerable<Step> Rolls(Clash clash)
+    {
+        var (attack, roll) = clash;
+        var stops = T("The attack stops here, and the turn goes on.", "El ataque termina aquí, y el turno sigue.");
+
+        var hit = Hit(attack, roll);
+        hit = hit with { Ask = null, Look = [.. WeaponLooks(attack), .. hit.Look] };
+        if (roll.Hits == 0)
+        {
+            yield return hit with { Tip = stops };
+            yield break;
+        }
+
+        yield return hit;
+        var wound = Wound(attack, roll) with { Ask = null };
+        if (roll.Wounds == 0)
+        {
+            yield return wound with { Tip = stops };
+            yield break;
+        }
+
+        yield return wound;
+        var damage = roll.DamageDice.Count > 0 ? T($" Damage: {string.Join(", ", roll.Damage)}.", $" Daño: {string.Join(", ", roll.Damage)}.") : "";
+        var losses = damage + T($" Models removed: {clash.Fallen}. Models left: {clash.Left}.", $" Miniaturas retiradas: {clash.Fallen}. Miniaturas que quedan: {clash.Left}.");
+        var save = Save(attack, roll) with { Ask = null, Fallen = clash.Fallen };
+        // With the result of the roll, so nothing is given away before it.
+        yield return save.Roll is { } dice
+            ? save with { Roll = dice with { Result = dice.Result + losses } }
+            : save with { Tip = (save.Tip + losses).Trim() };
+    }
+
+    /// <summary>How many weapons, and how many attacks each of them has.</summary>
+    private static List<Look> WeaponLooks(Attack attack)
+    {
+        var (attacker, weapon, _) = attack;
+        var rolled = attack.Rolled;
+        List<Look> look =
+        [
+            new(attacker.Name, T("Weapons", "Armas"), $"{weapon.Count}", T($"{weapon.Name}, in the whole unit", $"{weapon.Name}, en toda la unidad")),
+            new(weapon.Name, T("Attacks (A)", "Ataques (A)"), weapon.RolledAttacks ?? $"{weapon.Attacks}", rolled is not null ? T("roll for each weapon", "tira por cada arma") : T("dice for each weapon", "dados por cada arma")),
+        ];
+        if (rolled is not null && RolledNumber.Parse(weapon.RolledAttacks) is { } number)
+        {
+            var results = Enumerable.Range(0, weapon.Count).Select(i => rolled.Skip(i * number.Dice).Take(number.Dice).Sum() + number.Plus);
+            look.Add(new(weapon.Name, T("Attacks rolled", "Ataques obtenidos"), string.Join(", ", results), T("attacks for each weapon, before Blast", "ataques por cada arma, antes de Blast")));
+        }
+        return look;
+    }
+
     private static string DescribeRoll(RolledNumber number)
     {
         var die = number.Sides == 3
@@ -79,20 +129,11 @@ public static class AttackSteps
 
     private static Step CountDice(Attack attack)
     {
-        var (attacker, weapon, target) = attack;
+        var (_, weapon, target) = attack;
         var blast = weapon.Blast * (target.Models / 5);
         var number = RolledNumber.Parse(weapon.RolledAttacks);
         var rolled = attack.Rolled;
-        List<Look> look =
-        [
-            new(attacker.Name, T("Weapons", "Armas"), $"{weapon.Count}", T($"{weapon.Name}, in the whole unit", $"{weapon.Name}, en toda la unidad")),
-            new(weapon.Name, T("Attacks (A)", "Ataques (A)"), weapon.RolledAttacks ?? $"{weapon.Attacks}", rolled is not null ? T("roll for each weapon", "tira por cada arma") : T("dice for each weapon", "dados por cada arma")),
-        ];
-        if (rolled is not null && number is not null)
-        {
-            var results = Enumerable.Range(0, weapon.Count).Select(i => rolled.Skip(i * number.Dice).Take(number.Dice).Sum() + number.Plus);
-            look.Add(new(weapon.Name, T("Attacks rolled", "Ataques obtenidos"), string.Join(", ", results), T("attacks for each weapon, before Blast", "ataques por cada arma, antes de Blast")));
-        }
+        var look = WeaponLooks(attack);
         if (weapon.Blast > 0)
         {
             look.Add(new(weapon.Name, "Blast", $"{weapon.Blast}", T("more dice per weapon for every 5 models in the target", "dados más por arma por cada 5 miniaturas del blanco")));
@@ -247,7 +288,7 @@ public static class AttackSteps
                     : T($" Your opponent makes 1 save roll for {(remaining == 1 ? "the other wound" : $"each of the other {remaining} wounds")}.", $" Tu rival hace 1 tirada de salvación por {(remaining == 1 ? "la otra herida" : $"cada una de las otras {remaining} heridas")}."));
         }
 
-        var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), text, "05.04")
+        var step = new Step(T("Roll 3 of 3: the save", "Tirada 3 de 3: la salvación"), text, "05.03")
         {
             Look = look,
             Ask = new(T("What does your opponent need?", "¿Qué necesita tu rival?"), Dice.SaveTargets, answer, worn + better)

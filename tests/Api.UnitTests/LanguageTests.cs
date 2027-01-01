@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Api.Common;
 using Api.Features.Armies;
 using Api.Features.Lessons;
+using Api.Features.Opponents;
 using Api.Features.Players;
 using Api.Features.Stratagems;
 using Api.Features.Training;
@@ -103,7 +104,7 @@ public sealed class LanguageTests
         [
             "No", "Total", "Invulnerable",
             .. Stratagem.All.Select(s => s.Name),
-            .. PracticeArmy.Army.Units.SelectMany(u => (string[])[u.Name, .. u.Weapons.Select(w => w.Name)]),
+            .. PracticeArmy.Army.Units.Concat(PracticeOpponent.Opponent.Units).SelectMany(u => (string[])[u.Name, .. u.Weapons.Select(w => w.Name)]),
         ];
         var (english, spanish) = (In(Language.English, Texts), In(Language.Spanish, Texts));
 
