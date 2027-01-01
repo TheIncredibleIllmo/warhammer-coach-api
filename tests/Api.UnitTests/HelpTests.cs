@@ -36,6 +36,9 @@ public sealed class HelpTests
     [InlineData("move", Picture.Coherency)]
     [InlineData("move", Picture.Engagement)]
     [InlineData("move", Picture.Cover)]
+    [InlineData("move", Picture.Hidden)]
+    [InlineData("move", Picture.Walls)]
+    [InlineData("first-turn", Picture.Hidden)]
     [InlineData("charge", Picture.Charge)]
     [InlineData("objective", Picture.Objective)]
     public void Some_steps_show_the_table(string id, Picture picture) =>

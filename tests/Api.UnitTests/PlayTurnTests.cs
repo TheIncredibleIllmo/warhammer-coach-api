@@ -130,7 +130,7 @@ public sealed class PlayTurnTests
     {
         var (turn, last) = (play.Turn, play.Steps[^1]);
 
-        Assert.Equal(["Movement", "Shooting", "Charge", "Fight"], last.Table.Select(r => r.When));
+        Assert.Equal((string[])["Movement", "Shooting", "Charge", "Fight", .. play.Turn.Answer is null ? Array.Empty<string>() : ["They hit back"]], last.Table.Select(r => r.When));
         Assert.Equal($"{turn.Gap}\" → {turn.Distance}\" to the enemy", last.Table[0].Result);
         Assert.Equal($"{turn.Enemy.Models} → {turn.Shooting.Left} {(turn.Shooting.Left == 1 ? "model" : "models")}", last.Table[1].Result);
     });
@@ -150,7 +150,7 @@ public sealed class PlayTurnTests
     [Fact]
     public void It_says_how_big_the_enemy_squad_was()
     {
-        Assert.All(Plays, play => Assert.Equal(play.Turn.Enemy.Models < play.Turn.Squad, FirstLook(play.Turn).StartsWith($"left of {play.Turn.Squad},")));
+        Assert.All(Plays, play => Assert.Equal(play.Turn.Enemy.Models < play.Turn.Squad, FirstLook(play.Turn).StartsWith($"down from {play.Turn.Squad},")));
         var whole = Plays.First().Turn;
         Assert.StartsWith("in the open", FirstLook(whole with { Squad = whole.Enemy.Models }));
 

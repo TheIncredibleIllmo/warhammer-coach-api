@@ -58,7 +58,7 @@ public static class PlayTurnLesson
 
     private static Step Table(Turn turn, Strip strip)
     {
-        var left = turn.Enemy.Models < turn.Squad ? T($"left of {turn.Squad}, ", $"quedan de {turn.Squad}, ") : "";
+        var left = turn.Enemy.Models < turn.Squad ? T($"down from {turn.Squad}, ", $"de {turn.Squad} que eran, ") : "";
         return new(T("The table", "La mesa"), T("Each phase sets up the next: move to get close, shoot to weaken, charge to fight. Your plan: hold the near objective, and clear the way to the middle one.", "Cada fase prepara la siguiente: mueve para acercarte, dispara para debilitar, carga para combatir. Tu plan: mantén el objetivo cercano y abre el camino al del centro."), "08.02")
         {
             Look =
@@ -104,7 +104,7 @@ public static class PlayTurnLesson
         };
 
     private static Look ToObjective(Turn turn) =>
-        new(turn.Holder.Name, T("To your objective", "Hasta tu objetivo"), $"{turn.Walk}\"", T("it will hold it and shoot", "lo va a mantener y a disparar"));
+        new(turn.Holder.Name, T("To your objective", "Hasta tu objetivo"), $"{turn.Walk}\"", T("it will stand there and shoot", "se va a quedar ahí y a disparar"));
 
     private static Look ToEnemy(Turn turn, string means) =>
         new(turn.Fighter.Name, T("To the enemy", "Hasta el enemigo"), $"{turn.Gap}\"", means);
@@ -202,10 +202,16 @@ public static class PlayTurnLesson
 
         var save = attack.SaveNeeded switch
         {
-            null => T("you could not save", "no podías salvar"),
-            6 => T("you needed a 6 to save", "necesitabas un 6 para salvar"),
-            var number => T($"you needed {number} or more to save", $"necesitabas {number} o más para salvar"),
+            null => T("You could not save", "No podías salvar"),
+            6 => T("Each save needed a 6", "Cada salvación necesitaba un 6"),
+            var number => T($"Each save needed {number} or more", $"Cada salvación necesitaba {number} o más"),
         };
+
+        var each = roll.DamageDice.Count > 0
+            ? T($"They rolled {string.Join(", ", roll.Damage)}", $"Sacaron {string.Join(", ", roll.Damage)}")
+            : T($"{attack.Weapon.Damage} each", $"{attack.Weapon.Damage} cada una");
+        var takes = attack.Target.Stats.Wounds;
+        List<Row> damage = roll.Through == 0 ? [] : [new(T("Damage", "Daño"), each + T($". One of your models can take {takes}", $". Una de tus miniaturas aguanta {takes}"))];
 
         return new(T("They hit back", "Te responden"), text, "12.04")
         {
@@ -216,7 +222,8 @@ public static class PlayTurnLesson
                 new(T("Hits", "Impactos"), RollResult(roll.Hits, attack.Dice, Needed(attack.HitNeeded))),
                 new(T("Wounds", "Heridas"), RollResult(roll.Wounds, roll.Hits - roll.Lethal, Needed(attack.WoundNeeded))),
                 new(T("Got through the save", "Pasaron la salvación"), RollResult(roll.Through, roll.Wounds - roll.Critical, save)),
-                new(T("Models you lose", "Miniaturas que pierdes"), $"{answer.Fallen}"),
+                .. damage,
+                new(T("Models you lose", "Miniaturas que pierdes"), $"{answer.Fallen}{(AttackSteps.Hurt(answer) is { Length: > 0 } hurt ? $".{hurt}" : "")}"),
             ],
             Lost = answer.Fallen,
             Tip = answer is { Fallen: 0, Roll.Through: > 0 } ? T("You were hurt, but not enough to lose a model.", "Te hirieron, pero no alcanzó para retirar una miniatura.") : null,
@@ -225,13 +232,13 @@ public static class PlayTurnLesson
         };
 
         static string RollResult(int count, int previous, string needed) =>
-            previous <= 0 ? $"{count}" : $"{count}, {needed}";
+            previous <= 0 ? $"{count}" : $"{count}. {needed}";
 
         static string Needed(int? number) => number switch
         {
-            null => T("no roll needed", "sin tirar"),
-            6 => T("they needed a 6", "necesitaban un 6"),
-            _ => T($"they needed {number} or more", $"necesitaban {number} o más"),
+            null => T("No roll needed", "Sin tirar"),
+            6 => T("Each dice needed a 6", "Cada dado necesitaba un 6"),
+            _ => T($"Each dice needed {number} or more", $"Cada dado necesitaba {number} o más"),
         };
     }
 
@@ -257,6 +264,8 @@ public static class PlayTurnLesson
             unit.Control == 0 ? total : $"{Count(unit.Models, T("model", "miniatura"))} × {unit.Stats.Control}, {total}";
 
         var shotLeft = Count(turn.Shooting.Left, T("model", "miniatura"));
+        List<Row> hitBack = turn.Answer is not { } answer ? []
+            : [new(T("They hit back", "Te responden"), answer.Fallen == 0 ? T("you lost nobody", "no perdiste a nadie") : T($"you lost {Count(answer.Fallen, "model")}", $"perdiste {Count(answer.Fallen, "miniatura")}"))];
         return new(T("End of your turn", "Fin de tu turno"), T($"Now count who stands on each objective. Add the OC of the models on an objective. The higher total controls it. {turn.Holder.Name} holds the near one.", $"Ahora cuenta quién está en cada objetivo. Suma el OC de las miniaturas que están en el objetivo. El total más alto lo controla. {turn.Holder.Name} mantiene el cercano.") + still, "14.02")
         {
             Look =
@@ -271,6 +280,7 @@ public static class PlayTurnLesson
                 new(T("Shooting", "Disparo"), $"{turn.Enemy.Models} → {shotLeft}"),
                 new(T("Charge", "Carga"), turn.ChargeDice.Count == 0 ? T("nobody left to charge", "no quedó a quién cargar") : T($"needed {turn.Distance}, rolled {turn.ChargeDice.Sum()}", $"necesitabas {turn.Distance}, sacaste {turn.ChargeDice.Sum()}")),
                 new(T("Fight", "Combate"), turn.Fight is { } fight ? $"{turn.Shooting.Left} → {Count(fight.Left, T("model", "miniatura"))}" : T("no fight", "no hubo")),
+                .. hitBack,
             ],
             Lost = turn.Answer?.Fallen,
             Ask = new(T("Who controls the middle objective?", "¿Quién controla el objetivo del centro?"), [You, Opponent, Nobody], turn.TookMiddle ? You : Nobody, why)

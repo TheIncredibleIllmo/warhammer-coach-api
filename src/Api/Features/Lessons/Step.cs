@@ -24,6 +24,12 @@ public enum Picture
     /// <summary>Two models that cannot see each other, because a ruin lies between them.</summary>
     Sight,
 
+    /// <summary>A model in a ruin that did not shoot: only enemies within the ring see it.</summary>
+    Hidden,
+
+    /// <summary>A wall of a ruin: infantry walks through, a vehicle drives around.</summary>
+    Walls,
+
     /// <summary>The distance of a charge and the two dice that must reach it.</summary>
     Charge,
 

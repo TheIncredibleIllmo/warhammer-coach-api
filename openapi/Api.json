@@ -2238,6 +2238,8 @@
           "Objective",
           "Cover",
           "Sight",
+          "Hidden",
+          "Walls",
           "Charge",
           "Threat",
           "Arrival",
