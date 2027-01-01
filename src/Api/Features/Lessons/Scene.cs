@@ -24,7 +24,7 @@ public sealed record Scene(Army Army, Random Random)
         var (unit, target) = (Army.Find(wanted.Unit), Army.Find(wanted.Target));
         if ((unit is null && wanted.Unit is not null) || (target is null && wanted.Target is not null))
         {
-            return Error.NotFound("unit", T("Your army has no such unit.", "Tu ejército no tiene esa unidad."));
+            return Error.NotFound("unit", T("That unit is not in your army.", "Esa unidad no está en tu ejército."));
         }
 
         IEnumerable<Unit> candidates = unit is not null ? [unit] : !melee && Holder.Ready(melee).Any() ? [Holder] : Army.Units;
@@ -35,7 +35,7 @@ public sealed record Scene(Army Army, Random Random)
     }
 
     private static Error NoWeapon =>
-        Error.NotFound("weapon", T("This unit has no such weapon for this lesson.", "Esta unidad no tiene esa arma para esta lección."));
+        Error.NotFound("weapon", T("This unit does not have that weapon for this lesson.", "Esta unidad no tiene esa arma para esta lección."));
 
     private Attack? Best(bool melee, IEnumerable<Unit> units) =>
         units.SelectMany(u => u.Ready(melee).Select(w => new Attack(u, w, EasyTarget(u))))
