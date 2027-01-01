@@ -148,7 +148,7 @@ public static partial class UnitGuide
         return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, damage[i], i == bestIndex))];
     }
 
-    internal static double Damage(Weapon weapon, Target target)
+    public static double Damage(Weapon weapon, Target target)
     {
         if (!Readable(weapon)) return 0;
         if (weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, target)) return 0;

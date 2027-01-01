@@ -66,6 +66,20 @@ public sealed class ArmySource(ArmyFiles armyFiles, AppDbContext db, ITrainingRe
         };
     }
 
+    /// <summary>Weapon swaps for the player's list, with what is still free in it.</summary>
+    public async Task<GetSwaps.Response> SwapsAsync(CancellationToken ct)
+    {
+        var pasted = await PastedAsync(ct);
+        var texts = await armyFiles.Library.ReadAsync(ct);
+        var army = armyFiles.Folder.LoadKnown(texts, pasted);
+        var text = pasted ?? armyFiles.Folder.DescribeFiles(texts, false).Text;
+        var list = text is null ? null : ArmyListReader.ReadList(text);
+        var prices = army.Faction is { } faction
+            ? texts.In(faction).FirstOrDefault(f => f.Name.EndsWith("points.md", StringComparison.Ordinal))?.Body
+            : null;
+        return SwapAdvice.For(army, prices ?? "", list?.Limit - list?.Points);
+    }
+
     public async Task<Result<GetArmyList.Response>> SaveAsync(string text, CancellationToken ct)
     {
         if (ArmyListReader.ReadList(text) is null) return NoList;

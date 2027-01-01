@@ -27,6 +27,9 @@ public sealed class ArmyListApiTests(ApiFixture api) : IClassFixture<ApiFixture>
         // Nothing here has a datasheet, so the lessons go on with the practice army.
         Assert.False((await _client.GetFromJsonAsync<GetArmy.Response>("/api/army", Ct))!.IsYours);
 
+        // Nor is there any swap to work out, but the page still gets its answer.
+        Assert.Empty((await _client.GetFromJsonAsync<GetSwaps.Response>("/api/army/swaps", Ct))!.Swaps);
+
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync("/api/army/list", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync("/api/army/list", Ct)).StatusCode);
         var practice = await GetAsync();
