@@ -8,6 +8,8 @@ public static class Say
     public static string You => T("You", "Tú");
     public static string Opponent => T("Your opponent", "Tu rival");
     public static string Nobody => T("Nobody", "Nadie");
+    public static string MoveLabel => T("Move (M)", "Movimiento (M)");
+    public static string ApLabel => T("Armor Penetration (AP)", "Penetración de Armadura (AP)");
 
     public static IReadOnlyList<string> YesNo => [Yes, No];
 

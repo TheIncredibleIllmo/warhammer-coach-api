@@ -20,7 +20,7 @@ public static class UnitLesson
         };
         yield return new(T("M: Move", "M: Movimiento"), T("How far each model may walk in a normal move, in inches. Measure from the base.", "Cuánto puede caminar cada miniatura en un movimiento normal, en pulgadas. Mide desde la base."), "09.05")
         {
-            Look = [new(name, "M", $"{stats.Move}\"", T("inches for each model", "pulgadas por cada miniatura"))],
+            Look = [new(name, MoveLabel, $"{stats.Move}\"", T("inches for each model", "pulgadas por cada miniatura"))],
             Ask = new(T("How far may each model go?", "¿Cuánto puede mover cada miniatura?"), [.. Near(stats.Move, stats.Move - 2, stats.Move * 2).Select(n => $"{n}\"")], $"{stats.Move}\"", T($"The number after M is the distance: {stats.Move}\".", $"El número después de M es la distancia: {stats.Move}\"."))
             { Help = T($"Look at the M value shown for {name} above. That single number in inches is the distance for a normal move.", $"Mira el valor de M que aparece para {name} arriba. Ese número en pulgadas es la distancia de un movimiento normal.") },
         };
@@ -52,7 +52,7 @@ public static class UnitLesson
                 new(weapon.Name, "A", weapon.RolledAttacks ?? $"{weapon.Attacks}", T("how many dice", "cuántos dados")),
                 new(weapon.Name, weapon.Melee ? "WS" : "BS", weapon.Torrent ? "-" : $"{weapon.Skill}+", T("what you need to hit", "lo que necesitas para impactar")),
                 new(weapon.Name, "S", $"{weapon.Strength}", T("compared with their T, to wound", "se compara con su T, para herir")),
-                new(weapon.Name, "AP", Ap(weapon.Ap), T("makes their armor worse", "empeora su armadura")),
+                new(weapon.Name, ApLabel, Ap(weapon.Ap), T("makes their armor worse", "empeora su armadura")),
                 new(weapon.Name, "D", weapon.RolledDamage ?? $"{weapon.Damage}", T("damage for each wound that gets through", "daño por cada herida que pasa")),
             ],
             Ask = new(T("Which number do you compare with the enemy's Toughness?", "¿Qué número comparas con la Resistencia del enemigo?"), ["A", "S", "AP"], "S", T("Strength against Toughness tells you what you need to wound. You will do it in the shooting lesson.", "La Fuerza contra la Resistencia te dice qué necesitas para herir. Lo harás en la lección de disparo."))

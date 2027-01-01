@@ -31,7 +31,7 @@ public sealed class PlayTurnTests
         Assert.InRange(steps.Count, 6, 13);
         Assert.Equal(["The table", "Take your objective", "Move up", Hit], titles.Take(4));
         Assert.Equal("End of your turn", titles[^1]);
-        Assert.Equal(turn.ChargeDice.Count > 0, titles.Contains("Is it worth the risk?"));
+        Assert.Equal(turn.ChargeDice.Count > 0, titles.Contains("How likely is the charge?"));
         Assert.Equal(turn.ChargeDice.Count > 0, titles.Contains("Roll the charge"));
         Assert.Equal(turn.ChargeDice.Count == 0, titles.Contains("Nobody left to charge"));
         Assert.Equal(turn.Fight is null ? 1 : 2, titles.Count(t => t == Hit));
@@ -45,7 +45,7 @@ public sealed class PlayTurnTests
         string[] asked = [.. play.Steps.Where(s => s.Ask is not null).Select(s => s.Title)];
 
         Assert.Equal(play.Turn.ChargeDice.Count > 0
-            ? ["Take your objective", "Move up", "Is it worth the risk?", "End of your turn"]
+            ? ["Take your objective", "Move up", "How likely is the charge?", "End of your turn"]
             : ["Take your objective", "Move up", "End of your turn"], asked);
         Assert.All(play.Steps.Where(s => s.Ask is not null), s => Assert.False(string.IsNullOrWhiteSpace(s.Ask!.Help)));
     });
@@ -58,7 +58,7 @@ public sealed class PlayTurnTests
         Assert.Equal("Normal move", steps[1].Ask!.Answer);
         Assert.Equal($"{turn.Distance}\"", steps[2].Ask!.Answer);
         Assert.Equal(turn.TookMiddle ? "You" : "Nobody", steps[^1].Ask!.Answer);
-        if (steps.FirstOrDefault(s => s.Title == "Is it worth the risk?") is { } risk)
+        if (steps.FirstOrDefault(s => s.Title == "How likely is the charge?") is { } risk)
         {
             Assert.Equal(turn.Distance <= 7 ? "Yes" : "No", risk.Ask!.Answer);
         }

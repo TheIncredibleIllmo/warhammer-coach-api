@@ -281,7 +281,7 @@ public static class AttackSteps
         List<Look> look =
         [
             new(attack.Target.Name, T("Save (SV)", "Salvación (SV)"), $"{stats.Save}+", T("their armor", "su armadura")) { Enemy = true },
-            new(attack.Weapon.Name, "AP", Ap(ap), ap == 0 ? T("does not weaken armor", "no debilita la armadura") : T("makes the armor that much worse", "empeora la armadura en esa cantidad")),
+            new(attack.Weapon.Name, ApLabel, Ap(ap), ap == 0 ? T("does not weaken armor", "no debilita la armadura") : T("makes the armor that much worse", "empeora la armadura en esa cantidad")),
         ];
         if (stats.Invulnerable is { } ward) look.Add(new(attack.Target.Name, "Invulnerable", $"{ward}+", T("a second save that ignores AP", "una segunda salvación que ignora el AP")) { Enemy = true });
 

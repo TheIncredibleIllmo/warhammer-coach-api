@@ -12,11 +12,14 @@ public static class PlayTurnLesson
         var strip = TurnStrip.Start(turn);
         yield return Table(turn, strip);
 
+        var before = TurnStrip.Measure(strip, Mark.Holder, Mark.NearObjective);
         strip = TurnStrip.TakeObjective(strip);
-        yield return TakeObjective(turn, strip);
+        yield return TakeObjective(turn, strip, before);
 
-        strip = TurnStrip.MoveUp(TurnStrip.Still(strip), turn);
-        yield return MoveUp(turn, strip);
+        strip = TurnStrip.Still(strip);
+        before = TurnStrip.Measure(strip, Mark.Fighter, Mark.Enemy);
+        strip = TurnStrip.MoveUp(strip, turn);
+        yield return MoveUp(turn, strip, before);
 
         strip = TurnStrip.Still(strip);
         foreach (var step in Shooting(turn, strip)) yield return step;
@@ -31,9 +34,10 @@ public static class PlayTurnLesson
         }
         else
         {
-            yield return Risk(turn, strip);
+            before = TurnStrip.Measure(strip, Mark.Fighter, Mark.Enemy);
+            yield return Risk(turn, before);
             if (turn.Charged) strip = TurnStrip.Charge(strip);
-            yield return Charge(turn, strip);
+            yield return Charge(turn, strip, before);
             strip = TurnStrip.Still(strip);
         }
 
@@ -65,29 +69,38 @@ public static class PlayTurnLesson
             ],
             Table = [new(T("Command phase", "Fase de Mando"), T("You both gain 1 Command Point", "Los dos ganan 1 Punto de Mando"))],
             Tip = T("This turn leaves out special abilities, battle-shock tests and spending Command Points. Other pages show them.", "Este turno deja fuera las habilidades especiales, las pruebas de acobardamiento y el gasto de Puntos de Mando. Otras páginas los muestran."),
-            Strip = TurnStrip.MeasureToEnemy(strip, Mark.Fighter),
+            Strip = TurnStrip.Measure(strip, Mark.Fighter, Mark.Enemy),
         };
     }
 
-    private static Step TakeObjective(Turn turn, Strip strip)
+    private static Step TakeObjective(Turn turn, Strip strip, Strip before)
     {
         var normal = T("Normal move", "Movimiento normal");
+        var advance = T("Advance", "Avanzar");
+        var move = turn.Holder.Stats.Move;
         return new(T("Take your objective", "Toma tu objetivo"), T($"Movement phase. {turn.Holder.Name} goes first. Choose the move that is enough, and no more.", $"Fase de Movimiento. Primero va {turn.Holder.Name}. Elige el movimiento que alcance, y no más."), "09.05")
         {
             Look = [ToObjective(turn), NormalMove(turn.Holder)],
-            Ask = new(T("Which move?", "¿Qué movimiento?"), [normal, T("Advance", "Avanzar")], normal, T("A normal move is enough, and it can still shoot as usual.", "Un movimiento normal alcanza, y todavía puede disparar como siempre."))
+            Table =
+            [
+                new(normal, T($"{move}\". Shoot and charge as usual", $"{move}\". Dispara y carga como siempre")),
+                new(advance, T($"{move}\" plus 1 dice. No charge, only Assault weapons shoot", $"{move}\" más 1 dado. Sin carga, solo disparan las armas Assault")),
+            ],
+            Ask = new(T("Which move?", "¿Qué movimiento?"), [normal, advance], normal, T("A normal move is enough, and it can still shoot as usual.", "Un movimiento normal alcanza, y todavía puede disparar como siempre."))
             { Help = T("Compare the two distances. An advance goes farther, but it costs you shooting.", "Compara las dos distancias. Avanzar llega más lejos, pero te cuesta disparos.") },
             Strip = strip,
+            StripBefore = before,
         };
     }
 
-    private static Step MoveUp(Turn turn, Strip strip) =>
+    private static Step MoveUp(Turn turn, Strip strip, Strip before) =>
         new(T("Move up", "Acércate"), T($"{turn.Fighter.Name} moves straight toward the enemy, as far as a normal move goes. This way you can still charge this turn.", $"{turn.Fighter.Name} se mueve directo hacia el enemigo, todo lo que da un movimiento normal. Así todavía puedes cargar este turno."), "09.05")
         {
             Look = [ToEnemy(turn, T("before the move", "antes de mover")), NormalMove(turn.Fighter)],
             Ask = new(T("How far away is the enemy now?", "¿A qué distancia queda el enemigo?"), [.. Near(turn.Distance, turn.Distance - 2, turn.Distance + 2, turn.Gap).Select(n => $"{n}\"")], $"{turn.Distance}\"", $"{turn.Gap}\" - {turn.Fighter.Stats.Move}\" = {turn.Distance}\"")
             { Help = T("Take the move away from the distance.", "Resta el movimiento a la distancia.") },
-            Strip = TurnStrip.MeasureToEnemy(strip, Mark.Fighter),
+            Strip = TurnStrip.Measure(strip, Mark.Fighter, Mark.Enemy),
+            StripBefore = before,
         };
 
     private static Look ToObjective(Turn turn) =>
@@ -97,18 +110,33 @@ public static class PlayTurnLesson
         new(turn.Fighter.Name, T("To the enemy", "Hasta el enemigo"), $"{turn.Gap}\"", means);
 
     private static Look NormalMove(Unit unit) =>
-        new(unit.Name, "M", $"{unit.Stats.Move}\"", T("a normal move", "un movimiento normal"));
+        new(unit.Name, MoveLabel, $"{unit.Stats.Move}\"", T("a normal move", "un movimiento normal"));
 
     private static IEnumerable<Step> Shooting(Turn turn, Strip strip)
     {
         var steps = Opening(T($"Shooting phase. {turn.Holder.Name} shoots from its objective.", $"Fase de Disparo. {turn.Holder.Name} dispara desde su objetivo."), turn.Shooting);
-        yield return steps[0] with
+        var measured = TurnStrip.Measure(strip, Mark.Holder, Mark.Enemy);
+        var distance = measured.Measure!.Inches;
+        var weapon = turn.Shooting.Attack.Weapon;
+        var firstRoll = steps.FindIndex(step => step.Roll is not null);
+        steps[0] = steps[0] with
         {
+            Look =
+            [
+                .. steps[0].Look,
+                new(weapon.Name, T("Range", "Alcance"), $"{weapon.Range}\"", T($"the enemy is {distance}\" away, so you can shoot", $"el enemigo está a {distance}\", así que puedes disparar")),
+            ],
             Tip = steps[0].Tip ?? T("Each model you remove now cannot hit back later.", "Cada miniatura que retiras ahora ya no puede responder después."),
-            Strip = TurnStrip.MeasureToEnemy(strip, Mark.Holder),
         };
-        foreach (var step in steps.Skip(1))
-            yield return step with { Strip = TurnStrip.AfterLosses(strip, turn, step.Fallen) };
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var step = steps[i];
+            yield return step with
+            {
+                Strip = i == 0 ? measured : TurnStrip.AfterLosses(strip, turn, step.Fallen),
+                StripBefore = i == firstRoll ? measured : step.Roll is not null || step.Ask is not null ? strip : null,
+            };
+        }
     }
 
     private static IEnumerable<Step> Fighting(Turn turn, Clash fight, Strip strip) =>
@@ -116,7 +144,12 @@ public static class PlayTurnLesson
             .Select(s =>
             {
                 var fallen = s.Fallen + turn.Shooting.Fallen;
-                return s with { Fallen = fallen, Strip = TurnStrip.AfterLosses(strip, turn, fallen) };
+                return s with
+                {
+                    Fallen = fallen,
+                    Strip = TurnStrip.AfterLosses(strip, turn, fallen),
+                    StripBefore = s.Roll is not null || s.Ask is not null ? strip : null,
+                };
             });
 
     private static List<Step> Opening(string text, Clash clash)
@@ -135,17 +168,18 @@ public static class PlayTurnLesson
     {
         var distance = turn.Distance;
         var odds = ChargeDeck.Odds(distance);
-        return new(T("Is it worth the risk?", "¿Vale la pena el riesgo?"), T($"Charge phase. To charge, {turn.Fighter.Name} must reach the closest enemy model. It is {distance}\" away. Two dice decide.", $"Fase de Carga. Para cargar, {turn.Fighter.Name} debe llegar a la miniatura enemiga más cercana. Está a {distance}\" de distancia. Deciden dos dados."), "11.02")
+        return new(T("How likely is the charge?", "¿Qué tan probable es la carga?"), T($"Charge phase. To charge, {turn.Fighter.Name} must reach the closest enemy model. It is {distance}\" away. Two dice decide. In this lesson you always try it: the plan needs it.", $"Fase de Carga. Para cargar, {turn.Fighter.Name} debe llegar a la miniatura enemiga más cercana. Está a {distance}\" de distancia. Deciden dos dados. En esta lección siempre lo intentas: el plan lo necesita."), "11.02")
         {
             Picture = Picture.Charge,
             Table = [.. new[] { 5, 7, 9, 11 }.Append(distance).Distinct().Order().Select(n => new Row(T($"{n} or more", $"{n} o más"), T($"about {ChargeDeck.Odds(n)} of 100", $"unas {ChargeDeck.Odds(n)} de 100"), n == distance))],
             Ask = new(T("Will this charge usually work?", "¿Funcionará normalmente esta carga?"), YesNo, odds > 50 ? Yes : No, T($"It works about {odds} times out of 100.", $"Funciona unas {odds} veces de 100."))
             { Help = T("Find the row for your distance in the table above. Usually working means it succeeds more than half the time, over 50 out of 100.", "Busca la fila de tu distancia en la tabla de arriba. Que funcione normalmente quiere decir que sale más de la mitad de las veces, más de 50 de 100.") },
-            Strip = TurnStrip.MeasureToEnemy(strip, Mark.Fighter),
+            Strip = strip,
+            StripBefore = strip,
         };
     }
 
-    private static Step Charge(Turn turn, Strip strip)
+    private static Step Charge(Turn turn, Strip strip, Strip before)
     {
         var sum = turn.ChargeDice.Sum();
         return new(T("Roll the charge", "Tira la carga"), T("Roll 2 dice and add them together.", "Tira 2 dados y súmalos."), "11.02")
@@ -153,32 +187,51 @@ public static class PlayTurnLesson
             Look = [new(T("You need", "Necesitas"), "Total", $"{turn.Distance}+", T("both dice together", "los dos dados juntos"))],
             Roll = new(true, turn.ChargeDice, turn.Distance, turn.Charged ? T($"{sum}! The charge works.", $"¡{sum}! La carga funciona.") : T($"{sum}. Too short this time.", $"{sum}. Esta vez no alcanza.")) { Together = true },
             Tip = turn.Charged ? null : T("Nobody moves, and there is no fight. That is part of the game.", "Nadie se mueve y no hay combate. Es parte del juego."),
-            Strip = strip,
+            Strip = turn.Charged ? strip : before,
+            StripBefore = before,
         };
     }
 
     private static Step HitBack(Turn turn, Clash answer, Strip strip)
     {
-        var (left, weapon) = (turn.EnemyLeft, answer.Attack.Weapon.Name);
+        var (attack, roll) = answer;
+        var (left, weapon) = (turn.EnemyLeft, attack.Weapon.Name);
         var text = left == 1
             ? T($"The last model fights back with {weapon}, even in your turn.", $"La única miniatura que queda te responde con {weapon}, aunque sea tu turno.")
             : T($"{left} models are left, all close enough. They fight back with {weapon}, even in your turn.", $"Quedan {left} miniaturas, todas lo bastante cerca. Te responden con {weapon}, aunque sea tu turno.");
+
+        var save = attack.SaveNeeded switch
+        {
+            null => T("you could not save", "no podías salvar"),
+            6 => T("you needed a 6 to save", "necesitabas un 6 para salvar"),
+            var number => T($"you needed {number} or more to save", $"necesitabas {number} o más para salvar"),
+        };
 
         return new(T("They hit back", "Te responden"), text, "12.04")
         {
             Table =
             [
-                new(T("Weapons", "Armas"), $"{answer.Attack.Weapon.Count}"),
-                new(T("Dice", "Dados"), $"{answer.Attack.Dice}"),
-                new(T("Hits", "Impactos"), $"{answer.Roll.Hits}"),
-                new(T("Wounds", "Heridas"), $"{answer.Roll.Wounds}"),
-                new(T("Got through the save", "Pasaron la salvación"), $"{answer.Roll.Through}"),
+                new(T("Weapons", "Armas"), $"{attack.Weapon.Count}"),
+                new(T("Dice", "Dados"), $"{attack.Dice}"),
+                new(T("Hits", "Impactos"), RollResult(roll.Hits, attack.Dice, Needed(attack.HitNeeded))),
+                new(T("Wounds", "Heridas"), RollResult(roll.Wounds, roll.Hits, Needed(attack.WoundNeeded))),
+                new(T("Got through the save", "Pasaron la salvación"), RollResult(roll.Through, roll.Wounds, save)),
                 new(T("Models you lose", "Miniaturas que pierdes"), $"{answer.Fallen}"),
             ],
             Lost = answer.Fallen,
             Tip = answer is { Fallen: 0, Roll.Through: > 0 } ? T("You were hurt, but not enough to lose a model.", "Te hirieron, pero no alcanzó para retirar una miniatura.") : null,
             Fallen = turn.Fallen,
             Strip = strip,
+        };
+
+        static string RollResult(int count, int previous, string needed) =>
+            previous == 0 ? $"{count}" : $"{count}, {needed}";
+
+        static string Needed(int? number) => number switch
+        {
+            null => T("no roll needed", "sin tirar"),
+            6 => T("they needed a 6", "necesitaban un 6"),
+            _ => T($"they needed {number} or more", $"necesitaban {number} o más"),
         };
     }
 
@@ -191,6 +244,7 @@ public static class PlayTurnLesson
 
     private static Step End(Turn turn, Strip strip)
     {
+        strip = TurnStrip.AfterLosses(strip, turn, turn.Fallen);
         var total = T("your total", "tu total");
         var oc = T("Objective Control (OC)", "Control de Objetivos (OC)");
         var middle = T("Middle objective", "Objetivo del centro");
@@ -222,7 +276,8 @@ public static class PlayTurnLesson
             Ask = new(T("Who controls the middle objective?", "¿Quién controla el objetivo del centro?"), [You, Opponent, Nobody], turn.TookMiddle ? You : Nobody, why)
             { Help = T("Who stands on it right now? Only models on an objective count. The higher total of OC controls it.", "¿Quién está en él ahora mismo? Solo cuentan las miniaturas que están en el objetivo. El total de OC más alto lo controla.") },
             Fallen = turn.Fallen,
-            Strip = TurnStrip.AfterLosses(strip, turn, turn.Fallen),
+            Strip = strip,
+            StripBefore = strip,
             Tip = LastWords(turn),
         };
     }

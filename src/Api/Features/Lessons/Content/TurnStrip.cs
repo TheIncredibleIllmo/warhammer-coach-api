@@ -34,9 +34,9 @@ internal static class TurnStrip
         Spots = [.. strip.Spots.Select(s => s.From is null ? s : s with { From = null })],
     };
 
-    public static Strip MeasureToEnemy(Strip strip, Mark from) => strip with
+    public static Strip Measure(Strip strip, Mark from, Mark to) => strip with
     {
-        Measure = new(from, Mark.Enemy, At(strip, Mark.Enemy) - At(strip, from)),
+        Measure = new(from, to, At(strip, to) - At(strip, from)),
     };
 
     public static Strip AfterLosses(Strip strip, Turn turn, int? fallen) => fallen == turn.Enemy.Models
