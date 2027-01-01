@@ -628,6 +628,26 @@
         }
       }
     },
+    "/api/army/swaps": {
+      "get": {
+        "tags": [
+          "Army"
+        ],
+        "operationId": "getSwaps",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSwapsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rules/{section}": {
       "get": {
         "tags": [
@@ -1028,6 +1048,32 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "Change": {
+        "required": [
+          "target",
+          "before",
+          "after",
+          "of"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "before": {
+            "type": "number",
+            "format": "double"
+          },
+          "after": {
+            "type": "number",
+            "format": "double"
+          },
+          "of": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -1821,6 +1867,28 @@
           }
         }
       },
+      "GetSwapsResponse": {
+        "required": [
+          "spare",
+          "swaps"
+        ],
+        "type": "object",
+        "properties": {
+          "spare": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "swaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Swap"
+            }
+          }
+        }
+      },
       "GetUnitResponse": {
         "required": [
           "id",
@@ -2238,6 +2306,8 @@
           "Objective",
           "Cover",
           "Sight",
+          "Hidden",
+          "Walls",
           "Charge",
           "Threat",
           "Arrival",
@@ -2951,6 +3021,69 @@
                 "$ref": "#/components/schemas/Measure"
               }
             ]
+          }
+        }
+      },
+      "Swap": {
+        "required": [
+          "unitId",
+          "unit",
+          "from",
+          "to",
+          "count",
+          "changes",
+          "why",
+          "careful",
+          "notCounted"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "to": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "points": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          },
+          "why": {
+            "type": "string"
+          },
+          "careful": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notCounted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
