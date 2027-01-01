@@ -117,17 +117,21 @@ public static partial class SwapAdvice
             yield break;
         }
 
-        if (carriedOptions.Length == 1 && OptionCount(carriedOptions[0], carried) == rule.MaxCount)
+        var taken = carriedOptions.Sum(o => OptionCount(o, carried));
+        // More than the rule allows: some come from another rule, so there is no telling which.
+        if (taken > rule.MaxCount) yield break;
+
+        foreach (var current in carriedOptions)
         {
-            var current = carriedOptions[0];
+            var count = OptionCount(current, carried);
             if (rule.Old is not null)
-                yield return (current, rule.Old, rule.MaxCount);
+                yield return (current, rule.Old, count);
             foreach (var option in rule.Options.Where(o => !o.Equals(current, StringComparison.OrdinalIgnoreCase)))
-                yield return (current, option, rule.MaxCount);
+                yield return (current, option, count);
         }
 
         // Slots that nobody has taken yet still hold the old weapon.
-        var free = rule.MaxCount - carriedOptions.Sum(o => OptionCount(o, carried));
+        var free = rule.MaxCount - taken;
         if (free > 0 && rule.Old is not null && OptionCount(rule.Old, carried) > 0)
         {
             foreach (var option in rule.Options)

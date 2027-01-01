@@ -180,7 +180,23 @@ public sealed class SwapAdviceTests
 
         var swaps = For(squad);
 
-        Assert.Equal([("Carbine", "Lance and 1 Carbine", 1), ("Carbine", "Sprayer", 1)], swaps.Select(s => (s.From!, s.To, s.Count)).OrderBy(s => s.Item2));
+        Assert.Contains(swaps, s => (s.From, s.To, s.Count) == ("Carbine", "Lance and 1 Carbine", 1));
+        Assert.Contains(swaps, s => (s.From, s.To, s.Count) == ("Carbine", "Sprayer", 1));
+        // The taken slot can be exchanged too.
+        Assert.Contains(swaps, s => (s.From, s.To, s.Count) == ("Sprayer", "Lance and 1 Carbine", 1));
+    }
+
+    [Fact]
+    public void Each_of_two_different_options_can_be_exchanged()
+    {
+        // Both slots are taken, each by another option.
+        var squad = Squad([OneInFive], Carbine with { Count = 9 }, Sprayer with { Count = 1 }, Lance with { Count = 1 }) with { Models = 10 };
+
+        var swaps = For(squad);
+
+        Assert.Contains(swaps, s => (s.From, s.To, s.Count) == ("Sprayer", "Lance and 1 Carbine", 1));
+        Assert.Contains(swaps, s => (s.From, s.To, s.Count) == ("Lance and 1 Carbine", "Sprayer", 1));
+        Assert.DoesNotContain(swaps, s => s.From == "Carbine");
     }
 
     [Fact]

@@ -61,7 +61,7 @@ public static class MoveLesson
             Picture = Picture.Sight,
             Tip = T("Get down to the height of your model and look at the table from there.", "Agáchate a la altura de tu miniatura y mira la mesa desde ahí."),
         };
-        yield return new(T("End in cover", "Termina en cobertura"), T("Terrain is your best friend. Infantry inside a ruin has cover: when enemies shoot it, they need 1 more on the dice to hit. A 3 no longer hits, a 4 does.", "El terreno es tu mejor amigo. La infantería dentro de una ruina tiene cobertura: cuando los enemigos le disparan, necesitan 1 más en el dado para impactarla. Un 3 ya no impacta, un 4 sí."), "13.08")
+        yield return new(T("End in cover", "Termina en cobertura"), T("Terrain is your best friend. Infantry inside a ruin has cover: when enemies shoot it, they need 1 more on the dice to hit. A 4 no longer hits, a 5 does.", "El terreno es tu mejor amigo. La infantería dentro de una ruina tiene cobertura: cuando los enemigos le disparan, necesitan 1 más en el dado para impactarla. Un 4 ya no impacta, un 5 sí."), "13.08")
         {
             Ask = new(T("An enemy normally hits on a 4 or more when it shoots. What does it need to hit your unit in cover?", "Un enemigo normalmente impacta con 4 o más al disparar. ¿Qué necesita para impactar a tu unidad en cobertura?"), Dice.Targets, "5+", T("Cover takes the number from 4 up to 5. So only a 5 or a 6 hits.", "La cobertura sube el número de 4 a 5. Así que solo impactan un 5 o un 6.")) { Help = T("Start with the number the enemy normally needs. Cover adds 1 to it.", "Empieza con el número que el enemigo necesita normalmente. La cobertura le suma 1.") },
             Picture = Picture.Cover,
