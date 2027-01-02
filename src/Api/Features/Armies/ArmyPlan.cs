@@ -33,11 +33,7 @@ public static class ArmyPlan
     {
         var weapons = unit.Weapons.Where(w => w.Melee == melee && w.Count > 0);
         if (melee) return weapons.Select(w => UnitGuide.Damage(w, target)).DefaultIfEmpty(0).Max();
-        return weapons.GroupBy(w =>
-        {
-            var separator = w.Name.IndexOf(" - ", StringComparison.Ordinal);
-            return separator < 0 ? w.Name : w.Name[..separator];
-        }, StringComparer.OrdinalIgnoreCase).Sum(group => group.Max(w => UnitGuide.Damage(w, target)));
+        return weapons.GroupBy(w => w.Parts.Name, StringComparer.OrdinalIgnoreCase).Sum(group => group.Max(w => UnitGuide.Damage(w, target)));
     }
 
     private static double Best(Unit unit, UnitGuide.Target target) =>
@@ -73,7 +69,7 @@ public static class ArmyPlan
             GetPlan.Role.Hold => T("Move it onto an objective early and stay there, in cover if you can. Leave the chasing to others.", "Muévela pronto a un objetivo y quédate ahí, en cobertura si puedes. Deja que otras unidades persigan al rival."),
             GetPlan.Role.Fight => T("Keep it out of sight while it gets closer, then charge. In the open it gets shot before it can fight.", "Mantenla fuera de la vista mientras se acerca, y luego carga. Al descubierto, le disparan antes de que pueda combatir."),
             GetPlan.Role.Shoot when unit.Weapons.Where(w => !w.Melee && w.Count > 0)
-                .MaxBy(w => UnitGuide.Damage(w, UnitGuide.ArmoredSquad)) is { Range: <= 12 } gun =>
+                .MaxBy(w => (UnitGuide.Damage(w, UnitGuide.ArmoredSquad), w.Range)) is { Range: <= 12 } gun =>
                 T($"Its strongest gun only reaches {gun.Range}\". Get close first, in a transport or behind terrain, and then shoot.", $"Su arma más fuerte solo alcanza {gun.Range}\". Primero acércate, en un transporte o detrás del terreno, y luego dispara."),
             _ => T("Find a place in cover with a good view, and shoot every turn. Keep other units between it and enemies who want to fight.", "Busca un lugar en cobertura con buena vista y dispara cada turno. Mantén otras unidades entre ella y los enemigos que quieren combatir."),
         };

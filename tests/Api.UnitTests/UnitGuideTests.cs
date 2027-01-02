@@ -1,3 +1,4 @@
+using Api.Common;
 using Api.Features.Armies;
 using Xunit;
 
@@ -103,6 +104,8 @@ public sealed class UnitGuideTests
         Assert.All(Guide.Weapons.SelectMany(w => w.Stats).Concat(Guide.Stats), s => Assert.NotEmpty(s.Means));
         Assert.All(Guide.Weapons, w => Assert.NotEmpty(w.InWords));
         Assert.StartsWith("Roll 5 dice.", Weapon("Test Claw").InWords);
+        Assert.Equal("6 attacks. Every attack hits, up to 12\" away. Roll them all to wound.", Weapon("Test Sprayer").InWords);
+        Assert.EndsWith("Against 5 or more models, BLAST adds dice.", Weapon("Test Cannon - Calm").InWords);
     }
 
     [Fact]
@@ -111,23 +114,55 @@ public sealed class UnitGuideTests
         Assert.Equal([("Damaged 4", null), ("Deadly Demise D3", "24.08")], Guide.Core.Select(c => (c.Name, c.Rule)));
         Assert.Contains("D3 mortal wounds", Guide.Core[1].Means);
         Assert.Equal(["Harder to hurt with big guns.", null], Guide.Abilities.Select(a => a.Plain));
-        Assert.Contains("This ability doesn't work against VEHICLE.", Weapon("Test Sprayer").Keywords[1].Means);
+        Assert.Contains("It doesn't work against vehicles.", Weapon("Test Sprayer").Keywords[1].Means);
     }
 
     [Fact]
-    public void Every_ability_is_explained_once_with_the_weapons_that_have_it()
+    public void The_best_target_is_never_one_the_weapon_is_no_use_against()
     {
-        var explained = Guide.Explained;
+        var unit = Army.Units[0] with { Weapons = [new("Long Shot", 48, 1, 3, 8, 0, 12) { Count = 1 }] };
+        var against = UnitGuide.For(Army with { Units = [unit] }, unit.Id).Must().Weapons.First(w => w.Name == "Long Shot").Against;
 
-        Assert.Equal(
-            ["Test Shield", "Test Repair (Once per battle)", "Damaged 4", "Deadly Demise D3", "BLAST 1", "HAZARDOUS"],
-            explained.Select(e => e.Name));
-        Assert.Equal(["Test Cannon - Calm", "Test Cannon - Hot"], explained[4].Weapons);
-        Assert.Equal(("24.05", null), (explained[4].Rule, explained[4].Text));
-        Assert.Contains("Test Cannon - Calm", explained[4].Example!.Text);
-        Assert.All(explained.Take(4), e => Assert.Empty(e.Weapons));
-        Assert.Equal(6, explained[3].Example!.Dice![0].Value);
+        Assert.Equal(GetUnit.Strength.None, against[3].Strength); // one wound in nine, but then the whole vehicle
+        Assert.NotEqual(GetUnit.Strength.None, against.Single(a => a.Best).Strength);
     }
+
+    [Fact]
+    public void A_word_that_only_the_printed_text_has_is_explained_too()
+    {
+        var army = Army with { Notes = ArmyNotes.Read("""{ "abilities": { "Test Repair (Once per battle)": "It can mend itself." } }""").Must() };
+        var repair = UnitGuide.For(army, Army.Units[0].Id).Must().Explained.Single(e => e.Name.StartsWith("Test Repair", StringComparison.Ordinal));
+
+        Assert.Equal(("It can mend itself.", "D3"), (repair.Means, repair.Words.Single().Name)); // printed: "Heal D3 wounds"
+    }
+
+    [Fact]
+    public void Abilities_of_a_weapon_stand_with_that_weapon_only()
+    {
+        Assert.Equal(["Test Shield", "Test Repair (Once per battle)", "Damaged 4", "Deadly Demise D3"], Guide.Explained.Select(e => e.Name));
+        Assert.Equal(6, Guide.Explained[3].Example!.Dice![0].Value);
+
+        var blast = Weapon("Test Cannon - Calm").Keywords.Single();
+        Assert.Equal(("BLAST 1", "24.05"), (blast.Name, blast.Rule));
+        Assert.Contains("That is the 1 in the name.", blast.Means);
+        Assert.Equal("D3+4 dice", blast.Example!.Sums![1].Result); // the numbers of this weapon: D3+3, and 1 more
+    }
+
+    [Fact]
+    public void A_weapon_with_modes_is_one_weapon()
+    {
+        Assert.Equal([("Test Cannon", "Calm"), ("Test Cannon", "Hot"), ("Test Claw", null)], Guide.Weapons.Take(3).Select(w => (w.Weapon, w.Mode)));
+    }
+
+    [Fact]
+    public void Explanations_bring_the_words_a_beginner_does_not_know()
+    {
+        Assert.Equal(["Mortal wounds", "D3"], Guide.Explained[3].Words.Select(w => w.Name));
+        Assert.Empty(Guide.Explained[0].Words);
+    }
+
+    [Fact]
+    public void Nobody_is_sent_back_to_the_page_they_are_on() => Assert.DoesNotContain("datasheet", Guide.Core[0].Means);
 
     [Fact]
     public void A_note_adds_plain_words_and_an_example_to_an_ability_of_the_datasheet()
@@ -140,6 +175,27 @@ public sealed class UnitGuideTests
         Assert.Equal((null, null), (repair.Means, repair.Example));
     }
 
+    private static double[] Averages(string weapon, Unit? unit = null)
+    {
+        UnitGuide.Target[] targets = [UnitGuide.LightInfantry, UnitGuide.ArmoredSquad, new("Heavy", 5, new(0, 5, 2, 3, 0, 0, 4)) { Keywords = ["INFANTRY"] }, UnitGuide.BigVehicle];
+        var profile = (unit ?? Army.Units[0]).Weapons.Concat((unit ?? Army.Units[0]).Sheet.Weapons).First(w => w.Name == weapon);
+        return [.. targets.Select(t => Math.Round(UnitGuide.Damage(profile, t), 1))];
+    }
+
+    [Fact]
+    public void The_page_says_what_usually_happens_in_models_or_wounds()
+    {
+        var claw = Weapon("Test Claw").Against;
+
+        // 5 attacks that hurt about half of the time: 3 soldiers of 10, 2 of 5, 1 of 5 with three wounds, and 3 wounds of 12.
+        Assert.Equal(["Usually removes 3 of 10 models", "Usually removes 2 of 5 models", "Usually removes 1 of 5 models", "Usually takes 3 of its 12 wounds"], claw.Select(a => a.Result));
+        Assert.Equal([GetUnit.Strength.Fair, GetUnit.Strength.Fair, GetUnit.Strength.Weak, GetUnit.Strength.Fair], claw.Select(a => a.Strength));
+        Assert.Equal([false, true, false, false], claw.Select(a => a.Best)); // 37% of the squad on average, the largest share
+        Assert.Equal("10 models with 1 wound each. Toughness 3, save 5+.", claw[0].Facts);
+        Assert.Equal("5 models with 3 wounds each. Toughness 5, save 2+, or 4+ whatever the AP.", claw[2].Facts);
+        Assert.Equal("1 model with 12 wounds. Toughness 10, save 3+.", claw[3].Facts);
+    }
+
     [Fact]
     public void Averages_are_worked_out_by_hand_here()
     {
@@ -148,17 +204,16 @@ public sealed class UnitGuideTests
         // Armored squad   T4 SV3+ W2:  wound 5/6, save 5+,          5 × 4/6 × 5/6 × 4/6 × 2 = 3.7
         // Heavy infantry  T5 SV2+ 4++: wound 5/6, save 4+,          5 × 4/6 × 5/6 × 3/6 × 3 = 4.2
         // Big vehicle     T10 SV3+ W12: wound 4/6, save 5+,         5 × 4/6 × 4/6 × 4/6 × 3 = 4.4
-        Assert.Equal([2.8, 3.7, 4.2, 4.4], Weapon("Test Claw").Against.Select(a => a.Damage));
-        Assert.Equal([false, false, false, true], Weapon("Test Claw").Against.Select(a => a.Best));
+        Assert.Equal([2.8, 3.7, 4.2, 4.4], Averages("Test Claw"));
 
         // Lance: one attack, 4/6 hit, 5/6 wound, no save at AP-3 against SV5+. D3+3 is 4, 5 or 6, capped at 1 and 2 wounds.
         // T10: S14 wounds on 3+, save 6+, 4/6 × 4/6 × 5/6 × 5 = 1.9
-        Assert.Equal([0.6, 0.9, 0.8, 1.9], Weapon("Test Lance").Against.Select(a => a.Damage));
+        Assert.Equal([0.6, 0.9, 0.8, 1.9], Averages("Test Lance"));
 
         // Cannon: D3+3 is 5 attacks on average, and one more for each 5 models. The squads have 10, 5 and 5 models.
         // 7 × 4/6 × 5/6 × 1 × 1 = 3.9;  6 × 4/6 × 5/6 × 5/6 × 2 = 5.6 (SV3+ at AP-3 is 6+)
         // 6 × 4/6 × 4/6 × 3/6 × 2 = 2.7;  5 × 4/6 × 2/6 × 5/6 × 2 = 1.9
-        Assert.Equal([3.9, 5.6, 2.7, 1.9], Weapon("Test Cannon - Calm").Against.Select(a => a.Damage));
+        Assert.Equal([3.9, 5.6, 2.7, 1.9], Averages("Test Cannon - Calm"));
 
         Assert.Equal(["DEVASTATING WOUNDS: NON-VEHICLE"], Weapon("Test Sprayer").NotCounted);
         Assert.Empty(Weapon("Test Lance").NotCounted);
@@ -172,16 +227,14 @@ public sealed class UnitGuideTests
             - HUNTER: MONSTER/VEHICLE Test Hook: Range Melee | A 2 | WS 4+ | S 8 | AP -2 | D 2
             - Test Claw:
             """);
-        var weapons = UnitGuide.For(ArmyListReader.Read(List, [DatasheetReader.Read(sheet)!]), "test-walker").Must().Weapons;
+        var unit = ArmyListReader.Read(List, [DatasheetReader.Read(sheet)!]).Units[0];
 
         // 12 × (4/6 + 2/6) = 12 hits on a squad. T3: 12 × 5/6 × 5/6 = 8.3;  T4: 12 × 4/6 × 3/6 = 4;  T5: 12 × 4/6 × 2/6 = 2.7
         // A vehicle gets no extra hits: 8 × 2/6 × 3/6 = 1.3
-        Assert.Equal([8.3, 4, 2.7, 1.3], weapons.Single(w => w.Name == "Test Gatling").Against.Select(a => a.Damage));
+        Assert.Equal([8.3, 4, 2.7, 1.3], Averages("Test Gatling", unit));
 
         // The hook may only attack the vehicle: 2 × 3/6 × 2/6 × 4/6 × 2 = 0.4
-        var hook = weapons.Single(w => w.Name == "Test Hook");
-        Assert.Equal([0, 0, 0, 0.4], hook.Against.Select(a => a.Damage));
-        Assert.Equal("HUNTER: MONSTER/VEHICLE", hook.Keywords.Single().Name);
+        Assert.Equal([0, 0, 0, 0.4], Averages("Test Hook", unit));
     }
 
     [Fact]
@@ -212,7 +265,7 @@ public sealed class UnitGuideTests
     [InlineData("RAPID FIRE 2", "24.30", "2 more dice")]
     [InlineData("ANTI-FLY 2+", "24.03", "critical wound")]
     [InlineData("Feel No Pain 5+", "24.12", "On 5+")]
-    [InlineData("BLAST", "24.05", "1 more dice ")]
+    [InlineData("BLAST", "24.05", "rolls 1 more dice.")]
     [InlineData("MADE UP", null, "no explanation yet")]
     public void Explains_a_printed_ability(string printed, string? rule, string means)
     {
@@ -220,5 +273,23 @@ public sealed class UnitGuideTests
 
         Assert.Equal((printed, rule), (keyword.Name, keyword.Rule));
         Assert.Contains(means, keyword.Means);
+    }
+
+    /// <summary>Limits that a beginner would find out at the table, in the middle of an argument. Checked against the official rules v1.7.</summary>
+    [Theory]
+    [InlineData("DAMAGED 4", "subtract 1 from the hit rolls", "resta 1 a las tiradas para impactar")]
+    [InlineData("BLAST 1", "can't aim it at a unit that is in combat", "no puedes apuntarle a una unidad trabada en combate")]
+    [InlineData("CLEAVE 1", "If all its attacks go to one unit", "Si todos sus ataques van a una sola unidad")]
+    [InlineData("HEAVY", "your own Shooting phase", "tu propia fase de Disparo")]
+    [InlineData("INDIRECT FIRE", "Only a 6 hits", "Solo un 6 impacta")]
+    [InlineData("STEALTH", "If every model in it has Stealth", "Si todas sus miniaturas tienen Stealth")]
+    [InlineData("INFILTRATORS", "Every model in the unit needs Infiltrators", "Todas sus miniaturas necesitan Infiltrators")]
+    [InlineData("DEEP STRIKE", "Every model in the unit needs Deep Strike", "Todas sus miniaturas necesitan Deep Strike")]
+    [InlineData("SCOUTS 6\"", "Every model in the unit needs Scouts", "Todas sus miniaturas necesitan Scouts")]
+    [InlineData("PISTOL", "at the enemies it is fighting", "contra los enemigos con los que pelea")]
+    public void An_ability_names_its_limit(string printed, string english, string spanish)
+    {
+        Assert.Contains(english, KeywordLibrary.Explain(printed).Means);
+        Assert.Contains(spanish, Helpers.In(Language.Spanish, () => KeywordLibrary.Explain(printed).Means));
     }
 }

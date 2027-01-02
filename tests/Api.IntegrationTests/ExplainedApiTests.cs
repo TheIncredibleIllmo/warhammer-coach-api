@@ -40,16 +40,17 @@ public sealed class ExplainedApiTests(ApiFixture api) : IClassFixture<ApiFixture
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task The_practice_walker_lists_each_ability_with_its_weapons_and_rule_section()
+    public async Task The_practice_walker_lists_its_own_abilities_and_each_weapon_has_its_own()
     {
         var unit = await _client.GetFromJsonAsync<JsonElement>(Walker, Ct);
         Assert.Equal("Iron Walker", unit.GetProperty("name").GetString());
         Assert.Collection(unit.GetProperty("explained").EnumerateArray(),
-            repair => AssertAbility(repair, ("Practice Repair", null), []),
-            demise => AssertAbility(demise, ("Deadly Demise 1", "24.08"), []),
-            linked => AssertAbility(linked, ("TWIN-LINKED", "24.38"), ["Twin Cannon"]),
-            sustained => AssertAbility(sustained, ("SUSTAINED HITS 1", "24.36"), ["Twin Cannon"]),
-            torrent => AssertAbility(torrent, ("TORRENT", "24.37"), ["Fire Spout"]));
+            repair => AssertAbility(repair, "Practice Repair", null),
+            demise => AssertAbility(demise, "Deadly Demise 1", "24.08"));
+        Assert.Collection(OnWeapon(unit, "Twin Cannon"),
+            linked => AssertAbility(linked, "TWIN-LINKED", "24.38"),
+            sustained => AssertAbility(sustained, "SUSTAINED HITS 1", "24.36"));
+        Assert.Collection(OnWeapon(unit, "Fire Spout"), torrent => AssertAbility(torrent, "TORRENT", "24.37"));
     }
 
     [Theory]
@@ -59,9 +60,9 @@ public sealed class ExplainedApiTests(ApiFixture api) : IClassFixture<ApiFixture
     {
         var (repairText, means, exampleText, miss, wound) = language == "es-419"
             ? ("Una vez por partida, repara una herida.", "Puedes volver a tirar una tirada para herir fallada.",
-                "Contra T6, un 3 falla al tirar para herir con Twin Cannon. Si vuelves a tirar y sacas un 4, hieres.", "No hiere", "Herida normal")
+                "Contra un enemigo con resistencia 6 (T6), un 3 falla al tirar para herir con Twin Cannon. Si vuelves a tirar y sacas un 4, hieres.", "No hiere", "Herida normal")
             : ("Once per battle, repair one wound.", "You may roll a failed wound roll again.",
-                "Against T6, a 3 on the wound roll with Twin Cannon fails. If you roll again and get a 4, you wound.", "No wound", "Normal wound");
+                "Against an enemy with toughness 6 (T6), a 3 on the wound roll with Twin Cannon fails. If you roll again and get a 4, you wound.", "No wound", "Normal wound");
         using var request = new HttpRequestMessage(HttpMethod.Get, Walker);
         request.Headers.Add("Accept-Language", language);
         using var response = await _client.SendAsync(request, Ct);
@@ -71,14 +72,13 @@ public sealed class ExplainedApiTests(ApiFixture api) : IClassFixture<ApiFixture
 
         var repair = explained.Single(ability => ability.GetProperty("name").GetString() == "Practice Repair");
         Assert.Equal(repairText, repair.GetProperty("text").GetString());
-        var linked = explained.Single(ability => ability.GetProperty("name").GetString() == "TWIN-LINKED");
-        AssertAbility(linked, ("TWIN-LINKED", "24.38"), ["Twin Cannon"]);
+        var linked = OnWeapon(unit, "Twin Cannon").Single(ability => ability.GetProperty("name").GetString() == "TWIN-LINKED");
         Assert.Equal(means, linked.GetProperty("means").GetString());
         var example = linked.GetProperty("example");
         Assert.Equal(exampleText, example.GetProperty("text").GetString());
         Assert.Equal([(3, false, miss), (4, true, wound)], example.GetProperty("dice").EnumerateArray()
             .Select(die => (die.GetProperty("value").GetInt32(), die.GetProperty("works").GetBoolean(), die.GetProperty("note").GetString())));
-        Assert.Equal(JsonValueKind.Null, example.GetProperty("bars").ValueKind);
+        Assert.Equal(JsonValueKind.Null, example.GetProperty("sums").ValueKind);
         Assert.Equal(JsonValueKind.Null, example.GetProperty("distance").ValueKind);
     }
 
@@ -88,19 +88,34 @@ public sealed class ExplainedApiTests(ApiFixture api) : IClassFixture<ApiFixture
         var unit = await _client.GetFromJsonAsync<JsonElement>(Walker, Ct);
         Assert.Collection(unit.GetProperty("explained").EnumerateArray(),
             repair => Assert.Equal(JsonValueKind.Null, repair.GetProperty("example").ValueKind),
-            demise => AssertPicture(demise, "dice"),
-            linked => AssertPicture(linked, "dice"),
-            sustained => AssertPicture(sustained, "dice"),
-            torrent => AssertPicture(torrent, "bars"));
+            demise => AssertPicture(demise, "dice"));
+        Assert.All(OnWeapon(unit, "Twin Cannon"), ability => AssertPicture(ability, "dice"));
+        Assert.All(OnWeapon(unit, "Fire Spout"), ability => AssertPicture(ability, "sums"));
     }
 
     [Fact]
-    public async Task A_shared_weapon_ability_appears_once_and_a_spare_weapons_ability_is_omitted()
+    public async Task A_shared_weapon_ability_stands_with_each_weapon_and_uses_its_name()
     {
         var unit = await GetScoutAsync("{}");
-        Assert.Collection(unit.GetProperty("explained").EnumerateArray(),
-            signal => AssertAbility(signal, ("Spring Signal", null), []),
-            linked => AssertAbility(linked, ("TWIN-LINKED", "24.38"), ["Gear Launcher", "Cog Thrower"]));
+        Assert.Collection(unit.GetProperty("explained").EnumerateArray(), signal => AssertAbility(signal, "Spring Signal", null));
+        foreach (var weapon in new[] { "Gear Launcher", "Cog Thrower" })
+            Assert.Contains(weapon, OnWeapon(unit, weapon).Single().GetProperty("example").GetProperty("text").GetString());
+    }
+
+    [Fact]
+    public async Task A_word_of_the_army_comes_with_its_choices()
+    {
+        var unit = await GetScoutAsync("""
+            {
+              "abilities": { "Spring Signal": "The scout picks a bell tune." },
+              "words": [{ "name": "Bell tunes", "means": "A tune for the crew.", "forms": ["bell tune"],
+                          "choices": [{ "name": "Fast", "means": "Walk farther" }, { "name": "Slow", "means": "Aim better" }] }]
+            }
+            """);
+        var word = unit.GetProperty("explained")[0].GetProperty("words").EnumerateArray().Single();
+
+        Assert.Equal("Bell tunes", word.GetProperty("name").GetString());
+        Assert.Equal(["Fast", "Slow"], word.GetProperty("choices").EnumerateArray().Select(choice => choice.GetProperty("name").GetString()));
     }
 
     [Theory]
@@ -128,7 +143,7 @@ public sealed class ExplainedApiTests(ApiFixture api) : IClassFixture<ApiFixture
         Assert.Equal((6d, 12d, "Heard", "Silent"), (distance.GetProperty("mark").GetDouble(),
             distance.GetProperty("end").GetDouble(), distance.GetProperty("near").GetString(), distance.GetProperty("far").GetString()));
         Assert.Equal(JsonValueKind.Null, example.GetProperty("dice").ValueKind);
-        Assert.Equal(JsonValueKind.Null, example.GetProperty("bars").ValueKind);
+        Assert.Equal(JsonValueKind.Null, example.GetProperty("sums").ValueKind);
     }
 
     [Theory]
@@ -180,18 +195,21 @@ public sealed class ExplainedApiTests(ApiFixture api) : IClassFixture<ApiFixture
         }
     }
 
-    private static void AssertAbility(JsonElement ability, (string Name, string? Rule) identity, string[] weapons)
+    private static IEnumerable<JsonElement> OnWeapon(JsonElement unit, string name) =>
+        unit.GetProperty("weapons").EnumerateArray().Single(weapon => weapon.GetProperty("name").GetString() == name)
+            .GetProperty("keywords").EnumerateArray();
+
+    private static void AssertAbility(JsonElement ability, string name, string? rule)
     {
-        Assert.Equal(identity.Name, ability.GetProperty("name").GetString());
-        Assert.Equal(identity.Rule, ability.GetProperty("rule").GetString());
-        Assert.Equal(weapons, ability.GetProperty("weapons").EnumerateArray().Select(weapon => weapon.GetString()));
+        Assert.Equal(name, ability.GetProperty("name").GetString());
+        Assert.Equal(rule, ability.GetProperty("rule").GetString());
     }
 
     private static void AssertPicture(JsonElement ability, string picture)
     {
         var example = ability.GetProperty("example");
         Assert.Equal(picture == "dice" ? JsonValueKind.Array : JsonValueKind.Null, example.GetProperty("dice").ValueKind);
-        Assert.Equal(picture == "bars" ? JsonValueKind.Array : JsonValueKind.Null, example.GetProperty("bars").ValueKind);
+        Assert.Equal(picture == "sums" ? JsonValueKind.Array : JsonValueKind.Null, example.GetProperty("sums").ValueKind);
         Assert.Equal(JsonValueKind.Null, example.GetProperty("distance").ValueKind);
     }
 }

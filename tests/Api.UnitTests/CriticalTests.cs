@@ -85,12 +85,14 @@ public sealed class CriticalTests
     [Fact]
     public void The_unit_page_counts_them()
     {
-        var plain = Page(Plain);
         var lethal = Page(Plain with { Lethal = true, Abilities = ["LETHAL HITS"] });
         var devastating = Page(Plain with { Devastating = true, Abilities = ["DEVASTATING WOUNDS"] });
 
-        Assert.All(lethal.Against.Zip(plain.Against), pair => Assert.True(pair.First.Damage > pair.Second.Damage));
-        Assert.All(devastating.Against.Zip(plain.Against), pair => Assert.True(pair.First.Damage > pair.Second.Damage));
+        Assert.All(new[] { UnitGuide.LightInfantry, UnitGuide.ArmoredSquad, UnitGuide.BigVehicle }, target =>
+        {
+            Assert.True(UnitGuide.Damage(Plain with { Lethal = true }, target) > UnitGuide.Damage(Plain, target));
+            Assert.True(UnitGuide.Damage(Plain with { Devastating = true }, target) > UnitGuide.Damage(Plain, target));
+        });
         Assert.Empty(lethal.NotCounted);
         Assert.Empty(devastating.NotCounted);
 
