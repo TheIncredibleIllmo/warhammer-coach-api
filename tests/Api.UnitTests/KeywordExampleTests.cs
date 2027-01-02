@@ -71,7 +71,7 @@ public sealed class KeywordExampleTests
         Assert.Equal(("D6 attacks + 1 from BLAST", "D6+1 dice"), (one[1].Item2, one[1].Item3));
 
         var five = Sums(Of("BLAST 1", Rifle with { RolledAttacks = "D3+3" }));
-        Assert.Equal(("(D3+3 attacks + 1 from BLAST) × 5 weapons", "5 × D3+4 dice"), (five[1].Item2, five[1].Item3));
+        Assert.Equal(("(D3+3 attacks + 1 from BLAST) × 5 weapons", "5 × (D3+4) dice"), (five[1].Item2, five[1].Item3));
     }
 
     [Fact]
@@ -142,6 +142,7 @@ public sealed class KeywordExampleTests
         Assert.Equal([("You shoot with one", "1 attack", "1 hit")], Sums(Of("TORRENT", spray with { Count = 1, Attacks = 1 })));
         Assert.DoesNotContain("BLAST", Of("TORRENT", spray).Text);
         Assert.Contains("BLAST", Of("TORRENT", spray with { Blast = 1 }).Text); // those dice come first
+        Assert.Equal([("You shoot with all 5 at 4 enemy models", "3 attacks × 5 weapons", "15 hits")], Sums(Of("TORRENT", spray with { Blast = 1 })));
     }
 
     [Fact]
@@ -149,6 +150,13 @@ public sealed class KeywordExampleTests
     {
         Assert.Equal("2 + 1 = 3: hit", Of("HEAVY", Rifle).Dice![1].Note);
         Assert.Equal("3 + 1 = 4: wound", Of("LANCE", Rifle).Dice![1].Note);
+    }
+
+    [Fact]
+    public void Infiltrators_also_measure_to_the_deployment_zone()
+    {
+        Assert.Contains("deployment zone", Of("INFILTRATORS", null).Text);
+        Assert.DoesNotContain("deployment zone", Of("DEEP STRIKE", null).Text);
     }
 
     [Fact]

@@ -109,7 +109,7 @@ public static class KeywordExamples
 
         var total = rolled is null ? (((decimal)fixedValue + bonus.Extra) * count).ToString(CultureInfo.InvariantCulture)
             : bonus.Extra == 0 ? baseAmount : $"{baseAmount.Split('+', 2)[0]}+{rolled.Plus + bonus.Extra}";
-        if (rolled is not null && count > 1) total = $"{count} × {total}";
+        if (rolled is not null && count > 1) total = total.Contains('+') ? $"{count} × ({total})" : $"{count} × {total}";
 
         var result = bonus.Name switch
         {
@@ -144,6 +144,7 @@ public static class KeywordExamples
     {
         var when = weapon.Count <= 1 ? T("You shoot with one", "Disparas con una")
             : T($"You shoot with all {weapon.Count}", $"Disparas con las {weapon.Count}");
+        if (weapon.Blast > 0) when += T(" at 4 enemy models", " a 4 miniaturas enemigas");
         var sum = WorkedSum(when, ("TORRENT", 0), weapon);
         if (sum is null) return null;
 
@@ -229,7 +230,7 @@ public static class KeywordExamples
 
     private static Example? Core(string name, string value) => name switch
     {
-        "DEEP STRIKE" or "INFILTRATORS" when value.Length == 0 => SetupDistance(),
+        "DEEP STRIKE" or "INFILTRATORS" when value.Length == 0 => SetupDistance(name),
         "LONE OPERATIVE" when value.Length == 0 => LoneOperative(12),
         "LONE OPERATIVE" when Inches(value) > 0 => LoneOperative(Inches(value)),
         "DEADLY DEMISE" when Positive(value) > 0 || RolledNumber.Parse(value) is not null => new(T(
@@ -250,9 +251,11 @@ public static class KeywordExamples
         _ => null,
     };
 
-    private static Example SetupDistance() => new(T(
-        "Measure to the closest enemy model before you place the unit.",
-        "Mide hasta la miniatura enemiga más cercana antes de colocar la unidad."))
+    private static Example SetupDistance(string name) => new(name == "INFILTRATORS"
+        ? T("Measure to the closest enemy model and to your opponent's deployment zone. The shorter distance counts.",
+            "Mide hasta la miniatura enemiga más cercana y hasta la zona de despliegue rival. Cuenta la distancia más corta.")
+        : T("Measure to the closest enemy model before you place the unit.",
+            "Mide hasta la miniatura enemiga más cercana antes de colocar la unidad."))
     {
         Distance = new(8, 24, T("Too close to place", "Demasiado cerca"), T("Can place here", "Puedes colocarla aquí")),
     };

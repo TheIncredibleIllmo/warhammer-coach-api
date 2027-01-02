@@ -81,6 +81,14 @@ public sealed class ArmyPlanTests
     }
 
     [Fact]
+    public void Of_two_equally_strong_guns_the_longer_one_decides()
+    {
+        var shooter = Squad("Rifles", Rifle with { Name = "Short", Range = 8, Count = 4 }, Rifle with { Name = "Long", Range = 24, Count = 4 }) with { Models = 3 };
+
+        Assert.StartsWith("Find a place in cover with a good view", Plan(Squad("Holders"), shooter).Jobs[1].Do);
+    }
+
+    [Fact]
     public void Damage_checks_keep_the_totals_and_name_the_first_of_the_best_units()
     {
         var gun = Lance with { Attacks = 12, Damage = 1, Torrent = true };

@@ -118,6 +118,15 @@ public sealed class UnitGuideTests
     }
 
     [Fact]
+    public void A_word_that_only_the_printed_text_has_is_explained_too()
+    {
+        var army = Army with { Notes = ArmyNotes.Read("""{ "abilities": { "Test Repair (Once per battle)": "It can mend itself." } }""").Must() };
+        var repair = UnitGuide.For(army, Army.Units[0].Id).Must().Explained.Single(e => e.Name.StartsWith("Test Repair", StringComparison.Ordinal));
+
+        Assert.Equal(("It can mend itself.", "D3"), (repair.Means, repair.Words.Single().Name)); // printed: "Heal D3 wounds"
+    }
+
+    [Fact]
     public void Abilities_of_a_weapon_stand_with_that_weapon_only()
     {
         Assert.Equal(["Test Shield", "Test Repair (Once per battle)", "Damaged 4", "Deadly Demise D3"], Guide.Explained.Select(e => e.Name));

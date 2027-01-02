@@ -65,7 +65,7 @@ public static partial class UnitGuide
     {
         var means = notes.Abilities.GetValueOrDefault(name);
         var example = notes.Examples.GetValueOrDefault(name);
-        return new(name, means) { Text = printed, Example = example, Words = Glossary.In(notes, means ?? printed, example?.Text) };
+        return new(name, means) { Text = printed, Example = example, Words = Glossary.In(notes, means, printed, example?.Text) };
     }
 
     private static GetUnit.Explained FromRules(string name, ArmyNotes notes)
