@@ -51,6 +51,76 @@ public sealed class ArmyPlanTests
         Assert.False(plan.Checks[0].Covered);
     }
 
+    [Theory]
+    [InlineData(8)]
+    [InlineData(12)]
+    public void Shoot_advice_uses_the_range_of_the_most_damaging_carried_gun(int range)
+    {
+        var shooter = Squad("Flame Squad", Rifle, Rifle with { Name = "Flamer", Range = range, Count = 4 },
+            Lance with { Count = 0 }) with
+        { Models = 3 };
+        var army = new Army("Test", true, [Squad("Holders"), shooter]);
+        var job = ArmyPlan.For(army).Jobs[1];
+        var spanish = Helpers.In(Language.Spanish, () => ArmyPlan.For(army).Jobs[1]);
+
+        Assert.Equal(Role.Shoot, job.Role);
+        Assert.Equal($"Its guns only reach {range}\". Get close first, in a transport or behind terrain, and then shoot.", job.Do);
+        Assert.Equal($"Sus armas solo alcanzan {range}\". Primero acércate, en un transporte o detrás del terreno, y luego dispara.", spanish.Do);
+    }
+
+    [Fact]
+    public void Shoot_advice_keeps_the_good_view_when_the_strongest_gun_reaches_past_twelve()
+    {
+        var shooter = Squad("Rifles", Rifle with { Range = 13, Count = 4 },
+            Rifle with { Name = "Sidearm", Range = 8 }) with
+        { Models = 3 };
+        var job = Plan(Squad("Holders"), shooter).Jobs[1];
+
+        Assert.Equal(Role.Shoot, job.Role);
+        Assert.StartsWith("Find a place in cover with a good view", job.Do);
+    }
+
+    [Fact]
+    public void Damage_checks_keep_the_totals_and_name_the_first_of_the_best_units()
+    {
+        var gun = Lance with { Attacks = 12, Damage = 1, Torrent = true };
+        var army = new Army("Test", true, [Squad("Scouts", Knife), Squad("Flame Squad", gun), Squad("Backup", gun)]);
+        var checks = ArmyPlan.For(army).Checks;
+        var spanish = Helpers.In(Language.Spanish, () => ArmyPlan.For(army).Checks);
+
+        Assert.True(checks[0].Covered);
+        Assert.True(checks[1].Covered);
+        Assert.Contains("they usually take 13 wounds", checks[0].Answer);
+        Assert.Contains("they usually remove 20 light soldiers", checks[1].Answer);
+        Assert.Contains("Your best unit for this is Flame Squad: about 7 on its own.", checks[0].Answer);
+        Assert.Contains("Your best unit for this is Flame Squad: about 10 on its own.", checks[1].Answer);
+        Assert.Contains("Tu mejor unidad para esto es Flame Squad: unos 7 por sí sola.", spanish[0].Answer);
+        Assert.Contains("Tu mejor unidad para esto es Flame Squad: unos 10 por sí sola.", spanish[1].Answer);
+    }
+
+    [Fact]
+    public void Damage_checks_omit_the_best_unit_sentence_when_its_damage_rounds_to_zero()
+    {
+        var checks = Plan(Squad("Scouts", Knife)).Checks;
+
+        Assert.Equal(["Scouts"], checks[0].Units);
+        Assert.Equal(["Scouts"], checks[1].Units);
+        Assert.DoesNotContain("Your best unit", checks[0].Answer);
+        Assert.DoesNotContain("Your best unit", checks[1].Answer);
+    }
+
+    [Fact]
+    public void Hold_reason_explains_oc_in_both_languages()
+    {
+        var army = new Army("Test", true, [Squad("Holders")]);
+        var job = Assert.Single(ArmyPlan.For(army).Jobs);
+        var spanish = Helpers.In(Language.Spanish, () => Assert.Single(ArmyPlan.For(army).Jobs));
+
+        Assert.Equal(Role.Hold, job.Role);
+        Assert.Equal("5 models with OC 2 count 10 on an objective. OC is how much each model counts there.", job.Why);
+        Assert.Equal("5 miniaturas con OC 2 cuentan 10 en un objetivo. OC es cuánto cuenta cada miniatura ahí.", spanish.Why);
+    }
+
     [Fact]
     public void A_list_with_big_guns_and_many_squads_is_ready_for_everything()
     {
