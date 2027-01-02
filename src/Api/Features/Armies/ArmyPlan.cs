@@ -74,7 +74,7 @@ public static class ArmyPlan
             GetPlan.Role.Fight => T("Keep it out of sight while it gets closer, then charge. In the open it gets shot before it can fight.", "Mantenla fuera de la vista mientras se acerca, y luego carga. Al descubierto, le disparan antes de que pueda combatir."),
             GetPlan.Role.Shoot when unit.Weapons.Where(w => !w.Melee && w.Count > 0)
                 .MaxBy(w => UnitGuide.Damage(w, UnitGuide.ArmoredSquad)) is { Range: <= 12 } gun =>
-                T($"Its guns only reach {gun.Range}\". Get close first, in a transport or behind terrain, and then shoot.", $"Sus armas solo alcanzan {gun.Range}\". Primero acércate, en un transporte o detrás del terreno, y luego dispara."),
+                T($"Its strongest gun only reaches {gun.Range}\". Get close first, in a transport or behind terrain, and then shoot.", $"Su arma más fuerte solo alcanza {gun.Range}\". Primero acércate, en un transporte o detrás del terreno, y luego dispara."),
             _ => T("Find a place in cover with a good view, and shoot every turn. Keep other units between it and enemies who want to fight.", "Busca un lugar en cobertura con buena vista y dispara cada turno. Mantén otras unidades entre ella y los enemigos que quieren combatir."),
         };
         return new(unit.Id, unit.Name, role) { Why = why, Do = advice };
