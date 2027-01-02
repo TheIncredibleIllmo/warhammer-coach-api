@@ -5,14 +5,17 @@ namespace Api.Features.Armies;
 /// <summary>What one weapon profile usually does to a target in one turn, worked out from the chance of every result.</summary>
 public static class UsualDamage
 {
-    /// <summary>
-    /// The largest number that goes in at least half of all cases: models of a squad, or wounds when the target is one model.
-    /// Counts all the weapons of the profile together.
-    /// </summary>
-    public static int Removed(Weapon weapon, UnitGuide.Target target)
+    /// <summary>Models of a squad, or wounds when the target is one model. Never more than the target has.</summary>
+    /// <param name="Usual">The largest number in at least half of all cases.</param>
+    /// <param name="Lucky">The largest number in at least one of six cases, as likely as rolling a 6.</param>
+    /// <param name="Share">The average part of the target that goes, from 0 to 1.</param>
+    public sealed record Outcome(int Usual, int Lucky, double Share);
+
+    /// <summary>Counts all the weapons of the profile together.</summary>
+    public static Outcome For(Weapon weapon, UnitGuide.Target target)
     {
         if (!UnitGuide.Readable(weapon) || UnitGuide.Against(weapon, target) is not { } effective || target.Wounds <= 0)
-            return 0;
+            return new(0, 0, 0);
 
         var attacks = Outcomes(weapon.RolledAttacks, weapon.Attacks, weapon.Blast * (target.Models / 5));
         var damage = Outcomes(weapon.RolledDamage, weapon.Damage);
@@ -24,8 +27,9 @@ public static class UsualDamage
         for (var copy = 0; copy < Math.Max(1, weapon.Count); copy++)
             wounds = AfterRoll(wounds, attacks, perDie);
 
-        var usual = UsualWounds(wounds);
-        return target.Models == 1 ? usual : usual / target.Stats.Wounds;
+        var (size, each) = target.Models == 1 ? (target.Wounds, 1) : (target.Models, target.Stats.Wounds);
+        var average = wounds.Select((chance, lost) => chance * (lost / each)).Sum();
+        return new(AtLeast(wounds, 1 / 2.0) / each, AtLeast(wounds, 1 / 6.0) / each, average / size);
     }
 
     private static double[] Outcomes(string? rolled, int value, int extra = 0)
@@ -117,13 +121,14 @@ public static class UsualDamage
         return chances;
     }
 
-    private static int UsualWounds(double[] wounds)
+    /// <summary>The most wounds that go with at least this chance.</summary>
+    private static int AtLeast(double[] wounds, double wanted)
     {
         var chance = 0.0;
         for (var lost = wounds.Length - 1; lost > 0; lost--)
         {
             chance += wounds[lost];
-            if (chance >= 0.5 - 1e-12) return lost;
+            if (chance >= wanted - 1e-12) return lost;
         }
         return 0;
     }

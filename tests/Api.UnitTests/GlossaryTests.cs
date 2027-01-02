@@ -41,4 +41,9 @@ public sealed class GlossaryTests
 
     [Fact]
     public void Old_notes_without_words_still_work() => Assert.Empty(ArmyNotes.Read("{}").Must().Words);
+
+    /// <summary>An ability without our own words is shown as printed, in English, on the Spanish page too.</summary>
+    [Fact]
+    public void A_printed_english_text_finds_its_words_in_spanish() =>
+        Assert.Equal(["Heridas mortales"], Helpers.In(Api.Common.Language.Spanish, () => Names("It suffers 2 mortal wounds.")));
 }

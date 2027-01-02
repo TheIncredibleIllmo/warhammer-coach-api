@@ -168,8 +168,8 @@ public sealed class UnitGuideTests
 
         // 5 attacks that hurt about half of the time: 3 soldiers of 10, 2 of 5, 1 of 5 with three wounds, and 3 wounds of 12.
         Assert.Equal(["Usually removes 3 of 10 models", "Usually removes 2 of 5 models", "Usually removes 1 of 5 models", "Usually takes 3 of its 12 wounds"], claw.Select(a => a.Result));
-        Assert.Equal([GetUnit.Strength.Fair, GetUnit.Strength.Fair, GetUnit.Strength.Weak, GetUnit.Strength.Fair], claw.Select(a => a.Strength));
-        Assert.Equal([false, true, false, false], claw.Select(a => a.Best)); // 2 of 5 is the largest share
+        Assert.Equal([GetUnit.Strength.Fair, GetUnit.Strength.Fair, GetUnit.Strength.Fair, GetUnit.Strength.Fair], claw.Select(a => a.Strength));
+        Assert.Equal([false, true, false, false], claw.Select(a => a.Best)); // 37% of the squad on average, the largest share
         Assert.Equal("10 models with 1 wound each. Toughness 3, save 5+.", claw[0].Facts);
         Assert.Equal("5 models with 3 wounds each. Toughness 5, save 2+, or 4+ whatever the AP.", claw[2].Facts);
         Assert.Equal("1 model with 12 wounds. Toughness 10, save 3+.", claw[3].Facts);
@@ -257,7 +257,7 @@ public sealed class UnitGuideTests
     /// <summary>Limits that a beginner would find out at the table, in the middle of an argument. Checked against the official rules v1.7.</summary>
     [Theory]
     [InlineData("DAMAGED 4", "subtract 1 from the hit rolls", "resta 1 a las tiradas para impactar")]
-    [InlineData("BLAST 1", "can't aim it at a unit that is in combat", "No puedes apuntarle a una unidad trabada en combate")]
+    [InlineData("BLAST 1", "can't aim it at a unit that is in combat", "no puedes apuntarle a una unidad trabada en combate")]
     [InlineData("CLEAVE 1", "If all its attacks go to one unit", "Si todos sus ataques van a una sola unidad")]
     [InlineData("HEAVY", "your own Shooting phase", "tu propia fase de Disparo")]
     [InlineData("INDIRECT FIRE", "Only a 6 hits", "Solo un 6 impacta")]

@@ -155,23 +155,36 @@ public static partial class UnitGuide
             new(T("A squad in heavy armor", "Una escuadra con armadura pesada"), 5, new(0, 5, 2, 3, 0, 0, 4)) { Keywords = ["INFANTRY"] },
             BigVehicle,
         };
-        var removed = targets.Select(t => UsualDamage.Removed(weapon, t)).ToArray();
-        var shares = targets.Select((t, i) => removed[i] / (double)(t.Models > 1 ? t.Models : t.Wounds)).ToArray();
-        var best = shares.Max() > 0 ? Array.IndexOf(shares, shares.Max()) : -1;
-        return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, t.Facts, Result(removed[i], t))
+        var outcomes = targets.Select(t => UsualDamage.For(weapon, t)).ToArray();
+        var most = outcomes.Max(o => o.Share);
+        var best = outcomes.Any(o => o.Lucky > 0) ? Array.FindIndex(outcomes, o => o.Share >= most) : -1;
+        return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, t.Facts, Result(outcomes[i], t))
         {
-            Strength = shares[i] switch { >= 0.5 => GetUnit.Strength.Strong, >= 0.25 => GetUnit.Strength.Fair, > 0 => GetUnit.Strength.Weak, _ => GetUnit.Strength.None },
+            Strength = outcomes[i] switch
+            {
+                { Lucky: 0 } => GetUnit.Strength.None,
+                { Share: >= 0.5 } => GetUnit.Strength.Strong,
+                { Share: >= 0.25 } => GetUnit.Strength.Fair,
+                _ => GetUnit.Strength.Weak,
+            },
             Best = i == best,
         })];
     }
 
-    private static string Result(int removed, Target target) => (removed, target.Models) switch
+    /// <summary>A single big shot usually misses, and is still the right weapon. So the player also sees what it does with luck.</summary>
+    private static string Result(UsualDamage.Outcome outcome, Target target)
     {
-        (0, 1) => T("Usually takes none of its wounds", "Normalmente no le quita ninguna herida"),
-        (0, _) => T("Usually removes nobody", "Normalmente no elimina a nadie"),
-        (_, 1) => T($"Usually takes {removed} of its {target.Wounds} wounds", $"Normalmente le quita {removed} de sus {target.Wounds} heridas"),
-        _ => T($"Usually removes {removed} of {target.Models} models", $"Normalmente elimina {removed} de {target.Models} miniaturas"),
-    };
+        var (usual, lucky, _) = outcome;
+        var one = target.Models == 1;
+        if (usual > 0)
+            return one ? T($"Usually takes {usual} of its {target.Wounds} wounds", $"Normalmente le quita {usual} de sus {target.Wounds} heridas")
+                : T($"Usually removes {usual} of {target.Models} models", $"Normalmente elimina {usual} de {target.Models} miniaturas");
+
+        var nothing = one ? T("Usually takes none of its wounds", "Normalmente no le quita ninguna herida") : T("Usually removes nobody", "Normalmente no elimina a nadie");
+        if (lucky == 0) return nothing;
+        return nothing + (one ? T($". With luck: {lucky} of {target.Wounds}", $". Con suerte: {lucky} de {target.Wounds}")
+            : T($". With luck: {lucky} of {target.Models} models", $". Con suerte: {lucky} de {target.Models} miniaturas"));
+    }
 
     /// <summary>The weapon with the abilities that only work against some targets, or null when it may not attack this one.</summary>
     internal static Weapon? Against(Weapon weapon, Target target) =>

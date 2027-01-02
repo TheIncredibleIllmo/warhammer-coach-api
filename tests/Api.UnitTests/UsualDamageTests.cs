@@ -12,7 +12,7 @@ public sealed class UsualDamageTests
     private static readonly UnitGuide.Target Heavy = new("Heavy", 5, new(0, 5, 2, 3, 0, 0, 4)) { Keywords = ["INFANTRY"] };
 
     private static int[] Against(Weapon weapon) =>
-        [.. new[] { UnitGuide.LightInfantry, UnitGuide.ArmoredSquad, Heavy, UnitGuide.BigVehicle }.Select(t => UsualDamage.Removed(weapon, t))];
+        [.. new[] { UnitGuide.LightInfantry, UnitGuide.ArmoredSquad, Heavy, UnitGuide.BigVehicle }.Select(t => UsualDamage.For(weapon, t).Usual)];
 
     [Fact]
     public void Never_more_than_the_target_has() =>
@@ -48,11 +48,29 @@ public sealed class UsualDamageTests
     {
         var hook = new Weapon("Hook", 0, 20, 2, 12, 4, 3) { Abilities = ["HUNTER: MONSTER/VEHICLE"] };
 
-        Assert.Equal(0, UsualDamage.Removed(hook, UnitGuide.LightInfantry));
-        Assert.True(UsualDamage.Removed(hook, UnitGuide.BigVehicle) > 0);
+        Assert.Equal(0, UsualDamage.For(hook, UnitGuide.LightInfantry).Lucky);
+        Assert.True(UsualDamage.For(hook, UnitGuide.BigVehicle).Usual > 0);
     }
 
     [Fact]
     public void A_weapon_that_cannot_be_read_does_nothing() =>
         Assert.Equal([0, 0, 0, 0], Against(new("Odd", 24, 9, 3, 9, 3, 0) { RolledDamage = "D5" }));
+
+    [Fact]
+    public void One_big_shot_is_for_the_vehicle_although_it_usually_misses()
+    {
+        var missile = new Weapon("Missile", 48, 1, 3, 14, 3, 0) { RolledDamage = "D6+1" };
+        var (squad, vehicle) = (UsualDamage.For(missile, UnitGuide.ArmoredSquad), UsualDamage.For(missile, UnitGuide.BigVehicle));
+
+        Assert.Equal((0, 1, 0.0926), (squad.Usual, squad.Lucky, Math.Round(squad.Share, 4)));
+        Assert.Equal((0, 5, 0.1389), (vehicle.Usual, vehicle.Lucky, Math.Round(vehicle.Share, 4)));
+    }
+
+    [Fact]
+    public void The_average_never_counts_more_than_the_target_has()
+    {
+        var crowd = UsualDamage.For(new("Flamer", 12, 3, 0, 5, 1, 1) { Count = 5, Torrent = true, Blast = 1 }, UnitGuide.LightInfantry);
+
+        Assert.Equal((10, 10, 0.9939), (crowd.Usual, crowd.Lucky, Math.Round(crowd.Share, 4)));
+    }
 }
