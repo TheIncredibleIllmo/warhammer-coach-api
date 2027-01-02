@@ -104,6 +104,8 @@ public sealed class UnitGuideTests
         Assert.All(Guide.Weapons.SelectMany(w => w.Stats).Concat(Guide.Stats), s => Assert.NotEmpty(s.Means));
         Assert.All(Guide.Weapons, w => Assert.NotEmpty(w.InWords));
         Assert.StartsWith("Roll 5 dice.", Weapon("Test Claw").InWords);
+        Assert.Equal("6 attacks. Every attack hits, up to 12\" away. Roll them all to wound.", Weapon("Test Sprayer").InWords);
+        Assert.EndsWith("Against 5 or more models, BLAST adds dice.", Weapon("Test Cannon - Calm").InWords);
     }
 
     [Fact]
@@ -168,7 +170,7 @@ public sealed class UnitGuideTests
 
         // 5 attacks that hurt about half of the time: 3 soldiers of 10, 2 of 5, 1 of 5 with three wounds, and 3 wounds of 12.
         Assert.Equal(["Usually removes 3 of 10 models", "Usually removes 2 of 5 models", "Usually removes 1 of 5 models", "Usually takes 3 of its 12 wounds"], claw.Select(a => a.Result));
-        Assert.Equal([GetUnit.Strength.Fair, GetUnit.Strength.Fair, GetUnit.Strength.Fair, GetUnit.Strength.Fair], claw.Select(a => a.Strength));
+        Assert.Equal([GetUnit.Strength.Fair, GetUnit.Strength.Fair, GetUnit.Strength.Weak, GetUnit.Strength.Fair], claw.Select(a => a.Strength));
         Assert.Equal([false, true, false, false], claw.Select(a => a.Best)); // 37% of the squad on average, the largest share
         Assert.Equal("10 models with 1 wound each. Toughness 3, save 5+.", claw[0].Facts);
         Assert.Equal("5 models with 3 wounds each. Toughness 5, save 2+, or 4+ whatever the AP.", claw[2].Facts);

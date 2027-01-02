@@ -916,6 +916,7 @@
           "facts",
           "result",
           "strength",
+          "share",
           "best"
         ],
         "type": "object",
@@ -931,6 +932,10 @@
           },
           "strength": {
             "$ref": "#/components/schemas/Strength"
+          },
+          "share": {
+            "type": "number",
+            "format": "double"
           },
           "best": {
             "type": "boolean"

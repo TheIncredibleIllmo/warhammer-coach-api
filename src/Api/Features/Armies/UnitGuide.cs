@@ -119,8 +119,11 @@ public static partial class UnitGuide
             { RolledAttacks: null, Attacks: 1 } => T("Roll 1 dice.", "Tira 1 dado."),
             _ => T($"Roll {attacks} dice.", $"Tira {attacks} dados."),
         };
-        var hits = weapon.Torrent ? T("Every attack hits", "Cada ataque impacta") : T($"You hit on a {weapon.Skill} or more", $"Impactas si sacas {weapon.Skill} o más");
-        var words = weapon.Melee ? T($"{dice} {hits}.", $"{dice} {hits}.") : T($"{dice} {hits}, up to {weapon.Range}\" away.", $"{dice} {hits}, hasta a {weapon.Range}\".");
+        var reach = weapon.Melee ? "" : T($", up to {weapon.Range}\" away", $", hasta a {weapon.Range}\"");
+        var words = weapon.Torrent ? SureHits(weapon, attacks) + reach + T(". Roll them all to wound.", ". Tira para herir con todos.")
+            : T($"{dice} You hit on a {weapon.Skill} or more", $"{dice} Impactas si sacas {weapon.Skill} o más") + reach + ".";
+        if (weapon.Blast > 0)
+            words += T(" Against 5 or more models, BLAST adds dice.", " Contra 5 miniaturas o más, BLAST suma dados.");
         return new GetUnit.Profile(weapon.Name, weapon.Count, words)
         {
             Melee = weapon.Melee,
@@ -131,6 +134,14 @@ public static partial class UnitGuide
             Against = Against(weapon),
             NotCounted = [.. NotCounted(weapon)],
         };
+    }
+
+    /// <summary>Torrent has no hit roll, so "roll 3 dice, every attack hits" would send the player to the wrong roll.</summary>
+    private static string SureHits(Weapon weapon, string attacks)
+    {
+        var number = attacks == "1" ? T("1 attack", "1 ataque") : T($"{attacks} attacks", $"{attacks} ataques");
+        var each = weapon.Count > 1 ? T($" for each of the {weapon.Count} weapons", $" por cada una de las {weapon.Count} armas") : "";
+        return T($"{number}{each}. Every attack hits", $"{number}{each}. Cada ataque impacta");
     }
 
     internal static IEnumerable<string> NotCounted(Weapon weapon) =>
@@ -160,13 +171,14 @@ public static partial class UnitGuide
         var best = outcomes.Any(o => o.Lucky > 0) ? Array.FindIndex(outcomes, o => o.Share >= most) : -1;
         return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, t.Facts, Result(outcomes[i], t))
         {
-            Strength = outcomes[i] switch
+            Strength = (outcomes[i].Usual / (double)(t.Models > 1 ? t.Models : t.Wounds), outcomes[i].Lucky) switch
             {
-                { Lucky: 0 } => GetUnit.Strength.None,
-                { Share: >= 0.5 } => GetUnit.Strength.Strong,
-                { Share: >= 0.25 } => GetUnit.Strength.Fair,
+                (_, 0) => GetUnit.Strength.None,
+                (>= 0.5, _) => GetUnit.Strength.Strong,
+                (>= 0.25, _) => GetUnit.Strength.Fair,
                 _ => GetUnit.Strength.Weak,
             },
+            Share = Math.Round(outcomes[i].Share, 3),
             Best = i == best,
         })];
     }
@@ -182,7 +194,7 @@ public static partial class UnitGuide
 
         var nothing = one ? T("Usually takes none of its wounds", "Normalmente no le quita ninguna herida") : T("Usually removes nobody", "Normalmente no elimina a nadie");
         if (lucky == 0) return nothing;
-        return nothing + (one ? T($". With luck: {lucky} of {target.Wounds}", $". Con suerte: {lucky} de {target.Wounds}")
+        return nothing + (one ? T($". With luck: {lucky} of its {target.Wounds} wounds", $". Con suerte: {lucky} de sus {target.Wounds} heridas")
             : T($". With luck: {lucky} of {target.Models} models", $". Con suerte: {lucky} de {target.Models} miniaturas"));
     }
 

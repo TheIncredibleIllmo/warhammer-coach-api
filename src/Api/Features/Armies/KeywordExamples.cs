@@ -177,7 +177,7 @@ public static class KeywordExamples
 
     private static Example? WoundRoll(string name, Weapon weapon)
     {
-        var target = $"T{weapon.Strength}";
+        var target = T($"an enemy with toughness {weapon.Strength} (T{weapon.Strength})", $"un enemigo con resistencia {weapon.Strength} (T{weapon.Strength})");
         var miss = new ExampleDie(3, false, T("No wound", "No hiere"));
         var wound = new ExampleDie(4, true, T("Normal wound", "Herida normal"));
         if (name == "TWIN-LINKED")

@@ -39,7 +39,10 @@ public static class GetUnit
     {
         public required Strength Strength { get; init; }
 
-        /// <summary>The first target of which the largest share goes. Never for <see cref="Strength.None"/>.</summary>
+        /// <summary>The average part of the target that goes, from 0 to 1. To compare the modes of one weapon, not to show.</summary>
+        public required double Share { get; init; }
+
+        /// <summary>The first target with the largest <see cref="Share"/>. Never for <see cref="Strength.None"/>.</summary>
         public required bool Best { get; init; }
     }
 

@@ -60,9 +60,9 @@ public sealed class ExplainedApiTests(ApiFixture api) : IClassFixture<ApiFixture
     {
         var (repairText, means, exampleText, miss, wound) = language == "es-419"
             ? ("Una vez por partida, repara una herida.", "Puedes volver a tirar una tirada para herir fallada.",
-                "Contra T6, un 3 falla al tirar para herir con Twin Cannon. Si vuelves a tirar y sacas un 4, hieres.", "No hiere", "Herida normal")
+                "Contra un enemigo con resistencia 6 (T6), un 3 falla al tirar para herir con Twin Cannon. Si vuelves a tirar y sacas un 4, hieres.", "No hiere", "Herida normal")
             : ("Once per battle, repair one wound.", "You may roll a failed wound roll again.",
-                "Against T6, a 3 on the wound roll with Twin Cannon fails. If you roll again and get a 4, you wound.", "No wound", "Normal wound");
+                "Against an enemy with toughness 6 (T6), a 3 on the wound roll with Twin Cannon fails. If you roll again and get a 4, you wound.", "No wound", "Normal wound");
         using var request = new HttpRequestMessage(HttpMethod.Get, Walker);
         request.Headers.Add("Accept-Language", language);
         using var response = await _client.SendAsync(request, Ct);
