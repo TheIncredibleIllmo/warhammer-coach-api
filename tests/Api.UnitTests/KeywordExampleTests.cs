@@ -38,27 +38,57 @@ public sealed class KeywordExampleTests
         Assert.Contains("4", Of("MELTA 3", Rifle).Distance!.Near); // 1 + 3
     }
 
-    [Theory]
-    [InlineData("BLAST 1", 10, 15, 20)] // 5 × 2, and 5 more for every 5 models in the target
-    [InlineData("BLAST", 10, 15, 20)]
-    [InlineData("CLEAVE 2", 10, 20, 30)]
-    public void Blast_and_cleave_count_every_five_models(string printed, double four, double five, double ten)
-    {
-        var bars = Of(printed, Rifle).Bars!;
+    private static (string, string, string)[] Sums(GetUnit.Example example) => [.. example.Sums!.Select(s => (s.When, s.Parts, s.Result))];
 
-        Assert.Equal([four, five, ten], bars.Select(b => b.Value));
-        Assert.Equal([false, false, true], bars.Select(b => b.Best));
-        Assert.Contains("4", bars[0].Label);
-        Assert.Contains("10", bars[2].Label);
+    [Fact]
+    public void Blast_shows_where_each_dice_comes_from()
+    {
+        Assert.Equal(
+            [
+                ("You shoot at 4 enemy models", "3 attacks", "3 dice"),
+                ("You shoot at 5 enemy models", "3 attacks + 1 from BLAST", "4 dice"),
+                ("You shoot at 10 enemy models", "3 attacks + 2 from BLAST", "5 dice"),
+            ],
+            Sums(Of("BLAST 1", Rifle with { Count = 1, Attacks = 3 })));
+        Assert.Equal(Sums(Of("BLAST 1", Rifle)), Sums(Of("BLAST", Rifle)));
     }
 
     [Fact]
-    public void Rolled_attacks_are_shown_as_an_average_and_say_so()
-    {
-        var example = Of("BLAST 1", Rifle with { Count = 1, RolledAttacks = "D6" });
+    public void Several_weapons_are_multiplied_at_the_end() =>
+        Assert.Equal(
+            [
+                ("You attack 4 enemy models", "2 attacks × 5 weapons", "10 dice"),
+                ("You attack 5 enemy models", "(2 attacks + 2 from CLEAVE) × 5 weapons", "20 dice"),
+                ("You attack 10 enemy models", "(2 attacks + 4 from CLEAVE) × 5 weapons", "30 dice"),
+            ],
+            Sums(Of("CLEAVE 2", Rifle)));
 
-        Assert.Equal([3.5, 4.5, 5.5], example.Bars!.Select(b => b.Value));
-        Assert.Contains("average", example.Text);
+    [Fact]
+    public void Rolled_attacks_stay_as_they_are_printed()
+    {
+        var one = Sums(Of("BLAST 1", Rifle with { Count = 1, RolledAttacks = "D6" }));
+        Assert.Equal(("D6 attacks", "D6 dice"), (one[0].Item2, one[0].Item3));
+        Assert.Equal(("D6 attacks + 1 from BLAST", "D6+1 dice"), (one[1].Item2, one[1].Item3));
+
+        var five = Sums(Of("BLAST 1", Rifle with { RolledAttacks = "D3+3" }));
+        Assert.Equal(("(D3+3 attacks + 1 from BLAST) × 5 weapons", "5 × D3+4 dice"), (five[1].Item2, five[1].Item3));
+    }
+
+    [Fact]
+    public void Half_range_has_a_sum_beside_its_drawing()
+    {
+        Assert.Equal(
+            [
+                ("The target is at 12\" or closer", "(2 attacks + 2 from RAPID FIRE) × 5 weapons", "20 dice"),
+                ("The target is farther away", "2 attacks × 5 weapons", "10 dice"),
+            ],
+            Sums(Of("RAPID FIRE 2", Rifle)));
+        Assert.Equal(
+            [
+                ("The target is at 9\" or closer", "D6 damage + 2 from MELTA", "D6+2 damage for each attack"),
+                ("The target is farther away", "D6 damage", "D6 damage for each attack"),
+            ],
+            Sums(Of("MELTA 2", Rifle with { Range = 18, RolledDamage = "D6" })));
     }
 
     [Fact]
@@ -103,11 +133,22 @@ public sealed class KeywordExampleTests
         Assert.Equal([(3, false), (3, true)], Dice(Of("IGNORES COVER", Rifle))); // 3+ becomes 4+ (13.08)
 
     [Fact]
-    public void Torrent_compares_hits_with_a_weapon_that_has_to_roll()
+    public void Torrent_turns_every_attack_into_a_hit()
     {
-        var bars = Of("TORRENT", Rifle with { Torrent = true, Skill = 0, Attacks = 6, Count = 1 }).Bars!;
+        var spray = Rifle with { Torrent = true, Skill = 0, Attacks = 3 };
 
-        Assert.Equal([(4d, false), (6d, true)], bars.Select(b => (b.Value, b.Best))); // 3+ hits 4 times in 6
+        Assert.Equal([("You shoot with one", "3 attacks", "3 hits")], Sums(Of("TORRENT", spray with { Count = 1 })));
+        Assert.Equal([("You shoot with all 5", "3 attacks × 5 weapons", "15 hits")], Sums(Of("TORRENT", spray)));
+        Assert.Equal([("You shoot with one", "1 attack", "1 hit")], Sums(Of("TORRENT", spray with { Count = 1, Attacks = 1 })));
+        Assert.DoesNotContain("BLAST", Of("TORRENT", spray).Text);
+        Assert.Contains("BLAST", Of("TORRENT", spray with { Blast = 1 }).Text); // those dice come first
+    }
+
+    [Fact]
+    public void A_bonus_to_a_roll_is_added_in_front_of_the_player()
+    {
+        Assert.Equal("2 + 1 = 3: hit", Of("HEAVY", Rifle).Dice![1].Note);
+        Assert.Equal("3 + 1 = 4: wound", Of("LANCE", Rifle).Dice![1].Note);
     }
 
     [Fact]
@@ -131,7 +172,6 @@ public sealed class KeywordExampleTests
     [InlineData("PRECISION")]
     [InlineData("PSYCHIC")]
     [InlineData("EXTRA ATTACKS")]
-    [InlineData("Leader")]
     [InlineData("Stealth")]
     [InlineData("Scouts 6\"")]
     [InlineData("Fights First")]
@@ -141,7 +181,7 @@ public sealed class KeywordExampleTests
         var example = Of(printed, Rifle);
 
         Assert.NotEmpty(example.Text);
-        Assert.Equal((null, null, null), (example.Dice, example.Bars, example.Distance));
+        Assert.Equal((null, null, null), (example.Dice, example.Sums, example.Distance));
     }
 
     [Theory]
@@ -151,6 +191,7 @@ public sealed class KeywordExampleTests
     [InlineData("INDIRECT FIRE")]
     [InlineData("ANTI-FLY")] // no number
     [InlineData("Feel No Pain")]
+    [InlineData("Leader")] // the explanation says it all
     public void No_example_is_better_than_a_guess(string printed) => Assert.Null(KeywordExamples.For(printed, Rifle));
 
     [Fact]
@@ -165,6 +206,8 @@ public sealed class KeywordExampleTests
             var spanish = Helpers.In("es-419", () => Of(printed, Rifle));
             Assert.NotEqual(english.Text, spanish.Text);
             Assert.Equal(english.Dice?.Select(d => d.Value), spanish.Dice?.Select(d => d.Value));
+            Assert.All((english.Sums ?? []).Zip(spanish.Sums ?? []), pair => Assert.NotEqual(pair.First.Parts, pair.Second.Parts));
+            Assert.Equal(english.Sums?.Count, spanish.Sums?.Count);
         }
     }
 }

@@ -73,12 +73,7 @@ public static partial class CodexReader
     private static GetUnit.Explained Explain(Match line, ArmyNotes notes)
     {
         var name = NormalName(line.Groups["name"].Value.Trim());
-        return new(name, notes.Abilities.GetValueOrDefault(name))
-        {
-            Text = line.Groups["text"].Value.Trim(),
-            Example = notes.Examples.GetValueOrDefault(name),
-            Weapons = [],
-        };
+        return UnitGuide.FromNotes(name, line.Groups["text"].Value.Trim(), notes);
     }
 
     private static IReadOnlyList<GetCodex.PrintedStratagem> ReadStratagems(string text, Army army)

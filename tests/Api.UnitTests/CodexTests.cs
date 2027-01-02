@@ -118,7 +118,6 @@ public sealed class CodexTests
     {
         Assert.Equal(("Hot Water", "Your pots stay warm.", "Friendly POT units are warm."), (Pot.Rule.Name, Pot.Rule.Means, Pot.Rule.Text));
         Assert.Equal("A pot is warm after five minutes.", Pot.Rule.Example?.Text);
-        Assert.Empty(Pot.Rule.Weapons);
         Assert.Null(Read().Detachments[1].Rule.Means);
     }
 

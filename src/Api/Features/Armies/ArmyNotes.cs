@@ -19,6 +19,9 @@ public sealed record ArmyNotes(IReadOnlyList<Step> Steps, IReadOnlyList<Stratage
     /// <summary>One small case for an ability of a datasheet, by the same name. They are ours, not from the codex.</summary>
     public IReadOnlyDictionary<string, GetUnit.Example> Examples { get; init; } = new Dictionary<string, GetUnit.Example>();
 
+    /// <summary>Words of this army that a beginner does not know, such as a choice the codex gives. See <see cref="Glossary"/>.</summary>
+    public IReadOnlyList<Glossary.Entry> Words { get; init; } = [];
+
     /// <summary>A step without a title, or a title that is null, is an error and not an empty title.</summary>
     private static readonly JsonSerializerOptions Strict =
         new(JsonSerializerDefaults.Web) { RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true };
@@ -26,6 +29,8 @@ public sealed record ArmyNotes(IReadOnlyList<Step> Steps, IReadOnlyList<Stratage
     private sealed record Content(IReadOnlyList<Step?>? Steps = null, IReadOnlyList<Stratagem?>? Stratagems = null, Dictionary<string, string>? Abilities = null)
     {
         public Dictionary<string, GetUnit.Example>? Examples { get; init; }
+
+        public IReadOnlyList<Glossary.Entry?>? Words { get; init; }
     }
 
     /// <summary>Leaves out questions that nobody could answer, because the right answer is not among the options.</summary>
@@ -38,6 +43,7 @@ public sealed record ArmyNotes(IReadOnlyList<Step> Steps, IReadOnlyList<Stratage
             {
                 Abilities = new Dictionary<string, string>(notes.Abilities ?? [], StringComparer.OrdinalIgnoreCase),
                 Examples = new Dictionary<string, GetUnit.Example>(notes.Examples ?? [], StringComparer.OrdinalIgnoreCase),
+                Words = [.. (notes.Words ?? []).OfType<Glossary.Entry>()],
             };
         }
         catch (JsonException e)

@@ -12,14 +12,27 @@ public static partial class UnitGuide
     /// <summary>A typical enemy unit to measure damage against.</summary>
     public sealed record Target(string Name, int Models, Stats Stats)
     {
+        /// <summary>Its numbers in words, for somebody who wonders why a weapon is good or bad against it.</summary>
+        internal string Facts
+        {
+            get
+            {
+                var size = Models == 1 ? T($"1 model with {Stats.Wounds} wounds", $"1 miniatura con {Stats.Wounds} heridas")
+                    : Stats.Wounds == 1 ? T($"{Models} models with 1 wound each", $"{Models} miniaturas con 1 herida cada una")
+                    : T($"{Models} models with {Stats.Wounds} wounds each", $"{Models} miniaturas con {Stats.Wounds} heridas cada una");
+                var special = Stats.Invulnerable is { } save ? T($", or {save}+ whatever the AP", $", o {save}+ sin importar el AP") : "";
+                return T($"{size}. Toughness {Stats.Toughness}, save {Stats.Save}+{special}.", $"{size}. Resistencia {Stats.Toughness}, salvación {Stats.Save}+{special}.");
+            }
+        }
+
         public IReadOnlyList<string> Keywords { get; init; } = [];
 
         internal int Wounds => Models * Stats.Wounds;
     }
 
-    public static Target LightInfantry => new(T("Light infantry: T3 SV5+ W1, 10 models", "Infantería ligera: T3 SV5+ W1, 10 miniaturas"), 10, new(0, 3, 5, 1, 0, 0)) { Keywords = ["INFANTRY"] };
-    public static Target ArmoredSquad => new(T("Armored squad: T4 SV3+ W2, 5 models", "Escuadra blindada: T4 SV3+ W2, 5 miniaturas"), 5, new(0, 4, 3, 2, 0, 0)) { Keywords = ["INFANTRY"] };
-    public static Target BigVehicle => new(T("Big vehicle: T10 SV3+ W12, 1 model", "Vehículo grande: T10 SV3+ W12, 1 miniatura"), 1, new(0, 10, 3, 12, 0, 0)) { Keywords = ["VEHICLE"] };
+    public static Target LightInfantry => new(T("A crowd of light soldiers", "Una multitud de soldados ligeros"), 10, new(0, 3, 5, 1, 0, 0)) { Keywords = ["INFANTRY"] };
+    public static Target ArmoredSquad => new(T("An armored squad", "Una escuadra blindada"), 5, new(0, 4, 3, 2, 0, 0)) { Keywords = ["INFANTRY"] };
+    public static Target BigVehicle => new(T("A big vehicle", "Un vehículo grande"), 1, new(0, 10, 3, 12, 0, 0)) { Keywords = ["VEHICLE"] };
 
     private static readonly string[] Omitted = ["ANTI", "DEVASTATING WOUNDS", "LETHAL HITS", "LANCE", "HEAVY", "CLEAVE", "RAPID FIRE", "MELTA"];
 
@@ -35,7 +48,7 @@ public static partial class UnitGuide
         {
             Models = unit.Models,
             Stats = UnitStats(unit.Stats),
-            Weapons = [.. weapons.Select(Profile)],
+            Weapons = [.. weapons.Select(w => Profile(w, army.Notes))],
             Swaps = unit.Sheet.Swaps,
             Core = [.. unit.Sheet.Core.Select(KeywordLibrary.Explain)],
             Abilities = [.. unit.Sheet.Abilities.Select(a => new GetUnit.Ability(a.Name, a.Text, army.Notes.Abilities.GetValueOrDefault(a.Name)))],
@@ -43,32 +56,30 @@ public static partial class UnitGuide
         };
     }
 
-    /// <summary>Weapons the unit could carry but does not are left out: this page is about what the player owns.</summary>
-    private static IReadOnlyList<GetUnit.Explained> Explained(Unit unit, ArmyNotes notes)
+    /// <summary>The abilities of the unit itself. Those of its weapons stand with each weapon.</summary>
+    private static IReadOnlyList<GetUnit.Explained> Explained(Unit unit, ArmyNotes notes) =>
+        [.. unit.Sheet.Abilities.Select(a => FromNotes(a.Name, a.Text, notes)), .. unit.Sheet.Core.Select(name => FromRules(name, notes))];
+
+    /// <summary>An ability of the codex: as printed, and in our words when there is a note about it.</summary>
+    internal static GetUnit.Explained FromNotes(string name, string printed, ArmyNotes notes)
     {
-        var printed = unit.Sheet.Abilities.Select(a => new GetUnit.Explained(a.Name, notes.Abilities.GetValueOrDefault(a.Name))
-        {
-            Text = a.Text,
-            Weapons = [],
-            Example = notes.Examples.GetValueOrDefault(a.Name),
-        });
-        var core = unit.Sheet.Core.Select(name => FromRules(name, []));
-        var weapons = unit.Weapons
-            .SelectMany(w => w.Abilities.Select(ability => (Ability: ability, Weapon: w)))
-            .GroupBy(x => x.Ability, x => x.Weapon, StringComparer.OrdinalIgnoreCase)
-            .Select(g => FromRules(g.Key, [.. g.DistinctBy(w => w.Name)]));
-        return [.. printed, .. core, .. weapons];
+        var means = notes.Abilities.GetValueOrDefault(name);
+        var example = notes.Examples.GetValueOrDefault(name);
+        return new(name, means) { Text = printed, Example = example, Words = Glossary.In(notes, means ?? printed, example?.Text) };
     }
 
-    private static GetUnit.Explained FromRules(string name, IReadOnlyList<Weapon> weapons)
+    private static GetUnit.Explained FromRules(string name, ArmyNotes notes)
+    {
+        var (_, means, rule) = KeywordLibrary.Explain(name);
+        var example = KeywordExamples.For(name, null);
+        return new(name, means) { Rule = rule, Example = example, Words = Glossary.In(notes, means, example?.Text) };
+    }
+
+    private static GetUnit.Keyword OnWeapon(string name, Weapon weapon, ArmyNotes notes)
     {
         var keyword = KeywordLibrary.Explain(name);
-        return new(name, keyword.Means)
-        {
-            Rule = keyword.Rule,
-            Weapons = [.. weapons.Select(w => w.Name)],
-            Example = KeywordExamples.For(name, weapons.Count > 0 ? weapons[0] : null),
-        };
+        var example = KeywordExamples.For(name, weapon);
+        return keyword with { Example = example, Words = Glossary.In(notes, keyword.Means, example?.Text) };
     }
 
     internal static IReadOnlyList<GetUnit.StatLine> UnitStats(Stats stats)
@@ -89,7 +100,7 @@ public static partial class UnitGuide
         return result;
     }
 
-    private static GetUnit.Profile Profile(Weapon weapon)
+    private static GetUnit.Profile Profile(Weapon weapon, ArmyNotes notes)
     {
         List<GetUnit.StatLine> stats = [];
         if (!weapon.Melee) stats.Add(new(T("Range", "Alcance"), $"{weapon.Range}\"", T("How far it can shoot.", "Hasta dónde puede disparar.")));
@@ -113,8 +124,10 @@ public static partial class UnitGuide
         return new GetUnit.Profile(weapon.Name, weapon.Count, words)
         {
             Melee = weapon.Melee,
+            Weapon = weapon.Parts.Name,
+            Mode = weapon.Parts.Mode,
             Stats = stats,
-            Keywords = [.. weapon.Abilities.Select(KeywordLibrary.Explain)],
+            Keywords = [.. weapon.Abilities.Select(a => OnWeapon(a, weapon, notes))],
             Against = Against(weapon),
             NotCounted = [.. NotCounted(weapon)],
         };
@@ -139,23 +152,38 @@ public static partial class UnitGuide
         {
             LightInfantry,
             ArmoredSquad,
-            new(T("Heavy infantry: T5 SV2+ INV4+ W3, 5 models", "Infantería pesada: T5 SV2+ INV4+ W3, 5 miniaturas"), 5, new(0, 5, 2, 3, 0, 0, 4)) { Keywords = ["INFANTRY"] },
+            new(T("A squad in heavy armor", "Una escuadra con armadura pesada"), 5, new(0, 5, 2, 3, 0, 0, 4)) { Keywords = ["INFANTRY"] },
             BigVehicle,
         };
-        var damage = targets.Select(t => Math.Round(Damage(weapon, t), 1)).ToArray();
-        var best = damage.Max();
-        var bestIndex = best > 0 ? Array.IndexOf(damage, best) : -1;
-        return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, damage[i], i == bestIndex))];
+        var removed = targets.Select(t => UsualDamage.Removed(weapon, t)).ToArray();
+        var shares = targets.Select((t, i) => removed[i] / (double)(t.Models > 1 ? t.Models : t.Wounds)).ToArray();
+        var best = shares.Max() > 0 ? Array.IndexOf(shares, shares.Max()) : -1;
+        return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, t.Facts, Result(removed[i], t))
+        {
+            Strength = shares[i] switch { >= 0.5 => GetUnit.Strength.Strong, >= 0.25 => GetUnit.Strength.Fair, > 0 => GetUnit.Strength.Weak, _ => GetUnit.Strength.None },
+            Best = i == best,
+        })];
     }
+
+    private static string Result(int removed, Target target) => (removed, target.Models) switch
+    {
+        (0, 1) => T("Usually takes none of its wounds", "Normalmente no le quita ninguna herida"),
+        (0, _) => T("Usually removes nobody", "Normalmente no elimina a nadie"),
+        (_, 1) => T($"Usually takes {removed} of its {target.Wounds} wounds", $"Normalmente le quita {removed} de sus {target.Wounds} heridas"),
+        _ => T($"Usually removes {removed} of {target.Models} models", $"Normalmente elimina {removed} de {target.Models} miniaturas"),
+    };
+
+    /// <summary>The weapon with the abilities that only work against some targets, or null when it may not attack this one.</summary>
+    internal static Weapon? Against(Weapon weapon, Target target) =>
+        weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, target) ? null
+        : weapon with { SustainedHits = weapon.SustainedHits + ExtraHits(weapon, target) };
 
     public static double Damage(Weapon weapon, Target target)
     {
-        if (!Readable(weapon)) return 0;
-        if (weapon.Abilities.FirstOrDefault(a => a.StartsWith("HUNTER:", StringComparison.Ordinal)) is { } hunter && !Allows(hunter, target)) return 0;
+        if (!Readable(weapon) || Against(weapon, target) is not { } effective) return 0;
         var attacks = weapon.RolledAttacks is { } rolledAttacks ? RolledNumber.Parse(rolledAttacks)!.Average : weapon.Attacks;
         var harm = weapon.RolledDamage is { } rolledDamage ? RolledNumber.Parse(rolledDamage)!.Outcomes : new Dictionary<int, double> { [weapon.Damage] = 1 };
         var dice = (attacks + weapon.Blast * (target.Models / 5)) * Math.Max(1, weapon.Count);
-        var effective = weapon with { SustainedHits = weapon.SustainedHits + ExtraHits(weapon, target) };
         return dice * Odds.Through(effective, target.Stats)
             * harm.Sum(o => Math.Min(o.Key, target.Stats.Wounds) * o.Value);
     }
@@ -177,7 +205,7 @@ public static partial class UnitGuide
 
     private static bool Readable(string? rolled) => rolled is null || RolledNumber.Parse(rolled) is not null;
 
-    private static bool Readable(Weapon weapon) =>
+    internal static bool Readable(Weapon weapon) =>
         Readable(weapon.RolledAttacks) && Readable(weapon.RolledDamage) && (weapon.Torrent || weapon.Skill is >= 2 and <= 6);
 
     [GeneratedRegex(@"^ANTI[-‑](?<keyword>.+?) \d\+$", RegexOptions.IgnoreCase)]

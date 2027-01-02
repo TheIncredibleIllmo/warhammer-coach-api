@@ -913,7 +913,9 @@
       "Against": {
         "required": [
           "target",
-          "damage",
+          "facts",
+          "result",
+          "strength",
           "best"
         ],
         "type": "object",
@@ -921,9 +923,14 @@
           "target": {
             "type": "string"
           },
-          "damage": {
-            "type": "number",
-            "format": "double"
+          "facts": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/Strength"
           },
           "best": {
             "type": "boolean"
@@ -1361,13 +1368,13 @@
               "$ref": "#/components/schemas/ExampleDie"
             }
           },
-          "bars": {
+          "sums": {
             "type": [
               "null",
               "array"
             ],
             "items": {
-              "$ref": "#/components/schemas/ExampleBar"
+              "$ref": "#/components/schemas/ExampleSum"
             }
           },
           "distance": {
@@ -1379,26 +1386,6 @@
                 "$ref": "#/components/schemas/ExampleDistance"
               }
             ]
-          }
-        }
-      },
-      "ExampleBar": {
-        "required": [
-          "label",
-          "value",
-          "best"
-        ],
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string"
-          },
-          "value": {
-            "type": "number",
-            "format": "double"
-          },
-          "best": {
-            "type": "boolean"
           }
         }
       },
@@ -1447,11 +1434,29 @@
           }
         }
       },
+      "ExampleSum": {
+        "required": [
+          "when",
+          "parts",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "when": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          }
+        }
+      },
       "Explained": {
         "required": [
           "name",
-          "means",
-          "weapons"
+          "means"
         ],
         "type": "object",
         "properties": {
@@ -1476,12 +1481,6 @@
               "string"
             ]
           },
-          "weapons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "example": {
             "oneOf": [
               {
@@ -1491,6 +1490,12 @@
                 "$ref": "#/components/schemas/Example"
               }
             ]
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Word"
+            }
           }
         }
       },
@@ -2074,6 +2079,22 @@
               "null",
               "string"
             ]
+          },
+          "example": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Example"
+              }
+            ]
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Word"
+            }
           }
         }
       },
@@ -2439,6 +2460,7 @@
           "count",
           "inWords",
           "melee",
+          "weapon",
           "stats",
           "keywords",
           "against",
@@ -2458,6 +2480,15 @@
           },
           "melee": {
             "type": "boolean"
+          },
+          "weapon": {
+            "type": "string"
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "stats": {
             "type": "array",
@@ -2995,6 +3026,14 @@
         "type": "string",
         "format": "binary"
       },
+      "Strength": {
+        "enum": [
+          "Strong",
+          "Fair",
+          "Weak",
+          "None"
+        ]
+      },
       "Strip": {
         "required": [
           "length",
@@ -3167,6 +3206,42 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "Word": {
+        "required": [
+          "name",
+          "means"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "means": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordChoice"
+            }
+          }
+        }
+      },
+      "WordChoice": {
+        "required": [
+          "name",
+          "means"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "means": {
+            "type": "string"
           }
         }
       }

@@ -23,8 +23,8 @@ public static class KeywordExamples
 
         var target = parts[1];
         var only = target.StartsWith("NON-", StringComparison.OrdinalIgnoreCase)
-            ? T($" (except against {target[4..]})", $" (salvo contra {target[4..]})")
-            : T($" (only against {target})", $" (solo contra {target})");
+            ? T($" (except against {KeywordLibrary.Kinds(target[4..])})", $" (salvo contra {KeywordLibrary.Kinds(target[4..])})")
+            : T($" (only against {KeywordLibrary.Kinds(target)})", $" (solo contra {KeywordLibrary.Kinds(target)})");
         return example with { Text = example.Text.TrimEnd('.') + only + "." };
     }
 
@@ -67,58 +67,92 @@ public static class KeywordExamples
 
     private static Example? HalfRange(string name, int bonus, Weapon weapon)
     {
-        var rapid = name == "RAPID FIRE";
-        var count = rapid ? Math.Max(1, weapon.Count) : 1;
-        var printed = rapid ? weapon.RolledAttacks : weapon.RolledDamage;
-        var fixedValue = rapid ? weapon.Attacks : weapon.Damage;
+        var half = weapon.Range / 2.0;
+        var near = WorkedSum(T($"The target is at {half}\" or closer", $"El blanco está a {half}\" o menos"), (name, bonus), weapon);
+        var far = WorkedSum(T("The target is farther away", "El blanco está más lejos"), (name, 0), weapon);
+        if (near is null || far is null) return null;
+
+        var distance = new ExampleDistance(half, weapon.Range, near.Result, far.Result);
+        if (name == "MELTA")
+        {
+            var perAttack = T(" for each attack", " por ataque");
+            near = near with { Result = near.Result + perAttack };
+            far = far with { Result = far.Result + perAttack };
+        }
+
+        return new(T("Measure the distance to the target before you roll.", "Mide la distancia al blanco antes de tirar."))
+        {
+            Distance = distance,
+            Sums = [near, far],
+        };
+    }
+
+    private static ExampleSum? WorkedSum(string when, (string Name, long Extra) bonus, Weapon weapon)
+    {
+        var melta = bonus.Name == "MELTA";
+        var count = melta ? 1 : Math.Max(1, weapon.Count);
+        var printed = melta ? weapon.RolledDamage : weapon.RolledAttacks;
+        var fixedValue = melta ? weapon.Damage : weapon.Attacks;
         var rolled = RolledNumber.Parse(printed);
         if (printed is not null && rolled is null) return null;
 
-        string Label(int extra)
+        var baseAmount = printed ?? fixedValue.ToString(CultureInfo.InvariantCulture);
+        var parts = melta ? T($"{baseAmount} damage", $"{baseAmount} de daño")
+            : baseAmount == "1" ? T("1 attack", "1 ataque") : T($"{baseAmount} attacks", $"{baseAmount} ataques");
+        if (bonus.Extra > 0)
+            parts += T($" + {bonus.Extra} from {bonus.Name}", $" + {bonus.Extra} por {bonus.Name}");
+        if (count > 1)
         {
-            var amount = rolled is null ? (((long)fixedValue + extra) * count).ToString(CultureInfo.InvariantCulture)
-                : extra == 0 ? printed! : $"{printed!.Split('+', 2)[0]}+{(long)rolled.Plus + extra}";
-            if (rolled is not null && count > 1) amount = $"{count} × {amount}";
-            return rapid ? DieCount(amount) : T($"{amount} damage", $"{amount} de daño");
+            if (bonus.Extra > 0) parts = $"({parts})";
+            parts += T($" × {count} weapons", $" × {count} armas");
         }
 
-        var half = weapon.Range / 2.0;
-        return new(rapid
-            ? T($"Check the distance to the target before rolling for {weapon.Name}. If the target is at {half}\" or closer, use the larger number of dice shown.",
-                $"Mide la distancia al blanco antes de tirar con {weapon.Name}. Si está a {half}\" o menos, usa la cantidad mayor de dados que muestra la imagen.")
-            : T($"Check the distance to the target when using {weapon.Name}. If the target is at {half}\" or closer, use the higher damage shown for each attack.",
-                $"Mide la distancia al blanco cuando uses {weapon.Name}. Si está a {half}\" o menos, usa el daño mayor que muestra la imagen para cada ataque."))
+        var total = rolled is null ? (((decimal)fixedValue + bonus.Extra) * count).ToString(CultureInfo.InvariantCulture)
+            : bonus.Extra == 0 ? baseAmount : $"{baseAmount.Split('+', 2)[0]}+{rolled.Plus + bonus.Extra}";
+        if (rolled is not null && count > 1) total = $"{count} × {total}";
+
+        var result = bonus.Name switch
         {
-            Distance = new(half, weapon.Range, Label(bonus), Label(0)),
+            "MELTA" => T($"{total} damage", $"{total} de daño"),
+            "TORRENT" when total == "1" => T("1 hit", "1 impacto"),
+            "TORRENT" => T($"{total} hits", $"{total} impactos"),
+            _ => DieCount(total),
         };
+        return new(when, parts, result);
     }
 
     private static Example? TargetSize(string name, int bonus, Weapon weapon)
     {
-        if (AverageAttacks(weapon) is not { } attacks) return null;
-        var count = Math.Max(1, weapon.Count);
-        var description = weapon.RolledAttacks is null
-            ? T($"The bars show the attacks for {weapon.Name}.", $"Las barras muestran los ataques de {weapon.Name}.")
-            : T($"The bars show the average attacks for {weapon.Name}.", $"Las barras muestran el promedio de ataques de {weapon.Name}.");
-        var instruction = name == "CLEAVE"
-            ? T("Aim all this weapon's attacks at the same unit. You get extra dice for each group of 5 models in that unit.", "Dirige todos los ataques de esta arma a la misma unidad. Ganas dados extra por cada grupo de 5 miniaturas de esa unidad.")
-            : T("Count every 5 models in the target to see how many extra dice to roll.", "Cuenta cada grupo de 5 miniaturas en el blanco para saber cuántos dados extra tirar.");
-        return new($"{description} {instruction}")
+        var text = T("Count the models in the enemy unit before you roll.", "Cuenta las miniaturas de la unidad enemiga antes de tirar.");
+        if (name == "CLEAVE")
+            text += T(" Aim all attacks at that one unit.", " Dirige todos los ataques a esa unidad.");
+
+        var sums = new List<ExampleSum>();
+        foreach (var models in new[] { 4, 5, 10 })
         {
-            Bars = [new(T("4 models", "4 miniaturas"), attacks, false),
-                    new(T("5 models", "5 miniaturas"), attacks + (double)count * bonus, false),
-                    new(T("10 models", "10 miniaturas"), attacks + 2.0 * count * bonus, true)],
-        };
+            var when = name == "CLEAVE"
+                ? T($"You attack {models} enemy models", $"Atacas a {models} miniaturas enemigas")
+                : T($"You shoot at {models} enemy models", $"Le disparas a {models} miniaturas enemigas");
+            var sum = WorkedSum(when, (name, models / 5 * (long)bonus), weapon);
+            if (sum is null) return null;
+            sums.Add(sum);
+        }
+        return new(text) { Sums = sums };
     }
 
     private static Example? Torrent(Weapon weapon)
     {
-        if (AverageAttacks(weapon) is not { } attacks) return null;
-        return new(T($"With {weapon.Name}, every attack hits. The bars compare it with a weapon that needs a 3 or more to hit, so it misses sometimes.",
-                     $"Con {weapon.Name}, todos los ataques impactan. Las barras la comparan con un arma que necesita 3 o más para impactar, así que a veces falla."))
-        {
-            Bars = [new(T("Hits on 3+", "Impacta con 3+"), attacks * 4 / 6, false), new("Torrent", attacks, true)],
-        };
+        var when = weapon.Count <= 1 ? T("You shoot with one", "Disparas con una")
+            : T($"You shoot with all {weapon.Count}", $"Disparas con las {weapon.Count}");
+        var sum = WorkedSum(when, ("TORRENT", 0), weapon);
+        if (sum is null) return null;
+
+        var text = T($"Every attack with {weapon.Name} hits. Roll those hits to wound.",
+                     $"Todos los ataques con {weapon.Name} impactan. Tira para herir con esos impactos.");
+        if (weapon.Blast > 0)
+            text += T(" Against 5 or more models, first add the extra dice from BLAST.",
+                      " Contra 5 miniaturas o más, primero suma los dados extra por BLAST.");
+        return new(text) { Sums = [sum] };
     }
 
     private static Example? HitRoll(Weapon weapon, int? bonus)
@@ -154,7 +188,7 @@ public static class KeywordExamples
             return new(T($"If your unit charged this turn, add 1 to the wound roll with {weapon.Name}. Against {target}, a 3 wounds only with that bonus.",
                          $"Si tu unidad cargó este turno, suma 1 a la tirada para herir con {weapon.Name}. Contra {target}, un 3 solo hiere con esa ventaja."))
             {
-                Dice = [miss, new(3, true, T("Wounds after charging", "Hiere tras cargar"))],
+                Dice = [new(3, false, T("3: no wound", "3: no hiere")), new(3, true, T("3 + 1 = 4: wound", "3 + 1 = 4: hiere"))],
             };
 
         if (weapon.RolledDamage is { } rolled && RolledNumber.Parse(rolled) is null) return null;
@@ -181,8 +215,8 @@ public static class KeywordExamples
             return new(T($"Your unit must be out of combat and must not have been set up this turn. If none of its models moved more than 3\", add 1 to the hit roll with {weapon.Name}. A 1 still misses.",
                          $"Tu unidad debe estar fuera de combate y no debe haberse colocado este turno. Si ninguna miniatura se movió más de 3\", suma 1 a la tirada para impactar con {weapon.Name}. Un 1 siempre falla."))
             {
-                Dice = skill == 2 ? null : [new(skill - 1, false, T("Miss without bonus", "Falla sin bonificación")),
-                                            new(skill - 1, true, T("Hit with bonus", "Impacta con bonificación"))],
+                Dice = skill == 2 ? null : [new(skill - 1, false, T($"{skill - 1}: miss", $"{skill - 1}: falla")),
+                                            new(skill - 1, true, T($"{skill - 1} + 1 = {skill}: hit", $"{skill - 1} + 1 = {skill}: impacta"))],
             };
 
         return new(T($"Cover makes it harder for other weapons to hit. With {weapon.Name}, you still hit on the listed {skill}+ when the target has cover.",
@@ -195,7 +229,7 @@ public static class KeywordExamples
 
     private static Example? Core(string name, string value) => name switch
     {
-        "DEEP STRIKE" or "INFILTRATORS" when value.Length == 0 => SetupDistance(name),
+        "DEEP STRIKE" or "INFILTRATORS" when value.Length == 0 => SetupDistance(),
         "LONE OPERATIVE" when value.Length == 0 => LoneOperative(12),
         "LONE OPERATIVE" when Inches(value) > 0 => LoneOperative(Inches(value)),
         "DEADLY DEMISE" when Positive(value) > 0 || RolledNumber.Parse(value) is not null => new(T(
@@ -211,18 +245,14 @@ public static class KeywordExamples
                                                         $"Elige quién dispara desde adentro del transporte, hasta {value} en total. Sus unidades no pueden disparar por su cuenta ese turno.")),
         "STEALTH" when value.Length == 0 => new(T("When an enemy shoots at this unit, it needs a higher roll to hit. For example, a BS of 3+ becomes 4+.",
                                                   "Cuando un enemigo le dispara a esta unidad, necesita una tirada más alta para impactar. Por ejemplo, un BS de 3+ pasa a 4+.")),
-        "LEADER" when value.Length == 0 => new(T("Before the battle, you can have this character join a squad. The character and the squad then fight as one unit.",
-                                                  "Antes de la partida, puedes unir este personaje a una escuadra. El personaje y la escuadra pelean como una sola unidad.")),
         "FIGHTS FIRST" when value.Length == 0 => new(T("In the Fight phase, fight with this unit before units without Fights First.",
                                                         "En la fase de Combate, pelea con esta unidad antes que las unidades sin Fights First.")),
         _ => null,
     };
 
-    private static Example SetupDistance(string name) => new(name == "DEEP STRIKE"
-        ? T("When this unit arrives from reserve, place it more than 8\" from every enemy unit.",
-            "Cuando esta unidad llegue de la reserva, colócala a más de 8\" de cada unidad enemiga.")
-        : T("Place this unit before the battle. Stay more than 8\" from enemy units and the enemy deployment zone.",
-            "Coloca esta unidad antes de la partida. Déjala a más de 8\" de las unidades enemigas y de la zona de despliegue rival."))
+    private static Example SetupDistance() => new(T(
+        "Measure to the closest enemy model before you place the unit.",
+        "Mide hasta la miniatura enemiga más cercana antes de colocar la unidad."))
     {
         Distance = new(8, 24, T("Too close to place", "Demasiado cerca"), T("Can place here", "Puedes colocarla aquí")),
     };
@@ -246,12 +276,6 @@ public static class KeywordExamples
     private static int Threshold(string value) => value.EndsWith('+') ? Positive(value[..^1]) : 0;
 
     private static int Inches(string value) => Positive(value.TrimEnd('"'));
-
-    private static double? AverageAttacks(Weapon weapon)
-    {
-        var attacks = weapon.RolledAttacks is null ? weapon.Attacks : RolledNumber.Parse(weapon.RolledAttacks)?.Average;
-        return attacks * Math.Max(1, weapon.Count);
-    }
 
     private static string DieCount(string amount) => amount == "1" ? T("1 dice", "1 dado") : T($"{amount} dice", $"{amount} dados");
 

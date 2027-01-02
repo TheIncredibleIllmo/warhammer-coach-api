@@ -43,6 +43,10 @@ public sealed record Weapon(string Name, int Range, int Attacks, int Skill, int 
     public string? Later { get; init; }
 
     public bool Melee => Range == 0;
+
+    /// <summary>"Plasma Gun" and "Supercharge" for "Plasma Gun - Supercharge". Each time it attacks, the player picks one mode.</summary>
+    public (string Name, string? Mode) Parts =>
+        Name.Split(" - ", 2, StringSplitOptions.TrimEntries) is [var name, var mode] ? (name, mode) : (Name, null);
 }
 
 public sealed record Unit(string Name, int Models, Stats Stats)
