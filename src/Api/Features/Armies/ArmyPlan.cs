@@ -33,11 +33,7 @@ public static class ArmyPlan
     {
         var weapons = unit.Weapons.Where(w => w.Melee == melee && w.Count > 0);
         if (melee) return weapons.Select(w => UnitGuide.Damage(w, target)).DefaultIfEmpty(0).Max();
-        return weapons.GroupBy(w =>
-        {
-            var separator = w.Name.IndexOf(" - ", StringComparison.Ordinal);
-            return separator < 0 ? w.Name : w.Name[..separator];
-        }, StringComparer.OrdinalIgnoreCase).Sum(group => group.Max(w => UnitGuide.Damage(w, target)));
+        return weapons.GroupBy(w => w.Parts.Name, StringComparer.OrdinalIgnoreCase).Sum(group => group.Max(w => UnitGuide.Damage(w, target)));
     }
 
     private static double Best(Unit unit, UnitGuide.Target target) =>
