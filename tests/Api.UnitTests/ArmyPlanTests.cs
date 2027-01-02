@@ -64,8 +64,8 @@ public sealed class ArmyPlanTests
         var spanish = Helpers.In(Language.Spanish, () => ArmyPlan.For(army).Jobs[1]);
 
         Assert.Equal(Role.Shoot, job.Role);
-        Assert.Equal($"Its guns only reach {range}\". Get close first, in a transport or behind terrain, and then shoot.", job.Do);
-        Assert.Equal($"Sus armas solo alcanzan {range}\". Primero acércate, en un transporte o detrás del terreno, y luego dispara.", spanish.Do);
+        Assert.Equal($"Its strongest gun only reaches {range}\". Get close first, in a transport or behind terrain, and then shoot.", job.Do);
+        Assert.Equal($"Su arma más fuerte solo alcanza {range}\". Primero acércate, en un transporte o detrás del terreno, y luego dispara.", spanish.Do);
     }
 
     [Fact]
