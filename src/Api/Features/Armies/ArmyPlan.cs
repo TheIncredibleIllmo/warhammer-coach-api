@@ -62,6 +62,9 @@ public static class ArmyPlan
             GetPlan.Role.Hold => T($"It counts {unit.Control} on an objective.", $"Cuenta {unit.Control} en un objetivo."),
             _ => T($"Against an armored squad with 10 wounds, it usually takes {shooting} by shooting and {fighting} in combat.", $"Contra una escuadra blindada con 10 heridas, suele quitar {shooting} al disparar y {fighting} en combate."),
         };
+        if (role == GetPlan.Role.Hold)
+            why += T(" OC is how much each model counts there.", " OC es cuánto cuenta cada miniatura ahí.");
+
         var advice = role switch
         {
             GetPlan.Role.Lead => T("Put it with a squad: the squad gets better, and it is not alone. Do not send it off by itself.", "Ponlo con una escuadra: la escuadra mejora y él no queda solo. No lo mandes por su cuenta."),
@@ -69,6 +72,9 @@ public static class ArmyPlan
             GetPlan.Role.Hunt => T("Save it for the toughest enemy, not for small squads. Your opponent will want it gone, so show it only when it can attack.", "Guárdala para el enemigo más resistente, no para escuadras pequeñas. Tu rival querrá eliminarla, así que muéstrala solo cuando pueda atacar."),
             GetPlan.Role.Hold => T("Move it onto an objective early and stay there, in cover if you can. Leave the chasing to others.", "Muévela pronto a un objetivo y quédate ahí, en cobertura si puedes. Deja que otras unidades persigan al rival."),
             GetPlan.Role.Fight => T("Keep it out of sight while it gets closer, then charge. In the open it gets shot before it can fight.", "Mantenla fuera de la vista mientras se acerca, y luego carga. Al descubierto, le disparan antes de que pueda combatir."),
+            GetPlan.Role.Shoot when unit.Weapons.Where(w => !w.Melee && w.Count > 0)
+                .MaxBy(w => UnitGuide.Damage(w, UnitGuide.ArmoredSquad)) is { Range: <= 12 } gun =>
+                T($"Its strongest gun only reaches {gun.Range}\". Get close first, in a transport or behind terrain, and then shoot.", $"Su arma más fuerte solo alcanza {gun.Range}\". Primero acércate, en un transporte o detrás del terreno, y luego dispara."),
             _ => T("Find a place in cover with a good view, and shoot every turn. Keep other units between it and enemies who want to fight.", "Busca un lugar en cobertura con buena vista y dispara cada turno. Mantén otras unidades entre ella y los enemigos que quieren combatir."),
         };
         return new(unit.Id, unit.Name, role) { Why = why, Do = advice };
@@ -89,9 +95,15 @@ public static class ArmyPlan
             answer += vehicle
                 ? T(" That is not enough. Do not trade shots with it: stay out of its sight and win on objectives.", " No alcanza. No intercambies disparos con él: quédate fuera de su vista y gana en los objetivos.")
                 : T(" That is not enough for everything. Attack one squad until it is gone, then the next.", " No alcanza para todo. Ataca una escuadra hasta eliminarla, y luego la siguiente.");
+        var helpful = units.Where(a => Value(a) > 0).OrderByDescending(Value).ToArray();
+        var best = helpful.FirstOrDefault();
+        var bestShown = best is null ? 0 : Math.Round(Value(best));
+        if (best is not null && bestShown > 0)
+            answer += T($" Your best unit for this is {best.Unit.Name}: about {bestShown} on its own.", $" Tu mejor unidad para esto es {best.Unit.Name}: unos {bestShown} por sí sola.");
+
         return new(question, total >= required, answer)
         {
-            Units = [.. units.Where(a => Value(a) > 0).OrderByDescending(Value).Select(a => a.Unit.Name).Distinct().Take(3)],
+            Units = [.. helpful.Select(a => a.Unit.Name).Distinct().Take(3)],
         };
     }
 
