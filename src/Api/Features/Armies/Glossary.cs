@@ -26,6 +26,7 @@ public static class Glossary
         new("OC", T("Objective control: how much each model counts on an objective. The side with the higher total holds it.", "Control de objetivo: cuánto cuenta cada miniatura en un objetivo. Lo controla el bando que suma más."), ["OC"]),
         new(T("Battle-shocked", "Acobardada"), T("The unit lost its nerve. Its models do not count on objectives, and you cannot use stratagems on it.", "La unidad perdió el valor. Sus miniaturas no cuentan en los objetivos, y no puedes usar estratagemas con ella."),
             "battle-shock|battle-shocked|acobardada|acobardadas".Split('|')),
+        // 11th edition, section 13.08: cover makes the shooter hit worse by 1. The +1 to the save was the 10th edition.
         new(T("Cover", "Cobertura"), T("Terrain that protects a unit. Shots at it need 1 more on the hit roll.", "Terreno que protege a una unidad. Para impactarle al disparar se necesita 1 más en la tirada."),
             "cover|cobertura".Split('|')),
         new(T("Reserve", "Reserva"), T("Units in reserve wait off the table. They normally arrive from round 2. A unit that is still waiting at the end of round 3 is destroyed.", "Las unidades en reserva esperan fuera de la mesa. Normalmente llegan desde la ronda 2. Si una sigue esperando al final de la ronda 3, queda destruida."),
