@@ -167,8 +167,7 @@ public static partial class UnitGuide
             BigVehicle,
         };
         var outcomes = targets.Select(t => UsualDamage.For(weapon, t)).ToArray();
-        var most = outcomes.Max(o => o.Share);
-        var best = outcomes.Any(o => o.Lucky > 0) ? Array.FindIndex(outcomes, o => o.Share >= most) : -1;
+        var best = Array.IndexOf(outcomes, outcomes.Where(o => o.Lucky > 0).MaxBy(o => o.Share));
         return [.. targets.Select((t, i) => new GetUnit.Against(t.Name, t.Facts, Result(outcomes[i], t))
         {
             Strength = (outcomes[i].Usual / (double)(t.Models > 1 ? t.Models : t.Wounds), outcomes[i].Lucky) switch

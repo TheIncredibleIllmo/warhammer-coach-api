@@ -118,6 +118,16 @@ public sealed class UnitGuideTests
     }
 
     [Fact]
+    public void The_best_target_is_never_one_the_weapon_is_no_use_against()
+    {
+        var unit = Army.Units[0] with { Weapons = [new("Long Shot", 48, 1, 3, 8, 0, 12) { Count = 1 }] };
+        var against = UnitGuide.For(Army with { Units = [unit] }, unit.Id).Must().Weapons.First(w => w.Name == "Long Shot").Against;
+
+        Assert.Equal(GetUnit.Strength.None, against[3].Strength); // one wound in nine, but then the whole vehicle
+        Assert.NotEqual(GetUnit.Strength.None, against.Single(a => a.Best).Strength);
+    }
+
+    [Fact]
     public void A_word_that_only_the_printed_text_has_is_explained_too()
     {
         var army = Army with { Notes = ArmyNotes.Read("""{ "abilities": { "Test Repair (Once per battle)": "It can mend itself." } }""").Must() };
